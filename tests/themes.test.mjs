@@ -149,6 +149,16 @@ describe("thème en vigueur", () => {
     expect(activeTheme({ choice: "custom:zz", worldChoice: "gothic", library }).id).toBe("gothic");
     expect(activeTheme({ choice: "custom:zz", worldChoice: "custom:zz" })).toEqual({ id: "bg3", colors: {} });
   });
+  it("the table without a HUD theme follows the suite's theme (Core, DAS settings)", () => {
+    expect(activeTheme({ suite: "dnd5e-light", scheme: "dark" }).material).toBe("paper");
+    expect(activeTheme({ suite: AUTO_THEME, scheme: "light" }).css).toEqual(SYSTEM_THEMES["dnd5e-light"].css);
+    expect(activeTheme({ suite: "bg3" })).toEqual({ id: "bg3", colors: {} });
+    expect(activeTheme({ worldChoice: "gothic", suite: "dnd5e-dark" }).id).toBe("gothic");
+    expect(activeTheme({ choice: "parchment", suite: "dnd5e-dark" }).id).toBe("parchment");
+  });
+  it("a vanished table theme falls back on the suite's", () => {
+    expect(activeTheme({ worldChoice: "custom:zz", suite: "dnd5e-dark" }).id).toBe("dnd5e-dark");
+  });
 });
 
 describe("dnd5e system themes", () => {

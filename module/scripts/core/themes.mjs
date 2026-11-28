@@ -404,11 +404,12 @@ export function importTheme(data) {
 /**
  * A user's theme in force. `choice` (user setting): "" = the table's, a shipped theme id, `custom:<id>` = a personal theme,
  * `custom:world:<id>` = a table theme. `worldChoice`: the table's theme (shipped id, or `custom:<id>` of a theme of the table's
- * library). `scheme`: Foundry's interface scheme (`"dark"` | `"light"`), for the « dnd5e auto » theme. Returns
- * `{ id, colors, css?, material? }`; an unknown choice falls back on the table's, then on BG3.
- * @param {{ choice: string, worldChoice: string, library: object[], worldLibrary: object[], scheme: string }} state
+ * library; "" = the suite's). `suite`: the suite's interface theme, chosen in the DAS settings (Core, 2026-11-28: `dnd5e-auto`,
+ * `dnd5e-light`, `dnd5e-dark` or `bg3`). `scheme`: Foundry's interface scheme (`"dark"` | `"light"`), for the « dnd5e auto » theme.
+ * Returns `{ id, colors, css?, material? }`; an unknown choice falls back on the table's, then the suite's, then on BG3.
+ * @param {{ choice: string, worldChoice: string, suite: string, library: object[], worldLibrary: object[], scheme: string }} state
  */
-export function activeTheme({ choice="", worldChoice="bg3", library=[], worldLibrary=[], scheme="dark" }={}) {
+export function activeTheme({ choice="", worldChoice="", suite="bg3", library=[], worldLibrary=[], scheme="dark" }={}) {
   const pick = (id, libraries) => {
     // A dnd5e system theme also gives `css` (values naming the system's variables) and its `material`.
     const system = systemTheme(id, scheme);
@@ -421,5 +422,6 @@ export function activeTheme({ choice="", worldChoice="bg3", library=[], worldLib
     }
     return null;
   };
-  return (choice && pick(choice, [library, worldLibrary])) || pick(worldChoice, [worldLibrary]) || { id: "bg3", colors: {} };
+  return (choice && pick(choice, [library, worldLibrary])) || (worldChoice && pick(worldChoice, [worldLibrary]))
+    || (suite && pick(suite, [])) || { id: "bg3", colors: {} };
 }

@@ -386,7 +386,7 @@
         "Label": "Editar cores",
         "Hint": "Escolha as cores da barra de ações, dos retratos do grupo e da ordem de turnos: temas predefinidos, seus temas ou o tema da mesa. Salve, exporte e importe temas."
       },
-      "Hint": "As alterações aparecem imediatamente; feche sem aplicar para desfazê-las.",
+      "Hint": "As mudanças aparecem na hora; feche sem aplicar para voltar atrás. O tema do DAS de todas as janelas (dnd5e claro, escuro, automático ou BG3) é escolhido nos Ajustes do DAS, aba Geral: estas cores são uma camada por cima, só para a barra.",
       "FollowTable": "Tema da mesa (escolhido pelo mestre)",
       "Builtin": "Predefinidos",
       "Mine": "Meus temas",
@@ -410,6 +410,8 @@
       "ImportInvalid": "Este arquivo não é um tema do DAS · Combat UI.",
       "ImportRejected": "Algumas cores foram ignoradas (desconhecidas ou inválidas): {keys}",
       "TableSet": "Tema da mesa: {name}",
+      "TableSuite": "Mesa: voltar ao tema do DAS",
+      "TableFollowsSuite": "A barra da mesa volta a seguir o tema do DAS (Ajustes do DAS, aba Geral).",
       "Token": {
         "bg": "Fundo",
         "panel-top": "Painel (superior)",

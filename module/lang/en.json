@@ -386,7 +386,7 @@
         "Label": "Edit colours",
         "Hint": "Choose the colours of the hotbar, party and turn order: built-in themes, your own, or the table's. Save, export and import themes."
       },
-      "Hint": "Changes show immediately; close without applying to go back.",
+      "Hint": "Changes show at once; close without applying to go back. The DAS theme of every window (dnd5e light, dark, automatic, or BG3) is chosen in the DAS settings, General tab: these colours are a layer over it, for the HUD only.",
       "FollowTable": "Table theme (chosen by the GM)",
       "Builtin": "Built-in",
       "Mine": "My themes",
@@ -410,6 +410,8 @@
       "ImportInvalid": "This file is not a DAS · Combat UI theme.",
       "ImportRejected": "Some colours were ignored (unknown or invalid): {keys}",
       "TableSet": "Table theme: {name}",
+      "TableSuite": "Table: back to the DAS theme",
+      "TableFollowsSuite": "The table's HUD follows the DAS theme again (DAS settings, General tab).",
       "Token": {
         "bg": "Background",
         "panel-top": "Panel (top)",

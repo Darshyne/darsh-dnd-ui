@@ -382,7 +382,7 @@
         "Label": "Modifica i colori",
         "Hint": "Scegli i colori della Barra, del Gruppo e della Striscia: temi inclusi, i tuoi, oppure quello del tavolo. Salva, esporta e importa temi."
       },
-      "Hint": "Le modifiche sono visibili subito; chiudi senza applicare per tornare indietro.",
+      "Hint": "Le modifiche si vedono subito; chiudi senza applicare per tornare indietro. Il tema DAS di tutte le finestre (dnd5e chiaro, scuro, automatico o BG3) si sceglie nelle Impostazioni DAS, scheda Generale: questi colori vi si aggiungono, solo per la barra.",
       "FollowTable": "Tema del tavolo (scelto dal GM)",
       "Builtin": "Inclusi",
       "Mine": "I miei temi",
@@ -406,6 +406,8 @@
       "ImportInvalid": "Questo file non è un tema di DAS · Combat UI.",
       "ImportRejected": "Alcuni colori sono stati ignorati (sconosciuti o non validi): {keys}",
       "TableSet": "Tema del tavolo: {name}",
+      "TableSuite": "Tavolo: torna al tema DAS",
+      "TableFollowsSuite": "La barra del tavolo segue di nuovo il tema DAS (Impostazioni DAS, scheda Generale).",
       "Token": {
         "bg": "Sfondo",
         "panel-top": "Pannello (alto)",
