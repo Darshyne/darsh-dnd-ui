@@ -25,7 +25,7 @@ import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
 import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
 import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
-import { isSpellWeaponRef } from "../adapter/spell-weapons.mjs";
+import { isSpellWeaponRef, isHandOnlyRef } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
 import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar } from "../adapter/engine.mjs";
@@ -1388,6 +1388,7 @@ export class Bar {
       this.drag = null;
       if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
       if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, drag.ref);
+      if ( this.#handsOnly(drag.ref) ) return;
       // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
       // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
       if ( drag.kind === "cell" && isMove(drag.container, target.container) ) {
@@ -1410,8 +1411,21 @@ export class Bar {
     }
     const ref = refOf(doc);
     if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, item)) ) return;
-    if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, `Item.${item.id}`);
+    // §72: the attack of an active spell weapon keeps its activity ref in a hand (#placeWeapon), and goes nowhere else.
+    if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`);
+    if ( this.#handsOnly(ref) ) return;
     this.#update(place(this.layout, target.container, target.index, ref));
+  }
+
+  /**
+   * §72: a spell weapon (Flame Blade) dropped on a classic cell is refused — there it would stay usable after the spell ends. True
+   * when refused (the player is told why).
+   */
+  #handsOnly(ref) {
+    if ( !isHandOnlyRef(this.actor, this.layout, ref) ) return false;
+    const name = resolveRef(this.actor, ref)?.item?.name ?? "";
+    ui.notifications.warn(loc("Bar.SpellWeaponHandsOnly", { name }));
+    return true;
   }
 
   /**

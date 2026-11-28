@@ -132,7 +132,8 @@
       "OffHandBlocked": "{name} si impugna a due mani: la mano secondaria resta libera.",
       "PrevWeapons": "Set di armi precedente",
       "NextWeapons": "Set di armi successivo",
-      "WeaponConfig": "Configura i set di armi"
+      "WeaponConfig": "Configura i set di armi",
+      "SpellWeaponHandsOnly": "{name} può andare solo in una mano: scompare alla fine dell’incantesimo."
     },
     "Reason": {
       "NoUses": "Nessun utilizzo rimasto",
@@ -596,6 +597,13 @@
     },
     "Awaiting": {
       "Someone": "In attesa di una risposta"
+    },
+    "SpellWeapon": {
+      "Title": "{name}: in quale mano?",
+      "Hint": "Hai entrambe le mani occupate. Ciò che metti da parte torna alla fine dell’incantesimo.",
+      "MainHand": "Mano principale (mette da parte {name})",
+      "OffHand": "Mano secondaria (mette da parte {name})",
+      "NotInHand": "Non in mano"
     }
   }
 }

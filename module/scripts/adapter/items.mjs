@@ -12,7 +12,7 @@
  * Actions de base du moteur : items portant flags["dnd5e-combat"].basicAction (SPEC §4.1).
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
-import { cellStateOf, movableZoneOf, carriedLightOf } from "./engine.mjs";
+import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf } from "./engine.mjs";
 
 const TIMED = ["action", "bonus", "reaction"];
 
@@ -327,7 +327,8 @@ export function cellView(actor, ref, ctx) {
   const view = {
     ref, kind: r.activity ? "activity" : "item", item, activity: r.activity ?? null, primary: activity,
     name: r.activity ? `${item.name} : ${r.activity.name}` : item.name,
-    img: r.activity?.img || item.img,
+    // §72: a spell weapon's attack (Flame Blade) shows the spell's icon, not the generic one of its attack activity.
+    img: (r.activity && !spellWeaponsOf(actor).some(w => (w.itemId === item.id) && (w.activityId === r.activity.id)) && r.activity.img) || item.img,
     cost, spellLevel, needsSlot, uses, quantity, unprepared, moves,
     // §50 : une incantation gratuite reste (Fidèle destrier : Appel de destrier 1/repos long) — le clic passe par le choix d'activité
     // de dnd5e, où le moteur la prend (son §230), au lieu du tiroir des niveaux qui dépense un emplacement.

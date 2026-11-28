@@ -136,7 +136,8 @@
       "Potion": {
         "Bonus": "Action Bonus — lancer {formula}",
         "Action": "Action — {max} PV (soin maximal)"
-      }
+      },
+      "SpellWeaponHandsOnly": "{name} ne peut aller que dans une main : elle disparaît à la fin du sort."
     },
     "Reason": {
       "NoUses": "Plus d'utilisation",
@@ -600,6 +601,13 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
+    },
+    "SpellWeapon": {
+      "Title": "{name} : dans quelle main ?",
+      "Hint": "Vos deux mains sont prises. Ce que vous mettez de côté revient à la fin du sort.",
+      "MainHand": "Main principale (met de côté {name})",
+      "OffHand": "Main secondaire (met de côté {name})",
+      "NotInHand": "Pas en main"
     }
   }
 }

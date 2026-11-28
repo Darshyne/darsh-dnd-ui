@@ -136,7 +136,8 @@
       "Potion": {
         "Bonus": "Bonus Action — roll {formula}",
         "Action": "Action — {max} HP (maximum healing)"
-      }
+      },
+      "SpellWeaponHandsOnly": "{name} can only go in a hand: it disappears when the spell ends."
     },
     "Reason": {
       "NoUses": "No uses left",
@@ -600,6 +601,13 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
+    },
+    "SpellWeapon": {
+      "Title": "{name}: in which hand?",
+      "Hint": "Both hands are full. What you set aside comes back when the spell ends.",
+      "MainHand": "Main hand (sets aside {name})",
+      "OffHand": "Off hand (sets aside {name})",
+      "NotInHand": "Not in hand"
     }
   }
 }
