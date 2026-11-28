@@ -351,7 +351,7 @@
       },
       "upcastPicker": {
         "Name": "Spells: level drawer (replaces the dnd5e dialog)",
-        "Hint": "On: every spell that can be upcast opens the BG3-style level drawer (Bar, sheet, HUD) instead of the dnd5e dialog; with no slot available, nothing opens or is cast. Off: the dnd5e dialog."
+        "Hint": "On: every spell that can be upcast opens the BG3-style level drawer (Bar, sheet, HUD) instead of the dnd5e dialog; with no slot available, nothing opens or is cast. Off: the dnd5e dialog. The engine's other extra choices (special ammunition before the shot…) open in this drawer too."
       },
       "damageTypePicker": {
         "Name": "Spells: damage type drawer",

@@ -351,7 +351,7 @@
       },
       "upcastPicker": {
         "Name": "Magias: gaveta de níveis (substitui a janela do dnd5e)",
-        "Hint": "Ativado: toda magia que pode ser conjurada em nível superior abre a gaveta de níveis estilo BG3 (Barra, ficha, HUD) no lugar da janela do dnd5e; sem espaço disponível, nada abre nem é conjurado. Desativado: a janela do dnd5e."
+        "Hint": "Ativado: toda magia que pode ser conjurada em nível superior abre a gaveta de níveis estilo BG3 (Barra, ficha, HUD) no lugar da janela do dnd5e; sem espaço disponível, nada abre nem é conjurado. Desativado: a janela do dnd5e. As outras escolhas pedidas pelo motor (munição especial antes do disparo…) também abrem nesta gaveta."
       },
       "damageTypePicker": {
         "Name": "Magias: gaveta do tipo de dano",

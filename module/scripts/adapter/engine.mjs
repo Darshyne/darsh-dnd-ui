@@ -119,6 +119,11 @@ export function setDamageTypePickerOf(fn) {
   return read("setDamageTypePicker", fn ?? null);
 }
 
+/** Register (or remove with null) with the Core the generic choice picker (`api.choose`, ammunition before the shot) on this client. */
+export function setChoicePickerOf(fn) {
+  return read("setChoicePicker", fn ?? null);
+}
+
 /** Damage types offered by an activity (Chromatic Orb…), according to the Core; empty with no choice or no Core. */
 export function damageTypeChoicesOf(activity) {
   return activity ? (read("damageTypeChoices", activity) ?? []) : [];

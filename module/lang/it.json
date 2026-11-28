@@ -347,7 +347,7 @@
       },
       "upcastPicker": {
         "Name": "Incantesimi: cassetto dei livelli (sostituisce la finestra di dnd5e)",
-        "Hint": "Attivo: ogni incantesimo lanciabile a livello superiore apre il cassetto dei livelli in stile BG3 (Barra, scheda, HUD) al posto della finestra di dnd5e; senza slot disponibili non si apre né si lancia nulla. Disattivo: la finestra di dnd5e."
+        "Hint": "Attivo: ogni incantesimo lanciabile a livello superiore apre il cassetto dei livelli in stile BG3 (Barra, scheda, HUD) al posto della finestra di dnd5e; senza slot disponibili non si apre né si lancia nulla. Disattivo: la finestra di dnd5e. Anche le altre scelte chieste dal motore (munizione speciale prima del tiro…) si aprono in questo cassetto."
       },
       "damageTypePicker": {
         "Name": "Incantesimi: cassetto del tipo di danno",

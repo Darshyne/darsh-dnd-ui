@@ -1313,6 +1313,11 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-choice button.ddu-choice--damage:hover .ddu-choice__cell { border-color: var(--ddu-dmg); box-shadow: 0 0 10px var(--ddu-dmg), 0 0 0 1px var(--ddu-gold); }
 .ddu-choice__label { color: var(--ddu-text); font-size: calc(11px * var(--ddu-scale)); line-height: 1.1; white-space: nowrap; }
 .ddu-choice button.ddu-choice--damage:hover .ddu-choice__label { color: var(--ddu-gold); }
+/* Generic choice (Core `api.choose`): action cost underlined in the bar colors. */
+.ddu-choice--cost-action .ddu-choice__cell { border-bottom: 3px solid var(--ddu-action); }
+.ddu-choice--cost-bonus .ddu-choice__cell { border-bottom: 3px solid var(--ddu-bonus); }
+.ddu-choice--cost-reaction .ddu-choice__cell { border-bottom: 3px solid var(--ddu-reaction); }
+.ddu-choice button.ddu-choice--generic:hover .ddu-choice__label { color: var(--ddu-gold); }
 .ddu-bar__popup button.ddu-damage__option, .ddu-damage-colors__preview button.ddu-damage__option {
   position: relative;
   display: flex;

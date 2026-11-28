@@ -351,7 +351,7 @@
       },
       "upcastPicker": {
         "Name": "Sorts : tiroir des niveaux (remplace la fenêtre de dnd5e)",
-        "Hint": "Actif : à chaque sort qui peut monter de niveau, le tiroir des niveaux façon BG3 s'ouvre (Barre, fiche, HUD) à la place de la fenêtre de dnd5e ; sans emplacement disponible, rien ne s'ouvre ni ne part. Coupé : la fenêtre de dnd5e."
+        "Hint": "Actif : à chaque sort qui peut monter de niveau, le tiroir des niveaux façon BG3 s'ouvre (Barre, fiche, HUD) à la place de la fenêtre de dnd5e ; sans emplacement disponible, rien ne s'ouvre ni ne part. Coupé : la fenêtre de dnd5e. Les autres choix demandés par le moteur (munition spéciale avant le tir…) s'ouvrent aussi dans ce tiroir."
       },
       "damageTypePicker": {
         "Name": "Sorts : tiroir du type de dégâts",
