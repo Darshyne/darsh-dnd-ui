@@ -139,7 +139,8 @@
       "Potion": {
         "Bonus": "Action Bonus — lancer {formula}",
         "Action": "Action — {max} PV (soin maximal)"
-      }
+      },
+      "SpellWeaponHandsOnly": "{name} ne peut aller que dans une main : elle disparaît à la fin du sort."
     },
     "Reason": {
       "NoUses": "Plus d'utilisation",
@@ -408,7 +409,7 @@
         "Label": "Modifier les couleurs",
         "Hint": "Choisir les couleurs de la Barre, du Groupe et de la Frise : thèmes livrés, les vôtres, ou celui de la table. Enregistrer, exporter et importer des thèmes."
       },
-      "Hint": "Les changements se voient aussitôt ; fermez sans appliquer pour revenir en arrière.",
+      "Hint": "Les changements se voient aussitôt ; fermez sans appliquer pour revenir en arrière. Le thème DAS de toutes les fenêtres (dnd5e clair, sombre, automatique, ou BG3) se choisit dans les Réglages DAS, onglet Général : ces couleurs s'y ajoutent, pour la barre seulement.",
       "FollowTable": "Thème de la table (choisi par le MJ)",
       "Builtin": "Livrés",
       "Mine": "Mes thèmes",
@@ -432,6 +433,8 @@
       "ImportInvalid": "Ce fichier n'est pas un thème de DAS · Combat UI.",
       "ImportRejected": "Couleurs ignorées (inconnues ou invalides) : {keys}",
       "TableSet": "Thème de la table : {name}",
+      "TableSuite": "Table : revenir au thème DAS",
+      "TableFollowsSuite": "La barre de la table suit de nouveau le thème DAS (Réglages DAS, onglet Général).",
       "Token": {
         "bg": "Fond",
         "panel-top": "Panneau (haut)",
@@ -645,6 +648,13 @@
       "Save": "Enregistrer",
       "Defaults": "Palette par défaut",
       "Saved": "Couleurs des dégâts enregistrées."
+    },
+    "SpellWeapon": {
+      "Title": "{name} : dans quelle main ?",
+      "Hint": "Vos deux mains sont prises. Ce que vous mettez de côté revient à la fin du sort.",
+      "MainHand": "Main principale (met de côté {name})",
+      "OffHand": "Main secondaire (met de côté {name})",
+      "NotInHand": "Pas en main"
     }
   }
 }

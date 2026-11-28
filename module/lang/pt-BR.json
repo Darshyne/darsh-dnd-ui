@@ -139,7 +139,8 @@
         "healTip": "Restaura esta quantidade de Pontos de Vida, até o máximo",
         "temp": "PV temp.",
         "tempTip": "Recebe esta quantidade de Pontos de Vida Temporários (mantida apenas se for maior que a quantidade atual)"
-      }
+      },
+      "SpellWeaponHandsOnly": "{name} só pode ir para uma mão: desaparece quando a magia termina."
     },
     "Reason": {
       "NoUses": "Sem usos restantes",
@@ -408,7 +409,7 @@
         "Label": "Editar cores",
         "Hint": "Escolha as cores da barra de ações, dos retratos do grupo e da ordem de turnos: temas predefinidos, seus temas ou o tema da mesa. Salve, exporte e importe temas."
       },
-      "Hint": "As alterações aparecem imediatamente; feche sem aplicar para desfazê-las.",
+      "Hint": "As mudanças aparecem na hora; feche sem aplicar para voltar atrás. O tema do DAS de todas as janelas (dnd5e claro, escuro, automático ou BG3) é escolhido nos Ajustes do DAS, aba Geral: estas cores são uma camada por cima, só para a barra.",
       "FollowTable": "Tema da mesa (escolhido pelo mestre)",
       "Builtin": "Predefinidos",
       "Mine": "Meus temas",
@@ -432,6 +433,8 @@
       "ImportInvalid": "Este arquivo não é um tema do DAS · Combat UI.",
       "ImportRejected": "Algumas cores foram ignoradas (desconhecidas ou inválidas): {keys}",
       "TableSet": "Tema da mesa: {name}",
+      "TableSuite": "Mesa: voltar ao tema do DAS",
+      "TableFollowsSuite": "A barra da mesa volta a seguir o tema do DAS (Ajustes do DAS, aba Geral).",
       "Token": {
         "bg": "Fundo",
         "panel-top": "Painel (superior)",
@@ -645,6 +648,13 @@
       "Save": "Salvar",
       "Defaults": "Paleta padrão",
       "Saved": "Cores dos danos salvas."
+    },
+    "SpellWeapon": {
+      "Title": "{name}: em qual mão?",
+      "Hint": "As duas mãos estão ocupadas. O que você deixar de lado volta quando a magia terminar.",
+      "MainHand": "Mão principal (deixa de lado {name})",
+      "OffHand": "Mão secundária (deixa de lado {name})",
+      "NotInHand": "Fora da mão"
     }
   }
 }

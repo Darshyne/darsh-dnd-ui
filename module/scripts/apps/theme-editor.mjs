@@ -6,7 +6,7 @@
  * thème en vigueur. Le MJ peut en faire le thème de la table (copié dans la bibliothèque de la table s'il est personnel).
  */
 import { MODULE_ID, loc } from "../shared.mjs";
-import { GROUPS, PRESETS, PRESET_IDS, TOKENS, exportTheme, fullColors, importTheme, joinColor, splitColor, systemTheme }
+import { GROUPS, PRESETS, PRESET_IDS, TOKENS, activeTheme, exportTheme, fullColors, importTheme, joinColor, splitColor, systemTheme }
   from "../core/themes.mjs";
 import { applyTheme, chooseTheme, chooseWorldTheme, currentTheme, deleteCustomTheme, interfaceScheme, paintColors, paintTheme,
   saveCustomTheme, themeState }
@@ -18,7 +18,7 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 export class ThemeEditor extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "ddu-theme-editor",
-    classes: ["ddu-theme-editor"],
+    classes: ["ddu-theme-editor", "das-themed"],
     window: { title: "DDU.Theme.Title", resizable: true, icon: "fa-solid fa-palette" },
     position: { width: 520, height: 680 }
   };
@@ -31,7 +31,8 @@ export class ThemeEditor extends ApplicationV2 {
   /** Le thème d'un id du sélecteur : `{ name, colors, custom, world }`. */
   #themeOf(id) {
     const state = themeState();
-    if ( !id ) return { name: loc("Theme.FollowTable"), colors: this.#themeOf(state.worldChoice).colors };
+    // « Follow the table »: the table's HUD theme, itself the suite's when the GM picked none here.
+    if ( !id ) return { name: loc("Theme.FollowTable"), colors: activeTheme({ ...state, choice: "" }).colors };
     // A dnd5e system theme: its plain colours (fallbacks of the system variables) to edit, its variables and material to show.
     const system = systemTheme(id, interfaceScheme());
     if ( system ) return { name: loc(`Theme.Preset.${id}`), colors: { ...system.colors }, css: system.css, material: system.material };
@@ -88,6 +89,7 @@ export class ThemeEditor extends ApplicationV2 {
         <button type="button" data-action="import"><i class="fa-solid fa-file-import"></i> ${esc(loc("Theme.Import"))}</button>
         <button type="button" data-action="reset"><i class="fa-solid fa-rotate-left"></i> ${esc(loc("Theme.Reset"))}</button>
         ${gm ? `<button type="button" data-action="setTable"><i class="fa-solid fa-users"></i> ${esc(loc("Theme.SetTable"))}</button>` : ""}
+        ${(gm && state.worldChoice) ? `<button type="button" data-action="tableSuite"><i class="fa-solid fa-link"></i> ${esc(loc("Theme.TableSuite"))}</button>` : ""}
       </footer>`;
     return root;
   }
@@ -126,6 +128,11 @@ export class ThemeEditor extends ApplicationV2 {
     on("import", () => this.#import());
     on("reset", async () => this.#pick(this.#source));
     on("setTable", () => this.#setTable());
+    on("tableSuite", async () => {
+      await chooseWorldTheme("");
+      ui.notifications.info(loc("Theme.TableFollowsSuite"));
+      this.render();
+    });
   }
 
   /** Repartir d'un thème du sélecteur (rien n'est enregistré). */
@@ -154,7 +161,7 @@ export class ThemeEditor extends ApplicationV2 {
 
   async #ask(title, value) {
     return foundry.applications.api.DialogV2.prompt({
-      window: { title },
+      classes: ["das-themed"], window: { title },
       content: `<input type="text" name="name" value="${esc(value)}" maxlength="60" autofocus>`,
       ok: { callback: (event, button) => button.form.elements.name.value.trim() },
       rejectClose: false
@@ -181,7 +188,7 @@ export class ThemeEditor extends ApplicationV2 {
   async #delete() {
     const theme = this.#themeOf(this.#source);
     const yes = await foundry.applications.api.DialogV2.confirm({
-      window: { title: loc("Theme.Delete") }, content: `<p>${esc(loc("Theme.DeleteConfirm", { name: theme.name }))}</p>`,
+      classes: ["das-themed"], window: { title: loc("Theme.Delete") }, content: `<p>${esc(loc("Theme.DeleteConfirm", { name: theme.name }))}</p>`,
       rejectClose: false
     });
     if ( !yes ) return;

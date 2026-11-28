@@ -401,3 +401,34 @@ export function spellWeaponsOf(actor) {
   const list = actor ? read("spellWeapons", actor) : null;
   return Array.isArray(list) ? list : [];
 }
+
+/**
+ * The suite's interface theme, carried by the Core since 2026-11-28 (`api.ui.theme()`): `{ id, scheme, interfaceScheme }`, `id`
+ * among `dnd5e-auto`, `dnd5e-light`, `dnd5e-dark`, `bg3`. Read even when the Core is on standby (its windows are themed then too);
+ * null with an older Core.
+ * @returns {{ id: string, scheme: string, interfaceScheme: string }|null}
+ */
+export function suiteTheme() {
+  const fn = game.modules.get(ENGINE_ID)?.api?.ui?.theme;
+  if ( typeof fn !== "function" ) return null;
+  try {
+    return fn() ?? null;
+  } catch ( err ) {
+    log.warn("engine: api.ui.theme failed", err);
+    return null;
+  }
+}
+
+/** The Core's hook when the suite's theme this user sees changes. */
+export const SUITE_THEME_HOOK = `${ENGINE_ID}.themeChanged`;
+
+/**
+ * Hands a theme choice over to the Core (one-time migration of this module's own setting): the table's (`world`, GM only, Core
+ * setting `uiTheme`) or this user's (`uiThemeUser`). Returns false when the Core has no such setting (older Core).
+ */
+export async function handThemeToSuite(id, { world=false }={}) {
+  const key = world ? "uiTheme" : "uiThemeUser";
+  if ( !game.settings.settings.has(`${ENGINE_ID}.${key}`) ) return false;
+  await game.settings.set(ENGINE_ID, key, id);
+  return true;
+}

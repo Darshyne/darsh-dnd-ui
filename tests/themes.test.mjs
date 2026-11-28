@@ -15,7 +15,7 @@ for ( const [, body] of css.matchAll(/:root\s*\{([^}]*)\}/g) ) {
   for ( const [, name, value] of body.matchAll(/--ddu-([a-z0-9-]+)\s*:\s*([^;]+);/g) ) rootVars.set(name, value.trim());
 }
 /** Variables qui ne sont pas des couleurs (tailles, polices, fondu, posées par le code). */
-const NOT_COLORS = new Set(["scale", "fade-opacity", "frame-width", "radius-card", "font-title", "cell", "portrait-round",
+const NOT_COLORS = new Set(["scale", "fade-opacity", "frame-width", "radius-card", "font-title", "font-text", "cell", "portrait-round",
   "portrait-party-w", "portrait-party-h", "portrait-frieze-w", "portrait-frieze-h", "panel", "material"]);
 
 describe("le CSS : toutes les couleurs passent par un thème", () => {
@@ -148,6 +148,16 @@ describe("thème en vigueur", () => {
   it("un choix disparu retombe sur la table, puis sur BG3", () => {
     expect(activeTheme({ choice: "custom:zz", worldChoice: "gothic", library }).id).toBe("gothic");
     expect(activeTheme({ choice: "custom:zz", worldChoice: "custom:zz" })).toEqual({ id: "bg3", colors: {} });
+  });
+  it("the table without a HUD theme follows the suite's theme (Core, DAS settings)", () => {
+    expect(activeTheme({ suite: "dnd5e-light", scheme: "dark" }).material).toBe("paper");
+    expect(activeTheme({ suite: AUTO_THEME, scheme: "light" }).css).toEqual(SYSTEM_THEMES["dnd5e-light"].css);
+    expect(activeTheme({ suite: "bg3" })).toEqual({ id: "bg3", colors: {} });
+    expect(activeTheme({ worldChoice: "gothic", suite: "dnd5e-dark" }).id).toBe("gothic");
+    expect(activeTheme({ choice: "parchment", suite: "dnd5e-dark" }).id).toBe("parchment");
+  });
+  it("a vanished table theme falls back on the suite's", () => {
+    expect(activeTheme({ worldChoice: "custom:zz", suite: "dnd5e-dark" }).id).toBe("dnd5e-dark");
   });
 });
 

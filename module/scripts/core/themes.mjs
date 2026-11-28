@@ -219,10 +219,13 @@ const SYSTEM_DEFS = {
     material: "paper",
     colors: {
       "bg": ["--dnd5e-color-parchment", "#f1ebe8", 0.95], "panel-top": ["--dnd5e-color-card", "#f8f4f1", 0.97],
-      "panel-bottom": ["--dnd5e-color-parchment", "#f1ebe8", 0.97], "grid": ["--dnd5e-color-groove", "#eeede0", 0.93],
+      "panel-bottom": ["--dnd5e-color-parchment", "#f1ebe8", 0.97],
+      // On the map, near-white cells looked washed out (user's decision, 2026-11-28): the grid and the cell wells take a deeper
+      // parchment (dnd5e's beige grid, olive wells) while frames, panels and text keep the light look.
+      "grid": ["--dnd5e-color-beige", "#b5b3a4", 0.9],
       "chip": ["--dnd5e-color-card", "#f8f4f1", 0.95], "toggle": ["--dnd5e-color-faint", "#c9c7b8", 0.9],
       "gold": ["--dnd5e-color-gold", "#9f9275"], "gold-dim": ["--dnd5e-color-beige", "#b5b3a4"],
-      "well": ["--dnd5e-color-tan", "#7a7971"], "shade": ["--dnd5e-color-dark", "#191813"], "glint": ["--dnd5e-color-maroon", "#741b2b"],
+      "well": ["--dnd5e-color-olive", "#4b4a44"], "shade": ["--dnd5e-color-dark", "#191813"], "glint": ["--dnd5e-color-maroon", "#741b2b"],
       "text": ["--dnd5e-color-dark", "#191813"], "text-strong": ["--dnd5e-color-card", "#f8f4f1"],
       "text-on-image": ["--dnd5e-color-card", "#f8f4f1"], "icon": ["--dnd5e-color-maroon", "#741b2b"],
       "reason": ["--dnd5e-color-failure", "#6e0000"], "magic-text": ["--dnd5e-color-sc-1", "#433754"],
@@ -404,11 +407,12 @@ export function importTheme(data) {
 /**
  * A user's theme in force. `choice` (user setting): "" = the table's, a shipped theme id, `custom:<id>` = a personal theme,
  * `custom:world:<id>` = a table theme. `worldChoice`: the table's theme (shipped id, or `custom:<id>` of a theme of the table's
- * library). `scheme`: Foundry's interface scheme (`"dark"` | `"light"`), for the « dnd5e auto » theme. Returns
- * `{ id, colors, css?, material? }`; an unknown choice falls back on the table's, then on BG3.
- * @param {{ choice: string, worldChoice: string, library: object[], worldLibrary: object[], scheme: string }} state
+ * library; "" = the suite's). `suite`: the suite's interface theme, chosen in the DAS settings (Core, 2026-11-28: `dnd5e-auto`,
+ * `dnd5e-light`, `dnd5e-dark` or `bg3`). `scheme`: Foundry's interface scheme (`"dark"` | `"light"`), for the « dnd5e auto » theme.
+ * Returns `{ id, colors, css?, material? }`; an unknown choice falls back on the table's, then the suite's, then on BG3.
+ * @param {{ choice: string, worldChoice: string, suite: string, library: object[], worldLibrary: object[], scheme: string }} state
  */
-export function activeTheme({ choice="", worldChoice="bg3", library=[], worldLibrary=[], scheme="dark" }={}) {
+export function activeTheme({ choice="", worldChoice="", suite="bg3", library=[], worldLibrary=[], scheme="dark" }={}) {
   const pick = (id, libraries) => {
     // A dnd5e system theme also gives `css` (values naming the system's variables) and its `material`.
     const system = systemTheme(id, scheme);
@@ -421,5 +425,6 @@ export function activeTheme({ choice="", worldChoice="bg3", library=[], worldLib
     }
     return null;
   };
-  return (choice && pick(choice, [library, worldLibrary])) || pick(worldChoice, [worldLibrary]) || { id: "bg3", colors: {} };
+  return (choice && pick(choice, [library, worldLibrary])) || (worldChoice && pick(worldChoice, [worldLibrary]))
+    || (suite && pick(suite, [])) || { id: "bg3", colors: {} };
 }

@@ -139,7 +139,8 @@
       "Potion": {
         "Bonus": "Bonus Action — roll {formula}",
         "Action": "Action — {max} HP (maximum healing)"
-      }
+      },
+      "SpellWeaponHandsOnly": "{name} can only go in a hand: it disappears when the spell ends."
     },
     "Reason": {
       "NoUses": "No uses left",
@@ -408,7 +409,7 @@
         "Label": "Edit colours",
         "Hint": "Choose the colours of the hotbar, party and turn order: built-in themes, your own, or the table's. Save, export and import themes."
       },
-      "Hint": "Changes show immediately; close without applying to go back.",
+      "Hint": "Changes show at once; close without applying to go back. The DAS theme of every window (dnd5e light, dark, automatic, or BG3) is chosen in the DAS settings, General tab: these colours are a layer over it, for the HUD only.",
       "FollowTable": "Table theme (chosen by the GM)",
       "Builtin": "Built-in",
       "Mine": "My themes",
@@ -432,6 +433,8 @@
       "ImportInvalid": "This file is not a DAS · Combat UI theme.",
       "ImportRejected": "Some colours were ignored (unknown or invalid): {keys}",
       "TableSet": "Table theme: {name}",
+      "TableSuite": "Table: back to the DAS theme",
+      "TableFollowsSuite": "The table's HUD follows the DAS theme again (DAS settings, General tab).",
       "Token": {
         "bg": "Background",
         "panel-top": "Panel (top)",
@@ -645,6 +648,13 @@
       "Save": "Save",
       "Defaults": "Default palette",
       "Saved": "Damage colours saved."
+    },
+    "SpellWeapon": {
+      "Title": "{name}: in which hand?",
+      "Hint": "Both hands are full. What you set aside comes back when the spell ends.",
+      "MainHand": "Main hand (sets aside {name})",
+      "OffHand": "Off hand (sets aside {name})",
+      "NotInHand": "Not in hand"
     }
   }
 }
