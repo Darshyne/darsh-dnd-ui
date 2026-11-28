@@ -534,7 +534,7 @@ export class Frieze {
         value: formatInit(combatant.initiative)
       }), {
         anchor: CONST.TEXT_ANCHOR_POINTS.TOP, direction: CONST.TEXT_ANCHOR_POINTS.TOP,
-        distance: token.h, duration: 2500, fontSize: 28, fill: "#f2e8d5", stroke: 0x000000, strokeThickness: 4
+        distance: token.h, duration: 2500, fontSize: 28, fill: getComputedStyle(document.documentElement).getPropertyValue("--ddu-text-on-image").trim() || "#f2e8d5", stroke: 0x000000, strokeThickness: 4
       });
     }
   }

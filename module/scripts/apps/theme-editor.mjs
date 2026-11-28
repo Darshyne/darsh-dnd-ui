@@ -18,7 +18,7 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 export class ThemeEditor extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "ddu-theme-editor",
-    classes: ["ddu-theme-editor"],
+    classes: ["ddu-theme-editor", "das-themed"],
     window: { title: "DDU.Theme.Title", resizable: true, icon: "fa-solid fa-palette" },
     position: { width: 520, height: 680 }
   };
@@ -161,7 +161,7 @@ export class ThemeEditor extends ApplicationV2 {
 
   async #ask(title, value) {
     return foundry.applications.api.DialogV2.prompt({
-      window: { title },
+      classes: ["das-themed"], window: { title },
       content: `<input type="text" name="name" value="${esc(value)}" maxlength="60" autofocus>`,
       ok: { callback: (event, button) => button.form.elements.name.value.trim() },
       rejectClose: false
@@ -188,7 +188,7 @@ export class ThemeEditor extends ApplicationV2 {
   async #delete() {
     const theme = this.#themeOf(this.#source);
     const yes = await foundry.applications.api.DialogV2.confirm({
-      window: { title: loc("Theme.Delete") }, content: `<p>${esc(loc("Theme.DeleteConfirm", { name: theme.name }))}</p>`,
+      classes: ["das-themed"], window: { title: loc("Theme.Delete") }, content: `<p>${esc(loc("Theme.DeleteConfirm", { name: theme.name }))}</p>`,
       rejectClose: false
     });
     if ( !yes ) return;

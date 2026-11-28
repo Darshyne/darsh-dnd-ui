@@ -15,7 +15,7 @@ for ( const [, body] of css.matchAll(/:root\s*\{([^}]*)\}/g) ) {
   for ( const [, name, value] of body.matchAll(/--ddu-([a-z0-9-]+)\s*:\s*([^;]+);/g) ) rootVars.set(name, value.trim());
 }
 /** Variables qui ne sont pas des couleurs (tailles, polices, fondu, posées par le code). */
-const NOT_COLORS = new Set(["scale", "fade-opacity", "frame-width", "radius-card", "font-title", "cell", "portrait-round",
+const NOT_COLORS = new Set(["scale", "fade-opacity", "frame-width", "radius-card", "font-title", "font-text", "cell", "portrait-round",
   "portrait-party-w", "portrait-party-h", "portrait-frieze-w", "portrait-frieze-h", "panel", "material"]);
 
 describe("le CSS : toutes les couleurs passent par un thème", () => {

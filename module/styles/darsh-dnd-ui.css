@@ -77,7 +77,9 @@
   --ddu-radius-card: 6px;
 
   /* Police des titres et des chiffres : serif du cœur en attendant une police livrée (OFL). */
-  --ddu-font-title: "Modesto Condensed", "Signika", serif;
+  /* Fonts of the dnd5e system, by name (never copied): Modesto for titles, Roboto for the roll window's text. */
+  --ddu-font-title: var(--dnd5e-font-modesto, "Modesto Condensed"), "Signika", serif;
+  --ddu-font-text: var(--dnd5e-font-roboto, "Roboto"), "Signika", sans-serif;
 }
 
 /*
@@ -1300,7 +1302,7 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-roll {
   position: fixed; inset: 0; z-index: var(--z-index-window, 100); display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ddu-roll-veil) 78%, transparent) 0%, var(--ddu-roll-veil) 60%);
-  color: var(--ddu-text); font-family: "Signika", "Modesto Condensed", Georgia, serif;
+  color: var(--ddu-text); font-family: var(--ddu-font-text);
   animation: ddu-roll-in 220ms ease-out;
 }
 .ddu-roll.closing { animation: ddu-roll-out 240ms ease-in forwards; }

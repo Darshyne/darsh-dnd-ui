@@ -18,7 +18,7 @@ const ID = "ddu-weapon-sets";
 export class WeaponSetsConfig extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: ID,
-    classes: ["ddu-weapon-sets-window"],
+    classes: ["ddu-weapon-sets-window", "das-themed"],
     window: { title: "DDU.Bar.WeaponConfig", resizable: true, icon: "fa-solid fa-gear" },
     position: { width: 420, height: "auto" }
   };

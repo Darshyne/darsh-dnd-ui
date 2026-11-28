@@ -219,10 +219,13 @@ const SYSTEM_DEFS = {
     material: "paper",
     colors: {
       "bg": ["--dnd5e-color-parchment", "#f1ebe8", 0.95], "panel-top": ["--dnd5e-color-card", "#f8f4f1", 0.97],
-      "panel-bottom": ["--dnd5e-color-parchment", "#f1ebe8", 0.97], "grid": ["--dnd5e-color-groove", "#eeede0", 0.93],
+      "panel-bottom": ["--dnd5e-color-parchment", "#f1ebe8", 0.97],
+      // On the map, near-white cells looked washed out (user's decision, 2026-11-28): the grid and the cell wells take a deeper
+      // parchment (dnd5e's beige grid, olive wells) while frames, panels and text keep the light look.
+      "grid": ["--dnd5e-color-beige", "#b5b3a4", 0.9],
       "chip": ["--dnd5e-color-card", "#f8f4f1", 0.95], "toggle": ["--dnd5e-color-faint", "#c9c7b8", 0.9],
       "gold": ["--dnd5e-color-gold", "#9f9275"], "gold-dim": ["--dnd5e-color-beige", "#b5b3a4"],
-      "well": ["--dnd5e-color-tan", "#7a7971"], "shade": ["--dnd5e-color-dark", "#191813"], "glint": ["--dnd5e-color-maroon", "#741b2b"],
+      "well": ["--dnd5e-color-olive", "#4b4a44"], "shade": ["--dnd5e-color-dark", "#191813"], "glint": ["--dnd5e-color-maroon", "#741b2b"],
       "text": ["--dnd5e-color-dark", "#191813"], "text-strong": ["--dnd5e-color-card", "#f8f4f1"],
       "text-on-image": ["--dnd5e-color-card", "#f8f4f1"], "icon": ["--dnd5e-color-maroon", "#741b2b"],
       "reason": ["--dnd5e-color-failure", "#6e0000"], "magic-text": ["--dnd5e-color-sc-1", "#433754"],
