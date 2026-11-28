@@ -10,7 +10,7 @@ import { Portrait } from "./portrait.mjs";
 import { markAwaited } from "./awaiting.mjs";
 import { orderMembers, moveMember, effectColumn } from "../core/party.mjs";
 import {
-  partyActors, companionsOf, ownerColor, currentActor, tokenOnScene, combatantOf, effectsOf, hasInspiration
+  partyActors, primaryPartyMembers, companionsOf, ownerColor, currentActor, tokenOnScene, combatantOf, effectsOf, hasInspiration
 } from "../adapter/party.mjs";
 import { viewedCombat } from "../adapter/combat.mjs";
 import { budgetOf, setHeroicOf, tokenMenuOf } from "../adapter/engine.mjs";
@@ -96,8 +96,10 @@ export class Party {
 
     const members = new Set(actors);
     const mine = game.user.character ?? null;
+    // Issue #25: the dnd5e Primary Party sets the order for members the GM has not arranged (instead of name).
+    const primary = (setting("partyMembers") === "primary") ? (primaryPartyMembers() ?? []).map(a => a.id) : [];
     const ordered = orderMembers(actors.map(a => ({ id: a.id, name: a.name, actor: a })),
-      setting("partyOrder") ?? [], mine?.id ?? null);
+      [...(setting("partyOrder") ?? []), ...primary], mine?.id ?? null);
     const current = currentActor();
 
     // Construire la liste des entrées (membres puis leurs compagnons) avant de réutiliser les portraits.

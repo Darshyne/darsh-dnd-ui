@@ -18,9 +18,10 @@ describe("fenêtre de réglages", () => {
     expect(new Set(placed).size).toBe(placed.length);
     expect([...placed].sort()).toEqual(visibleKeys().sort());
   });
-  it("chaque outil a un id ; l'éditeur de couleurs est ouvert à tous", () => {
+  it("every tool has an id; the color editor is open to all and the damage-color editor to the GM", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
-    expect(tools.map(t => t.id)).toEqual(["theme"]);
+    expect(tools.map(t => t.id)).toEqual(["theme", "damageColors"]);
     expect(tools[0].everyone).toBe(true);
+    expect(tools[1].everyone).toBeFalsy();
   });
 });

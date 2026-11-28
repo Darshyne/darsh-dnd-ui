@@ -27,6 +27,7 @@
       "NextRound": "Próxima rodada",
       "End": "Encerrar combate",
       "OpenTracker": "Abrir o rastreador de combate",
+      "RemoveDeadError": "Nao foi possivel remover os combatentes mortos: {error}",
       "EndTurn": "Encerrar turno",
       "Menu": {
         "Ping": "Sinalizar",
@@ -84,6 +85,8 @@
       "Form": "Forma: {name}",
       "Target": "Alvo",
       "Duration": "Duração",
+      "Targets": "Alvos: {count}",
+      "Projectiles": "Projéteis: {count}",
       "Filter": {
         "action": "Ações",
         "bonus": "Ações Bônus",
@@ -282,9 +285,16 @@
         "npc": "Somente PNJs",
         "all": "Todos"
       },
-      "friezeHideDefeated": {
-        "Name": "Faixa: ocultar criaturas derrotadas",
-        "Hint": "Criaturas derrotadas desaparecem da faixa de iniciativa dos jogadores."
+      "friezeDeadMode": {
+        "Name": "Faixa: combatentes mortos",
+        "Hint": "O que acontece com as criaturas mortas (julgadas pelo DAS Core) na iniciativa. Remover do combate: sao removidas do rastreador do Foundry sem excluir tokens ou atores. Pular o turno: continuam no combate, mas somem da Faixa e o turno delas e pulado automaticamente. O grupo dos PJs (PJs e criaturas de um jogador) nunca e removido nem ocultado, mesmo caido ou morto.",
+        "off": "Desativado",
+        "remove": "Remover do combate",
+        "skip": "Pular o turno"
+      },
+      "friezeFactionColors": {
+        "Name": "Faixa: cores das faccoes",
+        "Hint": "Ativado: cor configurada de cada faccao, cinza sem faccao. Desativado: aliados usam a cor do grupo dos PJs, inimigos vermelhos e neutros cinza. Nao altera as cores dos cartoes de chat."
       },
       "party": {
         "Name": "Retratos do grupo",
@@ -310,9 +320,10 @@
       },
       "partyMembers": {
         "Name": "Grupo: quais personagens aparecem",
-        "Hint": "Exibe apenas personagens atribuídos a jogadores ou qualquer personagem pertencente a um jogador.",
+        "Hint": "Os personagens atribuídos aos jogadores, qualquer personagem de um jogador, ou os membros do Grupo Principal do dnd5e na sua ordem (sem Grupo Principal: qualquer personagem de um jogador).",
         "owned": "Qualquer personagem pertencente a um jogador",
-        "assigned": "Somente personagens atribuídos aos jogadores"
+        "assigned": "Somente personagens atribuídos aos jogadores",
+        "primary": "Grupo Principal do dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Grupo: apenas jogadores conectados",
@@ -338,9 +349,21 @@
         "Name": "Barra: manter macros visíveis para o mestre",
         "Hint": "Na tela do mestre, a barra de macros do Foundry continua visível, com a barra de ações logo acima. Os jogadores seguem suas próprias configurações."
       },
+      "upcastPicker": {
+        "Name": "Magias: gaveta de níveis (substitui a janela do dnd5e)",
+        "Hint": "Ativado: toda magia que pode ser conjurada em nível superior abre a gaveta de níveis estilo BG3 (Barra, ficha, HUD) no lugar da janela do dnd5e; sem espaço disponível, nada abre nem é conjurado. Desativado: a janela do dnd5e."
+      },
+      "damageTypePicker": {
+        "Name": "Magias: gaveta do tipo de dano",
+        "Hint": "Ativo: quando uma magia ou ataque pede o tipo de dano (Orbe Cromático, Sopro do Dragão, Centelha Divina, arma do pacto…), abre-se uma gaveta de botões nas cores dos danos no lugar da janela do Core. Teclas 1 a 9 para escolher; Esc ou um clique fora: o primeiro tipo. Desativado: a janela do Core."
+      },
       "barFullTooltips": {
         "Name": "Barra: dicas detalhadas",
         "Hint": "Sempre mostra a descrição completa ao passar o cursor sobre uma célula (caso contrário, mantenha Alt pressionado)."
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: ocultar magias não preparadas",
+        "Hint": "As abas de classe deixam de mostrar magias não preparadas. Truques, magias sempre preparadas, à vontade ou inatas, e as que você pode conjurar como ritual continuam."
       },
       "barLockPlayers": {
         "Name": "Barra: bloquear para os jogadores",
@@ -526,6 +549,11 @@
           "Name": "Cores da interface",
           "Hint": "Escolha as cores da Barra, do Grupo e da Faixa: temas incluídos, os seus ou o da mesa.",
           "Button": "Editar cores"
+        },
+        "damageColors": {
+          "Name": "Cores dos danos",
+          "Hint": "A cor de cada tipo de dano (fogo, frio, ácido…) para toda a mesa: fundo dos botões da gaveta do tipo de dano.",
+          "Button": "Editar cores"
         }
       }
     },
@@ -542,7 +570,7 @@
       "Held": "Em mãos",
       "Hold": "Empunhar",
       "Clear": "Esvaziar",
-      "Hint": "O espaço da esquerda é a mão principal, o da direita a mão secundária. O conjunto em mãos fica equipado, os outros não. Uma arma de duas mãos ocupa as duas mãos.",
+      "Hint": "O espaço da esquerda é a mão principal, o da direita a mão secundária. O conjunto em mãos fica equipado, os outros não. Uma arma de duas mãos ocupa as duas mãos. Um item pode estar em vários conjuntos (um escudo nos conjuntos 1 e 2): arraste-o da lista para cada conjunto; entre conjuntos, um espaço é movido, ou copiado com Ctrl.",
       "Locked": "A Barra está travada: os espaços não podem ser alterados.",
       "Pool": "Arraste uma arma para um espaço; solte um espaço aqui para esvaziá-lo.",
       "None": "Nenhuma arma, escudo ou fonte de luz."
@@ -600,6 +628,23 @@
     },
     "Awaiting": {
       "Someone": "Aguardando uma resposta"
+    },
+    "DamagePicker": {
+      "Title": "{item}: tipo de dano"
+    },
+    "LevelPicker": {
+      "Title": "{item}: nível da magia"
+    },
+    "Choice": {
+      "Cancel": "Cancelar"
+    },
+    "DamageColors": {
+      "Title": "Cores dos danos",
+      "Hint": "A cor de cada tipo de dano para toda a mesa: fundo dos botões da gaveta do tipo de dano. A prévia muda na hora; Salvar a mantém para todos.",
+      "ResetColor": "Cor padrão",
+      "Save": "Salvar",
+      "Defaults": "Paleta padrão",
+      "Saved": "Cores dos danos salvas."
     }
   }
 }

@@ -4,6 +4,8 @@
  * Combatant#visible, #isDefeated, #isOwner ; tracker natif pour les gestes (combat-tracker.mjs:555-672).
  */
 import { hasPlayed } from "../core/initiative.mjs";
+import { deadModeOf } from "../core/dead-mode.mjs";
+import { setting } from "../shared.mjs";
 
 /** Le combat affiché par ce client (celui du tracker natif). */
 export function viewedCombat() {
@@ -21,15 +23,26 @@ export function friezeWanted(combat, { prepToPlayers = false } = {}) {
   return combat.started || prepToPlayers;
 }
 
+/** A PC or a player-owned creature: down or dead, it always remains on the Frieze. */
+const isParty = actor => !!actor && ((actor.type === "character") || !!actor.hasPlayerOwner);
+
+/** The dead mode in effect (core/dead-mode.mjs). */
+export function deadMode() {
+  return deadModeOf(setting("friezeDeadMode"), setting("friezeHideDefeated"));
+}
+
 /**
  * Combattants à montrer, dans l'ordre du cœur.
+ * `hideDefeated`: defeated creatures outside the PC group hidden from players; `isDead`: those hidden for everyone (skip-turn mode).
  * @returns {{combatant: Combatant, index: number, active: boolean, played: boolean}[]}
  */
-export function entriesOf(combat, { hideDefeated = false } = {}) {
+export function entriesOf(combat, { hideDefeated = false, isDead = null } = {}) {
   const out = [];
   combat.turns.forEach((combatant, index) => {
     if ( !combatant.visible ) return;             // caché : les joueurs ne le voient pas (le MJ, si)
-    if ( hideDefeated && combatant.isDefeated && !game.user.isGM ) return;
+    const party = isParty(combatant.actor);
+    if ( hideDefeated && !party && combatant.isDefeated && !game.user.isGM ) return;
+    if ( isDead && !party && (index !== combat.turn) && isDead(combatant) ) return;
     out.push({
       combatant,
       index,

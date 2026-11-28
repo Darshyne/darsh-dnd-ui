@@ -6,10 +6,10 @@
 export const TABS = Object.freeze([
   { id: "appearance", icon: "fa-solid fa-palette",
     keys: ["portraitImage", "scaleBar", "scaleFrieze", "scaleParty", "scaleAuto", "fadeOpacity", "enemyHealth", "rollWindow"],
-    tools: [{ id: "theme", icon: "fa-solid fa-palette", everyone: true }] },
-  { id: "bar", icon: "fa-solid fa-table-cells", keys: ["bar", "barHideHotbar", "barGMHotbar", "barFullTooltips", "barLockPlayers", "barRememberTab", "weaponSets"] },
+    tools: [{ id: "theme", icon: "fa-solid fa-palette", everyone: true }, { id: "damageColors", icon: "fa-solid fa-droplet" }] },
+  { id: "bar", icon: "fa-solid fa-table-cells", keys: ["bar", "barHideHotbar", "barGMHotbar", "barFullTooltips", "barHideUnprepared", "upcastPicker", "damageTypePicker", "barLockPlayers", "barRememberTab", "weaponSets"] },
   { id: "frieze", icon: "fa-solid fa-list-ol",
-    keys: ["frieze", "friezeRound", "friezeInitiativeText", "friezeAutoSelect", "friezeAutoSelectGM", "friezePrepToPlayers", "friezeEnemyInitiative", "friezeHideDefeated"] },
+    keys: ["frieze", "friezeRound", "friezeInitiativeText", "friezeAutoSelect", "friezeAutoSelectGM", "friezePrepToPlayers", "friezeEnemyInitiative", "friezeDeadMode", "friezeFactionColors"] },
   { id: "party", icon: "fa-solid fa-users",
     keys: ["party", "partyPosition", "partyPlacement", "partyHideInCombat", "partyMembers", "partyConnectedOnly", "partyCompanions", "partyHealthExact"] },
   { id: "board", icon: "fa-solid fa-map", keys: ["softPath", "rulerOutOfCombat", "smoothMovement", "cameraFollow"] }

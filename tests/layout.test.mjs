@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows,
-  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, VERSION
+  setWeapon, placeWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, VERSION
 } from "../module/scripts/core/layout.mjs";
 
 describe("version 2 : passifs retirés", () => {
@@ -189,10 +189,31 @@ describe("resize, rangées", () => {
 });
 
 describe("armes", () => {
-  it("une arme n'est que dans une main à la fois", () => {
+  it("a weapon is in only one hand of a set", () => {
     let l = setWeapon(emptyLayout(), 0, 0, "Item.axe");
-    l = setWeapon(l, 1, 1, "Item.axe");
-    expect(l.weapons.sets).toEqual([[null, null], [null, "Item.axe"]]);
+    l = setWeapon(l, 0, 1, "Item.axe");
+    expect(l.weapons.sets[0]).toEqual([null, "Item.axe"]);
+  });
+  it("issue #27: one weapon in several sets", () => {
+    let l = setWeapon(emptyLayout(), 0, 0, "Item.shield");
+    l = setWeapon(l, 1, 1, "Item.shield");
+    expect(l.weapons.sets).toEqual([["Item.shield", null], [null, "Item.shield"]]);
+  });
+  it("issue #27: dragged between sets, the weapon moves; without a source, it is copied", () => {
+    const l = setWeapon(emptyLayout(), 0, 1, "Item.shield");
+    const moved = placeWeapon(setWeapon(l, 1, 0, "Item.sword"), 1, 1, "Item.shield", () => false, { set: 0, hand: 1 }).layout;
+    expect(moved.weapons.sets).toEqual([[null, null], ["Item.sword", "Item.shield"]]);
+    const copied = placeWeapon(setWeapon(l, 1, 0, "Item.sword"), 1, 1, "Item.shield").layout;
+    expect(copied.weapons.sets).toEqual([[null, "Item.shield"], ["Item.sword", "Item.shield"]]);
+  });
+  it("issue #27: a weapon gone from two sets takes back both places", () => {
+    let l = setWeapon(setWeapon(emptyLayout(), 0, 1, "Item.shield"), 1, 1, "Item.shield");
+    l = setWeapon(l, 1, 0, "Item.sword");
+    const gone = cleanup(l, new Set(["Item.sword"])).layout;
+    expect(gone.weapons.lost).toHaveLength(2);
+    const r = restoreLost(gone, new Set(["Item.sword"]), () => "Item.shield2");
+    expect(r.layout.weapons.sets).toEqual([[null, "Item.shield2"], ["Item.sword", "Item.shield2"]]);
+    expect(r.layout.weapons.lost).toEqual([]);
   });
   it("premier remplissage : équipées puis une arme à distance", () => {
     const { layout, changed } = seedWeapons(emptyLayout(), [

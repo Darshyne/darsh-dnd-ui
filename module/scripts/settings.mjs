@@ -6,6 +6,7 @@ import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
+import { DEAD_MODES } from "./core/dead-mode.mjs";
 import { Portrait } from "./apps/portrait.mjs";
 
 const refreshAll = () => Portrait.refreshFor(null, { flash: false });
@@ -103,7 +104,12 @@ export function registerFriezeSettings(redraw) {
     choices: Object.fromEntries(GM_SELECT_MODES.map(m => [m, `DDU.Settings.friezeAutoSelectGM.${m}`])) });
   world("friezePrepToPlayers", true);
   world("friezeEnemyInitiative", true);
-  world("friezeHideDefeated", false);
+  // Initiative deaths: none, removed from combat (Core `api.combat.removeDead`), or hidden and their turns skipped. The PC
+  // party is never affected. `friezeHideDefeated` (0.39 checkbox) remains hidden for restoring its value (runtime/frieze.mjs).
+  world("friezeDeadMode", "off", { type: String,
+    choices: Object.fromEntries(DEAD_MODES.map(m => [m, `DDU.Settings.friezeDeadMode.${m}`])) });
+  game.settings.register(MODULE_ID, "friezeHideDefeated", { scope: "world", config: false, type: Boolean, default: false });
+  world("friezeFactionColors", true);
 }
 
 /**
@@ -135,7 +141,8 @@ export function registerPartySettings(redraw, reattach) {
   });
   reg("partyHideInCombat", "client", Boolean, false);
   reg("partyMembers", "world", String, "owned", {
-    choices: { owned: "DDU.Settings.partyMembers.owned", assigned: "DDU.Settings.partyMembers.assigned" }
+    choices: { owned: "DDU.Settings.partyMembers.owned", assigned: "DDU.Settings.partyMembers.assigned",
+      primary: "DDU.Settings.partyMembers.primary" }
   });
   reg("partyConnectedOnly", "world", Boolean, false);
   reg("partyCompanions", "world", Boolean, true);
@@ -170,8 +177,11 @@ export function registerCanvasSettings(rulers) {
  * Réglages de la Barre (SPEC §5, §9).
  * @param {Function} redraw   Redessiner la Barre.
  * @param {Function} hotbar   Appliquer « replier la barre de macros ».
+ * @param {Function} [picker] Apply the level drawer (register with the Core).
+ * @param {Function} [damagePicker] Apply the damage-type drawer (register with the Core).
+ * @param {Function} [damageColors]  Reapply damage colors.
  */
-export function registerBarSettings(redraw, hotbar) {
+export function registerBarSettings(redraw, hotbar, picker, damagePicker, damageColors) {
   const reg = (key, scope, def, extra = {}) => game.settings.register(MODULE_ID, key, {
     name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`,
     scope, config: true, type: Boolean, default: def, onChange: redraw, ...extra
@@ -180,6 +190,16 @@ export function registerBarSettings(redraw, hotbar) {
   reg("barHideHotbar", "client", true, { onChange: hotbar });
   reg("barGMHotbar", "world", false, { onChange: hotbar });
   reg("barFullTooltips", "client", false);
+  // Issue #24: class tabs omit unprepared spells (a ritual-castable spell remains).
+  reg("barHideUnprepared", "client", false);
+  // BG3-style level drawer for every upcastable spell everywhere (Bar, sheet, HUD); disabled: dnd5e dialog.
+  reg("upcastPicker", "client", true, { onChange: () => { redraw(); picker?.(); } });
+  // Damage-type drawer (Chromatic Orb, Dragon Breath…) instead of the Core dialog; disabled: Core dialog.
+  reg("damageTypePicker", "client", true, { onChange: () => damagePicker?.() });
+  // Damage-type colors for the table (“Damage Colors” tool): only values that differ from the palette.
+  game.settings.register(MODULE_ID, "damageColors", {
+    scope: "world", config: false, type: Object, default: {}, onChange: () => damageColors?.()
+  });
   reg("barLockPlayers", "world", false);
   // §62 (issue #9) : l'onglet choisi est retenu par personnage sur ce client (mémoire dans `barTabs`, caché).
   reg("barRememberTab", "client", true);

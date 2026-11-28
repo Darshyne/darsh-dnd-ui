@@ -7,9 +7,10 @@
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
+import { DamageColorsEditor } from "../apps/damage-colors.mjs";
 import { TABS } from "../core/settings-tabs.mjs";
 
-const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true) });
+const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true), damageColors: () => new DamageColorsEditor().render(true) });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
@@ -24,5 +25,6 @@ export function registerSettingsWindow() {
     });
     // Le bouton des couleurs passe dans la fenêtre (onglet Apparence) : il quitte la liste de Foundry.
     game.settings.menus.delete(`${MODULE_ID}.themeMenu`);
+    game.settings.menus.delete(`${MODULE_ID}.damageColorsMenu`);
   });
 }

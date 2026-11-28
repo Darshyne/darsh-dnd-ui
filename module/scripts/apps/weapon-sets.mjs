@@ -131,7 +131,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
       const slot = from.classList.contains("ddu-weapon-sets__slot") ? { set: Number(from.dataset.set), hand: Number(from.dataset.hand) } : null;
       const item = slot ? resolveRef(this.actor, this.bar.layout.weapons.sets[slot.set]?.[slot.hand])?.item : this.actor.items.get(from.dataset.item);
       if ( !item ) return;
-      ev.dataTransfer.effectAllowed = "move";
+      ev.dataTransfer.effectAllowed = "copyMove";
       ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "Item", uuid: item.uuid, dduWeaponSlot: slot }));
     });
     const targetOf = ev => ev.target.closest?.(".ddu-weapon-sets__slot:not(.ddu-blocked), [data-part=pool]");
@@ -163,7 +163,8 @@ export class WeaponSetsConfig extends ApplicationV2 {
     const doc = data?.uuid ? await fromUuid(data.uuid) : null;
     const item = (doc?.documentName === "Item") ? doc : doc?.item;
     if ( !item || (item.parent !== this.actor) ) return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    await this.bar.setWeaponSlot(Number(target.dataset.set), Number(target.dataset.hand), `Item.${item.id}`);
+    // Issue #27: moving from one slot to another moves the weapon; Ctrl or from inventory adds it while retaining other sets.
+    await this.bar.setWeaponSlot(Number(target.dataset.set), Number(target.dataset.hand), `Item.${item.id}`, ev.ctrlKey ? null : from);
     this.render();
   }
 }

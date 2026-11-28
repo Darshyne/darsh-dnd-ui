@@ -27,6 +27,7 @@
       "NextRound": "Round successivo",
       "End": "Termina il combattimento",
       "OpenTracker": "Apri il tracciatore di combattimento",
+      "RemoveDeadError": "Impossibile rimuovere i combattenti morti: {error}",
       "EndTurn": "Fine turno",
       "Menu": {
         "Ping": "Segnala",
@@ -97,6 +98,8 @@
       "Form": "Forma: {name}",
       "Target": "Bersaglio",
       "Duration": "Durata",
+      "Targets": "Bersagli: {count}",
+      "Projectiles": "Proiettili: {count}",
       "Filter": {
         "action": "Azioni",
         "bonus": "Azioni Bonus",
@@ -278,9 +281,16 @@
         "npc": "Solo PNG",
         "all": "Tutti"
       },
-      "friezeHideDefeated": {
-        "Name": "Striscia: rimuovi gli sconfitti",
-        "Hint": "Le creature sconfitte scompaiono dalla striscia dei giocatori."
+      "friezeDeadMode": {
+        "Name": "Striscia: combattenti morti",
+        "Hint": "Cosa succede alle creature morte (giudicate da DAS Core) nell'iniziativa. Rimuovi dal combattimento: vengono tolte dal tracker di Foundry senza eliminare token o attori. Salta il turno: restano nel combattimento, ma spariscono dalla Striscia e il loro turno viene saltato automaticamente. Il gruppo dei PG (PG e creature di un giocatore) non viene mai rimosso né nascosto, anche a terra o morto.",
+        "off": "Disattivato",
+        "remove": "Rimuovi dal combattimento",
+        "skip": "Salta il turno"
+      },
+      "friezeFactionColors": {
+        "Name": "Striscia: colori delle fazioni",
+        "Hint": "Attivo: colore configurato di ogni fazione, grigio senza fazione. Disattivo: alleati del colore del gruppo dei PG, nemici rossi e neutrali grigi. I colori delle carte chat non cambiano."
       },
       "party": {
         "Name": "Ritratti del gruppo",
@@ -306,9 +316,10 @@
       },
       "partyMembers": {
         "Name": "Gruppo: chi ne fa parte",
-        "Hint": "Solo i personaggi assegnati ai giocatori, oppure qualsiasi personaggio di proprietà di un giocatore.",
+        "Hint": "I personaggi assegnati ai giocatori, qualsiasi personaggio posseduto da un giocatore, o i membri del Gruppo principale di dnd5e nel suo ordine (senza Gruppo principale: qualsiasi personaggio posseduto da un giocatore).",
         "owned": "Qualsiasi personaggio di proprietà di un giocatore",
-        "assigned": "Solo personaggi assegnati"
+        "assigned": "Solo personaggi assegnati",
+        "primary": "Gruppo principale di dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Gruppo: solo giocatori connessi",
@@ -334,9 +345,21 @@
         "Name": "Barra: il GM mantiene la barra delle macro",
         "Hint": "Sullo schermo del GM, la barra delle macro di Foundry resta visibile e la barra delle azioni si colloca sopra di essa. I giocatori seguono la propria impostazione."
       },
+      "upcastPicker": {
+        "Name": "Incantesimi: cassetto dei livelli (sostituisce la finestra di dnd5e)",
+        "Hint": "Attivo: ogni incantesimo lanciabile a livello superiore apre il cassetto dei livelli in stile BG3 (Barra, scheda, HUD) al posto della finestra di dnd5e; senza slot disponibili non si apre né si lancia nulla. Disattivo: la finestra di dnd5e."
+      },
+      "damageTypePicker": {
+        "Name": "Incantesimi: cassetto del tipo di danno",
+        "Hint": "Attivo: quando un incantesimo o un attacco chiede il tipo di danno (Globo cromatico, Soffio del drago, Scintilla divina, arma del patto…), si apre un cassetto di pulsanti nei colori dei danni al posto della finestra del Core. Tasti da 1 a 9 per scegliere; Esc o un clic fuori: il primo tipo. Disattivo: la finestra del Core."
+      },
       "barFullTooltips": {
         "Name": "Barra: tooltip dettagliati",
         "Hint": "Mostra sempre la descrizione completa passando il cursore su una casella (altrimenti: tieni premuto Alt)."
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: nascondi gli incantesimi non preparati",
+        "Hint": "Le schede di classe non mostrano gli incantesimi non preparati. Trucchetti, incantesimi sempre preparati, a volontà o innati, e quelli lanciabili come rituali restano."
       },
       "barLockPlayers": {
         "Name": "Barra: blocca per i giocatori",
@@ -522,6 +545,11 @@
           "Name": "Colori dell'interfaccia",
           "Hint": "Scegli i colori della Barra, del Gruppo e della Striscia: temi inclusi, i tuoi, oppure quello del tavolo.",
           "Button": "Modifica i colori"
+        },
+        "damageColors": {
+          "Name": "Colori dei danni",
+          "Hint": "Il colore di ogni tipo di danno (fuoco, freddo, acido…) per tutto il tavolo: sfondo dei pulsanti del cassetto del tipo di danno.",
+          "Button": "Modifica i colori"
         }
       }
     },
@@ -538,7 +566,7 @@
       "Held": "In mano",
       "Hold": "Impugna",
       "Clear": "Svuota",
-      "Hint": "Lo spazio a sinistra è la mano principale, quello a destra la mano secondaria. Il set in mano è equipaggiato, gli altri no. Un'arma a due mani occupa entrambe le mani.",
+      "Hint": "Lo spazio a sinistra è la mano principale, quello a destra la mano secondaria. Il set in mano è equipaggiato, gli altri no. Un'arma a due mani occupa entrambe le mani. Un oggetto può stare in più set (uno scudo nei set 1 e 2): trascinalo dall'elenco in ogni set; tra due set, uno slot si sposta, o si copia con Ctrl.",
       "Locked": "La Barra è bloccata: gli spazi non si possono modificare.",
       "Pool": "Trascina un'arma su uno spazio; rilascia qui uno spazio per svuotarlo.",
       "None": "Nessuna arma, scudo o fonte di luce."
@@ -596,6 +624,23 @@
     },
     "Awaiting": {
       "Someone": "In attesa di una risposta"
+    },
+    "DamagePicker": {
+      "Title": "{item}: tipo di danno"
+    },
+    "LevelPicker": {
+      "Title": "{item}: livello dell'incantesimo"
+    },
+    "Choice": {
+      "Cancel": "Annulla"
+    },
+    "DamageColors": {
+      "Title": "Colori dei danni",
+      "Hint": "Il colore di ogni tipo di danno per tutto il tavolo: sfondo dei pulsanti del cassetto del tipo di danno. L'anteprima cambia subito; Salva lo conserva per tutti.",
+      "ResetColor": "Colore predefinito",
+      "Save": "Salva",
+      "Defaults": "Tavolozza predefinita",
+      "Saved": "Colori dei danni salvati."
     }
   }
 }

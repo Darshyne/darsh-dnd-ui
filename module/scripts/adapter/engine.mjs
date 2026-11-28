@@ -8,6 +8,50 @@
 import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
+export const FACTIONS_CHANGED_HOOK = `${ENGINE_ID}.factionsChanged`;
+
+export function factionAppearanceChanged(changes) {
+  return ENGINE_ID in (changes.flags ?? {})
+    || Object.keys(changes).some(key => key === `flags.${ENGINE_ID}` || key.startsWith(`flags.${ENGINE_ID}.`));
+}
+
+/** The Core decides who is dead and removes only those combatants from the given combat. */
+export async function removeDeadCombatants(combat) {
+  const remove = game.modules.get(ENGINE_ID)?.api?.combat?.removeDead;
+  if ( typeof remove !== "function" ) throw new Error("DAS Core must provide api.combat.removeDead.");
+  return remove(combat);
+}
+
+/** A dead combatant to remove from initiative, according to the Core (never the PC party or an event)? Without the Core: no. */
+export function isDeadCombatant(combatant) {
+  const isDead = game.modules.get(ENGINE_ID)?.api?.combat?.isDead;
+  try { return (typeof isDead === "function") && !!isDead(combatant); }
+  catch ( err ) { log.warn("Core isDead failed", err); return false; }
+}
+
+/** Faction color, or side color relative to the PC party, for the Initiative Strip. */
+export function initiativeColorOf(token, { byFaction=true }={}) {
+  const gray = "#888888";
+  const valid = color => /^#[0-9a-f]{6}$/i.test(color ?? "");
+  const api = game.modules.get(ENGINE_ID)?.api?.factions;
+  if ( !api || !token ) return gray;
+  try {
+    const factions = api.list();
+    if ( byFaction ) {
+      const faction = api.of(token);
+      const color = factions.find(f => f.id === faction)?.color;
+      return valid(color) ? color : gray;
+    }
+    // A virtual party token applies the Core's matrix, attitudes and grudges.
+    const relation = api.relation(token, { actor: { type: "character" }, disposition: 1 });
+    if ( relation === "hostile" ) return "#c43c3c";
+    const party = factions.find(f => f.id === api.PARTY)?.color;
+    return (relation === "allied" && valid(party)) ? party : gray;
+  } catch ( err ) {
+    log.warn("engine: faction color failed", err);
+    return gray;
+  }
+}
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
 export function engineActive() {
@@ -45,6 +89,39 @@ export function carriedLightOf(item) {
 /** Allumer ou éteindre une source portée par le moteur (main libre, durée, huile) ; rend son résultat, ou null. */
 export function toggleLight(item) {
   return item ? read("toggleLight", item) : null;
+}
+
+/** Show the range of a Core activity around the Bar token on this client. */
+export function showRangeOf(token, activity, options={}) {
+  return (token && activity) ? read("showRange", token, activity, options) : null;
+}
+
+/**
+ * A spell cast at a slot level, according to the Core: `{ level, scaling, range, damage, targets, projectiles, duration,
+ * concentration }` (damage scaled and targets, projectiles and duration from its content), or null.
+ */
+export function castPreviewOf(activity, level) {
+  return activity ? read("castPreview", activity, level) : null;
+}
+
+/** Clear the range outline shown by the Core on this client. */
+export function clearRangeOf() {
+  return read("clearRange");
+}
+
+/** Register (or remove with null) with the Core the level picker that replaces the dnd5e dialog on this client. */
+export function setLevelPickerOf(fn) {
+  return read("setLevelPicker", fn ?? null);
+}
+
+/** Register (or remove with null) with the Core the damage-type picker that replaces its dialog on this client. */
+export function setDamageTypePickerOf(fn) {
+  return read("setDamageTypePicker", fn ?? null);
+}
+
+/** Damage types offered by an activity (Chromatic Orb…), according to the Core; empty with no choice or no Core. */
+export function damageTypeChoicesOf(activity) {
+  return activity ? (read("damageTypeChoices", activity) ?? []) : [];
 }
 
 /**
