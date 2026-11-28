@@ -624,8 +624,11 @@
   color: var(--ddu-icon);
   text-shadow: 0 0 4px var(--ddu-shade);
   pointer-events: none;
+  /* The Font Awesome rule (`.fa-solid { display: var(--fa-display, inline-block) }`), outside any layer, takes precedence over module
+     styles loaded in a layer: the variable, set on the icon itself, controls it regardless of order. */
+  --fa-display: none;
 }
-.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block; }
+.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block; --fa-display: block; }
 .ddu-portrait--round .ddu-portrait__skull { font-size: calc(44px * var(--ddu-scale)); }
 
 /* ---------- Barre (SPEC §5) ---------- */
@@ -1171,6 +1174,178 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__upcast .ddu-filter__level { font-size: calc(19px * var(--ddu-scale)); }
 .ddu-bar__upcast .ddu-slots { gap: calc(3px * var(--ddu-scale)); }
 .ddu-bar__upcast .ddu-slot { width: calc(11px * var(--ddu-scale)); height: calc(15px * var(--ddu-scale)); }
+/*
+ * BG3-style choices (spell level, damage type; 2026-11-28): a temporary action bar placed on the Bar grid
+ * (`.ddu-choice-bar`, apps/floating-drawer.mjs), or a floating drawer above the click (`.ddu-level-picker`). Same content:
+ * a header (spell, choice, Cancel) and a row of cells sized like those on the Bar.
+ */
+.ddu-choice-bar {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--ddu-scale));
+  box-sizing: border-box;
+  padding: 4px calc(8px * var(--ddu-scale));
+  border: 1px solid var(--ddu-gold);
+  border-radius: 6px;
+  background: var(--ddu-material, none), var(--ddu-panel);
+  box-shadow: 0 0 10px var(--ddu-shade), inset 0 0 12px color-mix(in srgb, var(--ddu-gold) 18%, transparent);
+  animation: ddu-choice-in 0.12s ease-out;
+}
+@keyframes ddu-choice-in { from { opacity: 0; translate: 0 6px; } }
+.ddu-bar__popup.ddu-level-picker {
+  position: fixed;
+  z-index: 1000;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4px * var(--ddu-scale));
+  padding: calc(6px * var(--ddu-scale)) calc(8px * var(--ddu-scale));
+  transform: none;
+  translate: -50% 0;
+}
+.ddu-choice__caption {
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--ddu-scale));
+  align-self: stretch;
+  color: var(--ddu-gold);
+  font-family: var(--ddu-font-title);
+  font-size: calc(13px * var(--ddu-scale));
+  font-weight: bold;
+  text-shadow: 0 1px 2px var(--ddu-shade);
+}
+.ddu-choice__caption img { width: calc(20px * var(--ddu-scale)); height: calc(20px * var(--ddu-scale)); border: 1px solid var(--ddu-gold-dim); border-radius: 3px; }
+.ddu-choice__title { flex: 1; white-space: nowrap; }
+.ddu-choice button.ddu-choice__cancel {
+  flex: none;
+  width: calc(20px * var(--ddu-scale));
+  height: calc(20px * var(--ddu-scale));
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid var(--ddu-gold-dim);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ddu-well) 60%, transparent);
+  color: var(--ddu-text);
+  font-size: calc(11px * var(--ddu-scale));
+  line-height: 1;
+}
+.ddu-choice button.ddu-choice__cancel:hover { border-color: var(--ddu-gold); color: var(--ddu-gold); }
+.ddu-choice__options { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: calc(6px * var(--ddu-scale)); max-width: calc(620px * var(--ddu-scale)); }
+.ddu-choice button.ddu-choice__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3px * var(--ddu-scale));
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ddu-text);
+  cursor: pointer;
+}
+.ddu-choice button.ddu-choice__option:hover, .ddu-choice button.ddu-choice__option:focus { border: none; background: none; box-shadow: none; outline: none; }
+/* The cell: the Bar's own (size, border, key corner). */
+.ddu-choice__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ddu-cell);
+  height: var(--ddu-cell);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ddu-gold) 45%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ddu-well) 70%, transparent);
+  overflow: hidden;
+  transition: box-shadow 0.1s, border-color 0.1s;
+}
+.ddu-choice__cell img { width: 100%; height: 100%; border: none; object-fit: cover; pointer-events: none; }
+.ddu-choice button.ddu-choice__option:hover .ddu-choice__cell { border-color: var(--ddu-gold); box-shadow: 0 0 8px var(--ddu-gold); }
+.ddu-choice__key {
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  color: var(--ddu-text-strong);
+  font-size: calc(10px * var(--ddu-scale));
+  font-weight: bold;
+  text-shadow: 0 0 2px var(--ddu-shade), 0 0 3px var(--ddu-shade);
+}
+/* Level: the large Roman numeral above, the remaining slots of that level below. */
+.ddu-choice__level {
+  color: var(--ddu-gold);
+  font-family: var(--ddu-font-title);
+  font-size: calc(20px * var(--ddu-scale));
+  font-weight: bold;
+  line-height: 1;
+  text-shadow: 0 1px 2px var(--ddu-shade);
+}
+.ddu-choice--pact .ddu-choice__level { color: var(--ddu-pact); }
+.ddu-choice--level .ddu-slots { gap: calc(2px * var(--ddu-scale)); min-height: calc(12px * var(--ddu-scale)); }
+.ddu-choice--level .ddu-slot { width: calc(8px * var(--ddu-scale)); height: calc(12px * var(--ddu-scale)); }
+.ddu-choice--pact .ddu-slot { border-color: var(--ddu-pact); }
+.ddu-choice--pact .ddu-slot--on { background: var(--ddu-pact); }
+/* Damage type: tinted dark background, ring and glyph in the type color (`damageColors`), label below. */
+.ddu-choice--damage .ddu-choice__cell {
+  border-color: color-mix(in srgb, var(--ddu-dmg) 55%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--ddu-dmg) 35%, black) 0%, color-mix(in srgb, var(--ddu-dmg) 12%, black) 70%);
+}
+.ddu-choice--damage .ddu-choice__cell::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 2px solid var(--ddu-dmg);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--ddu-dmg), inset 0 0 6px color-mix(in srgb, var(--ddu-dmg) 60%, transparent);
+}
+.ddu-choice__glyph {
+  width: 46%;
+  height: 46%;
+  background: var(--ddu-dmg);
+  mask: var(--ddu-dmg-icon) center / contain no-repeat;
+  filter: drop-shadow(0 0 3px var(--ddu-dmg));
+}
+.ddu-choice__initial { color: var(--ddu-dmg); font-weight: bold; font-size: calc(15px * var(--ddu-scale)); text-transform: uppercase; }
+.ddu-choice button.ddu-choice--damage:hover .ddu-choice__cell { border-color: var(--ddu-dmg); box-shadow: 0 0 10px var(--ddu-dmg), 0 0 0 1px var(--ddu-gold); }
+.ddu-choice__label { color: var(--ddu-text); font-size: calc(11px * var(--ddu-scale)); line-height: 1.1; white-space: nowrap; }
+.ddu-choice button.ddu-choice--damage:hover .ddu-choice__label { color: var(--ddu-gold); }
+/* Generic choice (Core `api.choose`): action cost underlined in the bar colors. */
+.ddu-choice--cost-action .ddu-choice__cell { border-bottom: 3px solid var(--ddu-action); }
+.ddu-choice--cost-bonus .ddu-choice__cell { border-bottom: 3px solid var(--ddu-bonus); }
+.ddu-choice--cost-reaction .ddu-choice__cell { border-bottom: 3px solid var(--ddu-reaction); }
+.ddu-choice button.ddu-choice--generic:hover .ddu-choice__label { color: var(--ddu-gold); }
+.ddu-bar__popup button.ddu-damage__option, .ddu-damage-colors__preview button.ddu-damage__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--ddu-scale));
+  padding: calc(7px * var(--ddu-scale)) calc(12px * var(--ddu-scale));
+  border: 1px solid color-mix(in srgb, var(--ddu-dmg) 60%, white);
+  border-radius: 5px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ddu-dmg) 88%, white), color-mix(in srgb, var(--ddu-dmg) 75%, black));
+  color: var(--ddu-dmg-text);
+  font-size: calc(14px * var(--ddu-scale));
+  font-weight: bold;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.ddu-bar__popup button.ddu-damage__option:hover { border-color: var(--ddu-gold); box-shadow: 0 0 8px var(--ddu-dmg), 0 0 0 1px var(--ddu-gold); filter: brightness(1.1); }
+.ddu-damage__icon {
+  width: calc(20px * var(--ddu-scale));
+  height: calc(20px * var(--ddu-scale));
+  background: currentColor;
+  mask: var(--ddu-dmg-icon) center / contain no-repeat;
+}
+.ddu-damage__key { font-size: calc(10px * var(--ddu-scale)); opacity: 0.7; margin-left: calc(2px * var(--ddu-scale)); }
+.ddu-damage-colors__row { grid-template-columns: 1fr 2.5rem 9rem 1.75rem; }
+.ddu-damage-colors__preview { display: flex; --ddu-scale: 0.85; }
+.ddu-damage-colors__preview button.ddu-damage__option { pointer-events: none; }
 
 /* Panneau du d20 */
 .ddu-d20 {
@@ -1460,3 +1635,27 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__potion button { font-size: calc(14px * var(--ddu-scale)); white-space: nowrap; }
 .ddu-bar__potion button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ddu-bar__potion .ddu-pip { width: calc(12px * var(--ddu-scale)); height: calc(12px * var(--ddu-scale)); flex: none; }
+
+.ddu-frieze__slot .ddu-portrait--frieze {
+  border-color: var(--ddu-faction-color, var(--ddu-side-neutral));
+  border-width: clamp(3px, calc(5px * var(--ddu-scale)), 5px);
+  border-radius: 0;
+  background: var(--ddu-faction-color, var(--ddu-side-neutral));
+}
+.ddu-portrait--frieze .ddu-portrait__image,
+.ddu-portrait--frieze .ddu-portrait__veil,
+.ddu-portrait--frieze .ddu-portrait__flash {
+  border-radius: calc(9px * var(--ddu-scale));
+  overflow: hidden;
+}
+.ddu-portrait--frieze .ddu-portrait__image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ddu-shade);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Issue #24: unprepared spell hidden in a generated tab (the cell keeps its index). */
+.ddu-cell.ddu-cell--hidden { display: none !important; }

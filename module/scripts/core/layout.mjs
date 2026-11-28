@@ -242,13 +242,16 @@ export function cleanup(layout, valid) {
     const kept = list.filter(ref => valid.has(ref));
     if ( kept.length !== list.length ) { out.tabKnown[k] = kept; changed = true; }
   }
-  // 0.19.0 : une arme qui quitte la fiche (lâchée, lancée, posée) laisse sa place — retenue (`weapons.lost`) pour l'y remettre
-  // quand elle revient (restoreLost). Les plus anciennes s'oublient au-delà de LOST_MAX.
+  // 0.19.0: a weapon that leaves the sheet (dropped, thrown, put down) leaves its place — remembered (`weapons.lost`) to put it
+  // back when it returns (restoreLost). The oldest are forgotten beyond LOST_MAX. Issue #27: a weapon in several sets keeps each
+  // of its places.
   out.weapons.lost ??= [];
   out.weapons.sets.forEach((set, s) => {
     for ( let h = 0; h < 2; h++ ) {
       if ( !set[h] || valid.has(set[h]) ) continue;
-      out.weapons.lost = [...out.weapons.lost.filter(l => l.ref !== set[h]), { ref: set[h], set: s, hand: h }].slice(-LOST_MAX);
+      const ref = set[h];
+      out.weapons.lost = [...out.weapons.lost.filter(l => (l.ref !== ref) || (l.set !== s) || (l.hand !== h)), { ref, set: s, hand: h }]
+        .slice(-LOST_MAX);
       set[h] = null;
       changed = true;
     }
@@ -271,15 +274,19 @@ export const LOST_MAX = 12;
 export function restoreLost(layout, valid, matchOf=null) {
   const lost = layout.weapons.lost ?? [];
   const found = new Map();
+  // Issue #27: a returning item takes back every place of the departed weapon (several sets), never those of another.
+  const claimed = new Map();
   for ( const l of lost ) {
     const ref = valid.has(l.ref) ? l.ref : (matchOf?.(l) ?? null);
-    if ( ref && ![...found.values()].includes(ref) ) found.set(l, ref);
+    if ( !ref || (claimed.has(ref) && (claimed.get(ref) !== l.ref)) ) continue;
+    claimed.set(ref, l.ref);
+    found.set(l, ref);
   }
   if ( !found.size ) return { layout, changed: false, restored: [] };
   const out = clone(layout);
   const restored = [];
   for ( const [l, ref] of found ) {
-    const placed = out.weapons.sets.some(set => set.includes(ref));
+    const placed = out.weapons.sets[l.set].includes(ref);
     if ( !placed && !out.weapons.sets[l.set][l.hand] ) {
       out.weapons.sets[l.set][l.hand] = ref;
       restored.push({ ref, from: l.ref, set: l.set, hand: l.hand });
@@ -359,7 +366,7 @@ export function releaseSpellWeapon(layout, ref, valid) {
   const restored = [];
   for ( const e of entries ) {
     const back = e.previous;
-    if ( !back || !valid.has(back) || out.weapons.sets.some(set => set.includes(back)) || out.weapons.sets[e.set]?.[e.hand] ) continue;
+    if ( !back || !valid.has(back) || out.weapons.sets[e.set]?.includes(back) || out.weapons.sets[e.set]?.[e.hand] ) continue;
     out.weapons.sets[e.set][e.hand] = back;
     restored.push(back);
   }
@@ -411,9 +418,10 @@ export function setWeapon(layout, set, hand, ref) {
   // 0.32.1 : un jeu ou une main hors bornes (NaN : un bouton sans `data-set`) laisse la disposition inchangée.
   if ( !isWeaponSlot(set, hand) ) return layout;
   const out = withWeaponSets(layout, set + 1);
-  // Une même arme n'est que dans une main d'un jeu à la fois.
-  for ( const s of out.weapons.sets ) for ( let h = 0; h < 2; h++ ) if ( ref && s[h] === ref ) s[h] = null;
-  out.weapons.sets[set][hand] = ref;
+  // One weapon occupies only one hand in a set; issue #27: it may belong to several sets (shield in sets 1 and 2).
+  const target = out.weapons.sets[set];
+  for ( let h = 0; h < 2; h++ ) if ( ref && target[h] === ref ) target[h] = null;
+  target[hand] = ref;
   return out;
 }
 
@@ -458,13 +466,16 @@ export function weaponColumn(active, count) {
 }
 
 /**
- * §52 : poser une arme dans un jeu, comme le demande l'utilisateur (2026-10-24) — la main principale (à gauche) d'abord : lâchée
- * sur la main secondaire alors que la principale est vide, elle va à gauche ; une arme à deux mains prend la main principale et
- * vide la secondaire ; la main secondaire derrière une arme à deux mains est refusée (`hand: null`, disposition inchangée).
+ * §52: place a weapon in a set, as the user asked (2026-10-24) — main hand (left) first: dropped on the off hand while the main
+ * hand is empty, it goes left; a two-handed weapon takes the main hand and empties the off hand; the off hand behind a two-handed
+ * weapon is refused (`hand: null`, layout unchanged).
+ * Issue #27: `from`, the slot the weapon is dragged from — when moved, it leaves that slot; without `from` (sheet, inventory, copy),
+ * the other sets keep it.
  * @param {(ref: string) => boolean} twoHanded
+ * @param {{set: number, hand: number}|null} [from]
  * @returns {{layout: object, hand: 0|1|null}}
  */
-export function placeWeapon(layout, set, hand, ref, twoHanded=() => false) {
+export function placeWeapon(layout, set, hand, ref, twoHanded=() => false, from=null) {
   if ( !isWeaponSlot(set, hand) ) return { layout, hand: null };
   const current = layout.weapons.sets[set] ?? [null, null];
   const main = (current[0] === ref) ? null : current[0];
@@ -473,6 +484,7 @@ export function placeWeapon(layout, set, hand, ref, twoHanded=() => false) {
   else if ( (h === 1) && twoHanded(main) ) return { layout, hand: null };
   const out = setWeapon(layout, set, h, ref);
   if ( (h === 0) && twoHanded(ref) ) out.weapons.sets[set][1] = null;
+  if ( from && (from.set !== set) && (out.weapons.sets[from.set]?.[from.hand] === ref) ) out.weapons.sets[from.set][from.hand] = null;
   return { layout: out, hand: h };
 }
 

@@ -7,6 +7,7 @@ import { applyTheme, migrateThemeToSuite } from "../adapter/theme.mjs";
 import { SUITE_THEME_HOOK } from "../adapter/engine.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
+import { DamageColorsEditor } from "../apps/damage-colors.mjs";
 
 export function registerTheme() {
   const hidden = (key, scope, type, def) => game.settings.register(MODULE_ID, key, {
@@ -19,6 +20,11 @@ export function registerTheme() {
   game.settings.registerMenu(MODULE_ID, "themeMenu", {
     name: "DDU.Theme.Menu.Name", label: "DDU.Theme.Menu.Label", hint: "DDU.Theme.Menu.Hint",
     icon: "fa-solid fa-palette", type: ThemeEditor, restricted: false
+  });
+  // Damage colors (GM); with the DAS settings window, the Appearance tab tool replaces it.
+  game.settings.registerMenu(MODULE_ID, "damageColorsMenu", {
+    name: "DDU.DamageColors.Title", label: "DDU.SettingsWindow.Tool.damageColors.Button", hint: "DDU.SettingsWindow.Tool.damageColors.Hint",
+    icon: "fa-solid fa-droplet", type: DamageColorsEditor, restricted: true
   });
   // The « dnd5e auto » theme follows Foundry's light / dark interface setting: repaint once Foundry has moved its classes.
   route("clientSettingChanged", "theme: follow the interface scheme", key => {

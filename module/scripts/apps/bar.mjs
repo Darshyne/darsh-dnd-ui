@@ -11,11 +11,13 @@
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
+import { pickLevel } from "./level-picker.mjs";
+import { pickDamageType } from "./damage-type-picker.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, placeWeapon, cycleWeaponSet, weaponColumn, activeWeaponRefs
 } from "../core/layout.mjs";
-import { roman, matchesFilter } from "../core/cells.mjs";
+import { roman, matchesFilter, hidesUnprepared } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
@@ -28,7 +30,7 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, showRangeOf, clearRangeOf, damageTypeChoicesOf, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
@@ -199,6 +201,8 @@ export class Bar {
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
     this.element.hidden = !actor;
+    // Used by choices (level, damage type): placed on the grid when the Bar shows the relevant character.
+    this.element.dataset.actor = actor?.uuid ?? "";
     this.#closePopup();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
     // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
@@ -622,7 +626,10 @@ export class Bar {
       const cols = columnsOf(this.layout, key);
       let last = refs.length - 1;
       while ( last >= 0 && !refs[last] ) last--;
-      const rows = Math.max(this.layout.rows, Math.ceil((last + 2) / cols));
+      // Issue #24: hidden unprepared spells do not take a row.
+      const hidden = setting("barHideUnprepared")
+        ? refs.slice(0, last + 1).filter(ref => ref && hidesUnprepared(cellView(this.actor, ref, ctx), key, true)).length : 0;
+      const rows = Math.max(this.layout.rows, Math.ceil((last + 2 - hidden) / cols));
       grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
       this.gridRows = Math.min(rows, 4);
       grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
@@ -644,9 +651,17 @@ export class Bar {
     box.dataset.container = container;
     box.style.setProperty("--ddu-cols", String(cols));
     const html = [];
-    for ( let i = 0; i < cols * rows; i++ ) {
+    const hideUnprepared = setting("barHideUnprepared");
+    // Hidden cells do not count: draw until all rows of visible cells are filled.
+    for ( let i = 0, shown = 0; shown < cols * rows; i++ ) {
       const ref = refs[i] ?? null;
       const view = ref ? cellView(this.actor, ref, ctx) : null;
+      // Issue #24: hidden, not removed — the cell keeps its layout index (drag and drop).
+      if ( hidesUnprepared(view, container, hideUnprepared) ) {
+        html.push(`<div class="ddu-cell ddu-cell--hidden" data-container="${container}" data-index="${i}" hidden></div>`);
+        continue;
+      }
+      shown++;
       if ( view ) this.#views.set(`${container}:${i}`, { container, index: i, view });
       html.push(this.#cell(container, i, view));
     }
@@ -880,7 +895,6 @@ export class Bar {
         const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
         return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : { "dnd5e-combat": engine }) });
       }
-      case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
       case "potion": return this.#useCell(this.popupRef, event, null, target.dataset.mode);
     }
     if ( target.classList.contains("ddu-cell") && target.dataset.ref ) return this.#onCellClick(target, event);
@@ -917,10 +931,11 @@ export class Bar {
   }
 
   /**
-   * Clic sur une case : sort surchargeable → tiroir des niveaux (BG3 P8), sinon utilisation directe. §50 : un sort qui a encore une
-   * incantation gratuite se lance par dnd5e (`item.use`), où le moteur la choisit ; Maj + clic garde le plus petit emplacement.
+   * Click a cell: choose damage type (Chromatic Orb…), then level for an upcastable spell (BG3 P8), each in a
+   * temporary bar placed on the grid; otherwise use directly. §50: a spell that still has a free casting launches through dnd5e
+   * (`item.use`), where the engine chooses it; Shift + click keeps the lowest slot and first type.
    */
-  #onCellClick(cell, event) {
+  async #onCellClick(cell, event) {
     const ref = cell.dataset.ref;
     const view = cellView(this.actor, ref, this.ctx);
     if ( !view ) return;
@@ -929,8 +944,26 @@ export class Bar {
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
     const potion = event.shiftKey ? null : potionChoiceOf(view.activity ?? view.primary);
     if ( potion?.ask ) return this.#openPotion(cell, view, potion);
-    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#openUpcast(cell, view);
-    return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null);
+    const actor = this.actor;
+    const activity = view.activity ?? castActivityOf(view.item) ?? view.primary;
+    // Damage type first (before level and attack); setting disabled: Core dialog at use.
+    let pick = null;
+    const types = damageTypeChoicesOf(activity) ?? [];
+    if ( event.shiftKey && (types.length > 1) ) pick = types[0];
+    else if ( setting("damageTypePicker") && (types.length > 1) ) {
+      this.#closePopup();
+      pick = await pickDamageType(activity, { types });
+      if ( !pick || (this.actor !== actor) ) return;
+    }
+    // Level-drawer setting disabled: the dnd5e dialog chooses level, as from the sheet.
+    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) {
+      if ( !setting("upcastPicker") ) return this.#useCell(ref, event, null, null, pick);
+      this.#closePopup();
+      const slot = await pickLevel(activity, { level: view.spellLevel });
+      if ( !slot || (this.actor !== actor) ) return;
+      return this.#useCell(ref, event, slot, null, pick);
+    }
+    return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null, null, pick);
   }
 
   /**
@@ -938,7 +971,7 @@ export class Bar {
    * est passé tel quel (`usageConfig.spell.slot`). Alt / Ctrl de l'événement restent lus par le système
    * et le moteur (avantage / désavantage).
    */
-  async #useCell(ref, event, slot = null, potionMode = null) {
+  async #useCell(ref, event, slot = null, potionMode = null, damageTypePick = null) {
     this.#closePopup();
     const r = resolveRef(this.actor, ref);
     if ( !r ) return;
@@ -954,10 +987,13 @@ export class Bar {
     // temps d'incantation d'abord — une suite sans temps d'incantation laissée à « dépense un emplacement » partait à sa place.
     if ( slot && !activity ) activity = castActivityOf(r.item);
     // §65 : par le moteur — un sort refusé par le seul champ antimagie propose « le faire quand même » (adapter/engine.mjs).
-    if ( slot && activity ) return useFromBar(activity, { event, spell: { slot } }, { configure: false });
+    // The chosen damage type travels with the use: the Core stores it on the card and does not ask again.
+    const typed = damageTypePick ? { "dnd5e-combat": { damageTypePick } } : {};
+    if ( slot && activity ) return useFromBar(activity, { event, spell: { slot }, ...typed }, { configure: false });
     // Issue #31 (moteur) : le choix du tiroir des potions part avec l'utilisation — le moteur ne repose pas la question.
     // Maj + clic : l'action Bonus de la donnée (pas de tiroir, pas de question).
     const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionChoiceOf(activity)) ? { potionMode: "bonus" } : null);
+    if ( engine || damageTypePick ) Object.assign(engine ??= {}, typed["dnd5e-combat"]);
     if ( activity ) return useFromBar(activity, { event, ...(engine ? { "dnd5e-combat": engine } : {}) });
     return useFromBar(r.item, { event });
   }
@@ -1061,12 +1097,17 @@ export class Bar {
   /** Survol d'une case : les pastilles qu'elle consommerait s'allument (SPEC §5.4). */
   #previewCost(event, on) {
     const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    if ( !cell ) return;
+    if ( !cell ) {
+      if ( !on ) clearRangeOf();
+      return;
+    }
     const related = event.relatedTarget?.closest?.(".ddu-cell");
     if ( related === cell ) return;
     for ( const el of this.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
     this.hoverCell = on ? cell : null;
-    if ( !on ) return;
+    if ( !on ) { clearRangeOf(); return; }
+    const view = this.#views.get(`${cell.dataset.container}:${cell.dataset.index}`)?.view;
+    showRangeOf(this.#sceneToken(), view?.activity ?? view?.primary);
     if ( setting("barFullTooltips") || event.altKey ) this.#showFull(cell, { now: event.altKey });
     const cost = cell.dataset.cost;
     if ( ["action", "bonus", "reaction"].includes(cost) ) {
@@ -1074,7 +1115,6 @@ export class Bar {
     }
     const level = Number(cell.dataset.level);
     if ( level > 0 ) {
-      const view = cellView(this.actor, cell.dataset.ref, this.ctx);
       const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50 : l'incantation gratuite ne prend pas d'emplacement
       if ( slot ) this.element.querySelector(`.ddu-filter[data-slot="${slot}"]`)?.classList.add("ddu-filter--preview");
     }
@@ -1174,10 +1214,13 @@ export class Bar {
     return new WeaponSetsConfig(this).render({ force: true });
   }
 
-  /** §52 : poser un objet (`Item.<id>`) dans un emplacement, ou le vider (null) — mêmes règles que le glisser-déposer. */
-  async setWeaponSlot(set, hand, ref) {
+  /**
+   * §52: place an object (`Item.<id>`) in a slot, or clear it (null) — same rules as drag and drop. Issue #27: `from`,
+   * the slot from which it is moved (otherwise it remains in its other sets).
+   */
+  async setWeaponSlot(set, hand, ref, from=null) {
     if ( !this.canArrange ) return;
-    if ( ref ) return this.#placeWeapon(set, hand, ref);
+    if ( ref ) return this.#placeWeapon(set, hand, ref, from);
     return this.#updateWeapons(setWeapon(this.layout, set, hand, null));
   }
 
@@ -1205,11 +1248,11 @@ export class Bar {
    * §52 : poser un objet de l'acteur dans un emplacement d'arme — la main principale d'abord, une arme à deux mains prend les deux ;
    * refusé derrière une arme à deux mains.
    */
-  #placeWeapon(set, hand, ref) {
+  #placeWeapon(set, hand, ref, from=null) {
     const item = resolveRef(this.actor, ref)?.item;
     // §70: the attack of an active spell weapon (Flame Blade) keeps its activity ref; anything else goes in as its item.
     const itemRef = isSpellWeaponRef(this.actor, ref) ? ref : item ? `Item.${item.id}` : ref;
-    const { layout, hand: used } = placeWeapon(this.layout, set, hand, itemRef, this.#twoHanded);
+    const { layout, hand: used } = placeWeapon(this.layout, set, hand, itemRef, this.#twoHanded, from);
     if ( used === null ) {
       const main = resolveRef(this.actor, this.layout.weapons.sets[set]?.[0])?.item;
       return ui.notifications.info(loc("Bar.OffHandBlocked", { name: main?.name ?? "" }));
@@ -1255,7 +1298,10 @@ export class Bar {
     add("custom", loc("Bar.Tab.custom"), (this.layout.cells.custom ?? []).map(ref => cell(ref)));
     for ( const tab of ["common", "class", "items"] ) {
       const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
-      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => cell(ref)));
+      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => {
+        const c = cell(ref);
+        return (c && setting("barHideUnprepared") && hidesUnprepared(cellView(this.actor, ref, ctx), tabContainer(tab), true)) ? null : c;
+      }));
     }
     return out;
   }
@@ -1387,7 +1433,11 @@ export class Bar {
     if ( drag ) {
       this.drag = null;
       if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
-      if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, drag.ref);
+      if ( target.kind === "weapon" ) {
+        // Issue #27: moving from one slot to another moves the weapon; Ctrl: copy it (it remains in its original set).
+        const from = ((drag.kind === "weapon") && !event.ctrlKey) ? { set: drag.set, hand: drag.hand } : null;
+        return this.#placeWeapon(target.set, target.hand, drag.ref, from);
+      }
       if ( this.#handsOnly(drag.ref) ) return;
       // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
       // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
@@ -1529,16 +1579,6 @@ export class Bar {
       button("bonus", "bonus", loc("Bar.Potion.Bonus", { formula: potion.formula ?? "?" })),
       button("action", "action", loc("Bar.Potion.Action", { max: potion.max ?? "?" }))
     ].join(""), "ddu-bar__upcast ddu-bar__potion");
-    this.popupRef = view.ref;
-  }
-
-  #openUpcast(cell, view) {
-    this.#openPopup(cell, view.upcast.map(s => `<button type="button" data-action="upcast" data-slot="${s.key}"
-      data-tooltip="${esc(loc(s.pact ? "Bar.Filter.pact" : "Bar.Filter.level", { level: s.level, value: s.value, max: s.max }))}">
-      <span class="ddu-filter__level">${s.pact ? "P" : ""}${roman(s.level)}</span>
-      <span class="ddu-slots">${Array.from({ length: s.max }, (_, i) =>
-        `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`).join(""),
-    "ddu-bar__upcast");
     this.popupRef = view.ref;
   }
 

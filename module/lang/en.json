@@ -27,6 +27,7 @@
       "NextRound": "Next Round",
       "End": "End Combat",
       "OpenTracker": "Open the Combat Tracker",
+      "RemoveDeadError": "Could not remove dead combatants: {error}",
       "EndTurn": "End Turn",
       "Menu": {
         "Ping": "Ping",
@@ -97,6 +98,8 @@
       "Form": "Form: {name}",
       "Target": "Target",
       "Duration": "Duration",
+      "Targets": "Targets: {count}",
+      "Projectiles": "Projectiles: {count}",
       "Filter": {
         "action": "Actions",
         "bonus": "Bonus Actions",
@@ -283,9 +286,16 @@
         "npc": "NPCs only",
         "all": "All"
       },
-      "friezeHideDefeated": {
-        "Name": "Strip: remove the defeated",
-        "Hint": "Defeated creatures disappear from the players' strip."
+      "friezeDeadMode": {
+        "Name": "Strip: dead combatants",
+        "Hint": "What happens to creatures judged dead by DAS Core in the initiative. Remove from combat: they are removed from Foundry's combat tracker, without deleting their tokens or actors. Skip turn: they stay in the combat, but are hidden from the Strip and their turn is skipped automatically. The players' party (PCs and player-owned creatures) is never removed or hidden, even down or dead.",
+        "off": "Disabled",
+        "remove": "Remove from combat",
+        "skip": "Skip turn"
+      },
+      "friezeFactionColors": {
+        "Name": "Strip: faction colors",
+        "Hint": "Enabled: each faction's configured color, or gray without a faction. Disabled: allies use the party faction's color, enemies red and neutral creatures gray. Chat card colors are unaffected."
       },
       "party": {
         "Name": "Party portraits",
@@ -311,9 +321,10 @@
       },
       "partyMembers": {
         "Name": "Party: who belongs",
-        "Hint": "Only characters assigned to players, or any character a player owns.",
+        "Hint": "Characters assigned to players, any character a player owns, or the members of dnd5e's Primary Party in its order (without a Primary Party: any character owned by a player).",
         "owned": "Any character owned by a player",
-        "assigned": "Assigned characters only"
+        "assigned": "Assigned characters only",
+        "primary": "dnd5e's Primary Party"
       },
       "partyConnectedOnly": {
         "Name": "Party: connected players only",
@@ -339,9 +350,21 @@
         "Name": "Bar: GM keeps the macro bar",
         "Hint": "On the GM's screen, Foundry's macro bar stays visible and the action bar sits above it. Players follow their own setting."
       },
+      "upcastPicker": {
+        "Name": "Spells: level drawer (replaces the dnd5e dialog)",
+        "Hint": "On: every spell that can be upcast opens the BG3-style level drawer (Bar, sheet, HUD) instead of the dnd5e dialog; with no slot available, nothing opens or is cast. Off: the dnd5e dialog. The engine's other extra choices (special ammunition before the shot…) open in this drawer too."
+      },
+      "damageTypePicker": {
+        "Name": "Spells: damage type drawer",
+        "Hint": "On: when a spell or attack asks for a damage type (Chromatic Orb, Dragon's Breath, Divine Spark, pact weapon…), a drawer of buttons in the damage colours opens instead of the Core's window. Keys 1 to 9 to choose; Escape or a click outside: the first type. Off: the Core's window."
+      },
       "barFullTooltips": {
         "Name": "Bar: detailed tooltips",
         "Hint": "Always shows the full description when hovering a cell (otherwise: hold Alt)."
+      },
+      "barHideUnprepared": {
+        "Name": "Action bar: hide unprepared spells",
+        "Hint": "Class tabs leave out spells that are not prepared. Cantrips, always-prepared spells, spells cast at will or innately, and spells you can cast as rituals stay."
       },
       "barLockPlayers": {
         "Name": "Bar: lock for players",
@@ -529,6 +552,11 @@
           "Name": "Interface colours",
           "Hint": "Choose the colours of the Bar, the Party and the Strip: built-in themes, your own, or the table's.",
           "Button": "Edit colours"
+        },
+        "damageColors": {
+          "Name": "Damage colours",
+          "Hint": "The colour of each damage type (fire, cold, acid…) for the whole table: background of the damage type drawer's buttons.",
+          "Button": "Edit colours"
         }
       }
     },
@@ -545,7 +573,7 @@
       "Held": "In hand",
       "Hold": "Hold",
       "Clear": "Clear",
-      "Hint": "The left slot is the main hand, the right slot the off hand. The set in hand is equipped, the others are not. A two-handed weapon takes both hands.",
+      "Hint": "The left slot is the main hand, the right slot the off hand. The set in hand is equipped, the others are not. A two-handed weapon takes both hands. An item can be in several sets (a shield in sets 1 and 2): drag it from the list into each set; between sets, a slot moves, or copies with Ctrl.",
       "Locked": "The Bar is locked: slots can't be changed.",
       "Pool": "Drag a weapon onto a slot; drop a slot here to empty it.",
       "None": "No weapon, shield or light source."
@@ -603,6 +631,23 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
+    },
+    "DamagePicker": {
+      "Title": "{item}: damage type"
+    },
+    "LevelPicker": {
+      "Title": "{item}: spell level"
+    },
+    "Choice": {
+      "Cancel": "Cancel"
+    },
+    "DamageColors": {
+      "Title": "Damage colours",
+      "Hint": "The colour of each damage type for the whole table: background of the damage type drawer's buttons. The preview changes at once; Save keeps it for everyone.",
+      "ResetColor": "Default colour",
+      "Save": "Save",
+      "Defaults": "Default palette",
+      "Saved": "Damage colours saved."
     },
     "SpellWeapon": {
       "Title": "{name}: in which hand?",

@@ -27,6 +27,7 @@
       "NextRound": "Round suivant",
       "End": "Terminer le combat",
       "OpenTracker": "Ouvrir le suivi de combat",
+      "RemoveDeadError": "Impossible de retirer les morts du combat : {error}",
       "EndTurn": "Fin du tour",
       "Menu": {
         "Ping": "Signaler",
@@ -97,6 +98,8 @@
       "Form": "Forme : {name}",
       "Target": "Cible",
       "Duration": "Durée",
+      "Targets": "Cibles : {count}",
+      "Projectiles": "Projectiles : {count}",
       "Filter": {
         "action": "Actions",
         "bonus": "Actions bonus",
@@ -283,9 +286,16 @@
         "npc": "PNJ uniquement",
         "all": "Tous"
       },
-      "friezeHideDefeated": {
-        "Name": "Frise : retirer les vaincus",
-        "Hint": "Les créatures vaincues disparaissent de la frise des joueurs."
+      "friezeDeadMode": {
+        "Name": "Frise : morts de l'initiative",
+        "Hint": "Ce que deviennent les créatures mortes (jugées par DAS Core) dans l'initiative. Retrait du combat : elles sont retirées du suivi de combat Foundry, sans supprimer leurs tokens ni leurs acteurs. Saut du tour : elles restent dans le combat, mais disparaissent de la Frise et leur tour est sauté automatiquement. Le groupe des PJ (PJ et créatures d'un joueur) n'est jamais retiré ni masqué, même à terre ou mort.",
+        "off": "Désactivé",
+        "remove": "Retrait du combat",
+        "skip": "Saut du tour"
+      },
+      "friezeFactionColors": {
+        "Name": "Frise : couleurs des factions",
+        "Hint": "Activé : couleur configurée de chaque faction, gris sans faction. Désactivé : alliés de la couleur du groupe des PJ, ennemis rouges et neutres gris. Sans effet sur les couleurs du chat."
       },
       "party": {
         "Name": "Portraits du groupe",
@@ -311,9 +321,10 @@
       },
       "partyMembers": {
         "Name": "Groupe : qui en fait partie",
-        "Hint": "Les personnages assignés aux joueurs seulement, ou tout personnage qu'un joueur possède.",
+        "Hint": "Les personnages assignés aux joueurs, tout personnage qu'un joueur possède, ou les membres du Groupe principal de dnd5e dans son ordre (sans Groupe principal : tout personnage possédé par un joueur).",
         "owned": "Tout personnage possédé par un joueur",
-        "assigned": "Personnages assignés seulement"
+        "assigned": "Personnages assignés seulement",
+        "primary": "Groupe principal de dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Groupe : joueurs connectés seulement",
@@ -339,9 +350,21 @@
         "Name": "Barre : le MJ garde la barre de macros",
         "Hint": "Chez le MJ, la barre de macros de Foundry reste affichée et la Barre d'actions se place au-dessus. Les joueurs suivent leur propre réglage."
       },
+      "upcastPicker": {
+        "Name": "Sorts : tiroir des niveaux (remplace la fenêtre de dnd5e)",
+        "Hint": "Actif : à chaque sort qui peut monter de niveau, le tiroir des niveaux façon BG3 s'ouvre (Barre, fiche, HUD) à la place de la fenêtre de dnd5e ; sans emplacement disponible, rien ne s'ouvre ni ne part. Coupé : la fenêtre de dnd5e. Les autres choix demandés par le moteur (munition spéciale avant le tir…) s'ouvrent aussi dans ce tiroir."
+      },
+      "damageTypePicker": {
+        "Name": "Sorts : tiroir du type de dégâts",
+        "Hint": "Actif : quand un sort ou une attaque fait choisir le type de dégâts (Orbe chromatique, Souffle du dragon, Étincelle divine, arme de pacte…), un tiroir de boutons aux couleurs des dégâts s'ouvre à la place de la fenêtre du Core. Touches 1 à 9 pour choisir ; Échap ou clic à côté : le premier type. Coupé : la fenêtre du Core."
+      },
       "barFullTooltips": {
         "Name": "Barre : infobulles détaillées",
         "Hint": "Affiche toujours la description complète au survol d'une case (sinon : maintenir Alt)."
+      },
+      "barHideUnprepared": {
+        "Name": "Barre : masquer les sorts non préparés",
+        "Hint": "Les onglets de classe n'affichent plus les sorts non préparés. Les sorts mineurs, toujours préparés, à volonté ou innés, et ceux que vous pouvez lancer en rituel restent."
       },
       "barLockPlayers": {
         "Name": "Barre : verrouiller pour les joueurs",
@@ -529,6 +552,11 @@
           "Name": "Couleurs de l'interface",
           "Hint": "Choisir les couleurs de la Barre, du Groupe et de la Frise : thèmes livrés, les vôtres, ou celui de la table.",
           "Button": "Modifier les couleurs"
+        },
+        "damageColors": {
+          "Name": "Couleurs des dégâts",
+          "Hint": "La couleur de chaque type de dégâts (feu, froid, acide…), pour toute la table : fond des boutons du tiroir du type de dégâts.",
+          "Button": "Modifier les couleurs"
         }
       }
     },
@@ -545,7 +573,7 @@
       "Held": "En main",
       "Hold": "Prendre",
       "Clear": "Vider",
-      "Hint": "L'emplacement de gauche est la main principale, celui de droite la main secondaire. Le jeu en main est équipé, les autres non. Une arme à deux mains prend les deux mains.",
+      "Hint": "L'emplacement de gauche est la main principale, celui de droite la main secondaire. Le jeu en main est équipé, les autres non. Une arme à deux mains prend les deux mains. Un objet peut être dans plusieurs jeux (un bouclier dans les jeux 1 et 2) : glissez-le depuis la liste dans chaque jeu ; entre deux jeux, un emplacement se déplace, ou se copie avec Ctrl.",
       "Locked": "La Barre est verrouillée : les emplacements ne se modifient pas.",
       "Pool": "Glisser une arme sur un emplacement ; lâcher un emplacement ici le vide.",
       "None": "Aucune arme, aucun bouclier ni source de lumière."
@@ -603,6 +631,23 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
+    },
+    "DamagePicker": {
+      "Title": "{item} : type de dégâts"
+    },
+    "LevelPicker": {
+      "Title": "{item} : niveau du sort"
+    },
+    "Choice": {
+      "Cancel": "Annuler"
+    },
+    "DamageColors": {
+      "Title": "Couleurs des dégâts",
+      "Hint": "La couleur de chaque type de dégâts pour toute la table : fond des boutons du tiroir du type de dégâts. L'aperçu change aussitôt ; Enregistrer la garde pour tous.",
+      "ResetColor": "Couleur par défaut",
+      "Save": "Enregistrer",
+      "Defaults": "Palette par défaut",
+      "Saved": "Couleurs des dégâts enregistrées."
     },
     "SpellWeapon": {
       "Title": "{name} : dans quelle main ?",

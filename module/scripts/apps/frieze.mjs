@@ -11,9 +11,9 @@ import { markAwaited } from "./awaiting.mjs";
 import { reorder } from "../core/initiative.mjs";
 import {
   viewedCombat, friezeWanted, entriesOf, nameFor, subtitleFor, initiativeVisible, tokenVisible,
-  toggleDefeated, rollInitiativeFor
+  toggleDefeated, rollInitiativeFor, deadMode
 } from "../adapter/combat.mjs";
-import { budgetOf } from "../adapter/engine.mjs";
+import { budgetOf, initiativeColorOf, isDeadCombatant } from "../adapter/engine.mjs";
 import { iconEffectsOf, healthOf, healthPolicyFor, isDead } from "../adapter/actor.mjs";
 import { veilFor } from "../core/health.mjs";
 import { loc, setting } from "../shared.mjs";
@@ -62,7 +62,9 @@ export class Frieze {
     const combat = this.combat;
     const show = setting("frieze") && friezeWanted(combat, { prepToPlayers: setting("friezePrepToPlayers") });
     this.element.hidden = !show;
-    const entries = show ? entriesOf(combat, { hideDefeated: setting("friezeHideDefeated") }) : [];
+    const mode = deadMode();
+    const entries = show ? entriesOf(combat, { hideDefeated: mode !== "off",
+      isDead: (mode === "skip") ? isDeadCombatant : null }) : [];
 
     // Portraits des combattants partis : détruits ; les autres sont réutilisés par #slot.
     const keep = new Set(entries.map(e => e.combatant.id));
@@ -143,6 +145,9 @@ export class Frieze {
     const li = document.createElement("li");
     li.className = "ddu-frieze__slot";
     li.dataset.combatantId = combatant.id;
+    li.style.setProperty("--ddu-faction-color", initiativeColorOf(combatant.token, {
+      byFaction: setting("friezeFactionColors")
+    }));
     // Issue #35 : le sablier se pose par le token (ou l'acteur) du combattant.
     if ( combatant.tokenId ) li.dataset.tokenId = combatant.tokenId;
     if ( combatant.actorId ) li.dataset.actorId = combatant.actorId;

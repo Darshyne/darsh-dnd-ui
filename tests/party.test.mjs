@@ -38,3 +38,28 @@ describe("effectColumn", () => {
     expect(col.rest.map(e => e.id)).toEqual([4, 5]);
   });
 });
+
+describe("issue #25 : Groupe principal de dnd5e", () => {
+  const actor = (id, owners = []) => ({ id, type: "character", testUserPermission: u => owners.includes(u.id) });
+  const setup = party => {
+    const a = actor("a", ["u1"]), b = actor("b", ["u2"]), c = actor("c", ["u1"]);
+    globalThis.canvas = { scene: null };
+    globalThis.game = {
+      users: [{ id: "u1", isGM: false, active: true, character: a }, { id: "u2", isGM: false, active: false, character: null }],
+      actors: Object.assign([a, b, c], { party: party?.([a, b, c]) ?? null }),
+      settings: { get: () => null }
+    };
+    return { a, b, c };
+  };
+  it("ses membres, dans son ordre", async () => {
+    const { partyActors } = await import("../module/scripts/adapter/party.mjs");
+    setup(([a, b, c]) => ({ system: { members: [{ actor: c }, { actor: b }] } }));
+    expect(partyActors({ mode: "primary" }).map(x => x.id)).toEqual(["c", "b"]);
+    expect(partyActors({ mode: "primary", connectedOnly: true }).map(x => x.id)).toEqual(["c"]);
+  });
+  it("without a Primary Party: every owned character", async () => {
+    const { partyActors } = await import("../module/scripts/adapter/party.mjs");
+    setup(null);
+    expect(partyActors({ mode: "primary" }).map(x => x.id).sort()).toEqual(["a", "b", "c"]);
+  });
+});
