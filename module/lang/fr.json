@@ -437,6 +437,8 @@
         "reaction": "Réaction",
         "slot": "Emplacements de sort",
         "pact": "Emplacements de pacte",
+        "slot-pip": "Carrés des emplacements de sort",
+        "pact-pip": "Carrés des emplacements de pacte",
         "cantrip": "Sorts mineurs",
         "movement": "Anneau de déplacement",
         "hurt": "Voile des blessures",

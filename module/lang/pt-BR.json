@@ -437,6 +437,8 @@
         "reaction": "Reação",
         "slot": "Espaços de magia",
         "pact": "Espaços de pacto",
+        "slot-pip": "Quadrados dos espaços de magia",
+        "pact-pip": "Quadrados dos espaços de pacto",
         "cantrip": "Truques",
         "movement": "Anel de deslocamento",
         "hurt": "Indicador de dano",

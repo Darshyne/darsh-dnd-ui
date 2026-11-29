@@ -437,6 +437,8 @@
         "reaction": "Reaction",
         "slot": "Spell slots",
         "pact": "Pact slots",
+        "slot-pip": "Spell slot squares",
+        "pact-pip": "Pact slot squares",
         "cantrip": "Cantrips",
         "movement": "Movement ring",
         "hurt": "Damage veil",

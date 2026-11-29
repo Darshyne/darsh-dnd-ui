@@ -56,6 +56,8 @@
   --ddu-gm-kill: #e05050;
   --ddu-button-hover: #2b1d12;
   --ddu-pact: #6a3aa8;
+  --ddu-slot-pip: #e8323c;
+  --ddu-pact-pip: #ff7a4a;
   --ddu-separator-dark: #5a0c0c;
   --ddu-concentration: #9fd8ff;
   --ddu-reason: #ff7a6e;
@@ -904,12 +906,13 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-slot {
   width: calc(8px * var(--ddu-scale));
   height: calc(10px * var(--ddu-scale));
-  border: 1px solid var(--ddu-slot);
-  background: color-mix(in srgb, var(--ddu-glint) 12%, transparent);
+  border: 1px solid var(--ddu-slot-pip);
+  background: color-mix(in srgb, var(--ddu-shade) 35%, transparent);
 }
-.ddu-slot--on { background: var(--ddu-slot); }
-.ddu-filter--pact .ddu-slot { border-color: var(--ddu-pact); }
-.ddu-filter--pact .ddu-slot--on { background: var(--ddu-pact); }
+/* Slot squares in red (user's request, 2026-11-29): violet melted into the bar. A full square glows a little, an empty one is an outline. */
+.ddu-slot--on { background: var(--ddu-slot-pip); box-shadow: 0 0 calc(3px * var(--ddu-scale)) color-mix(in srgb, var(--ddu-slot-pip) 70%, transparent); }
+.ddu-filter--pact .ddu-slot { border-color: var(--ddu-pact-pip); }
+.ddu-filter--pact .ddu-slot--on { background: var(--ddu-pact-pip); box-shadow: 0 0 calc(3px * var(--ddu-scale)) color-mix(in srgb, var(--ddu-pact-pip) 70%, transparent); }
 .ddu-slot--resource { border-color: var(--ddu-gold); border-radius: 50%; width: calc(8px * var(--ddu-scale)); height: calc(8px * var(--ddu-scale)); }
 .ddu-slot--resource.ddu-slot--on { background: var(--ddu-gold); }
 .ddu-resource { display: flex; align-items: center; gap: 3px; padding-left: 4px; border-left: 1px solid var(--ddu-gold-dim); }
