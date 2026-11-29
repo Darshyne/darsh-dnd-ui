@@ -677,6 +677,9 @@ export class Bar {
     if ( view.cost === "bonus" || view.cost === "reaction" ) cls.push(`ddu-cell--${view.cost}`);
     if ( view.enchantments?.length ) cls.push("ddu-cell--enchanted");
     if ( view.light?.lit ) cls.push("ddu-cell--lit");
+    // A spell with a real choice of slot level (a click opens the level drawer): violet halo and chip, easy to spot in play.
+    const levelChoice = view.canUpcast && view.upcast?.length > 1;
+    if ( levelChoice ) cls.push("ddu-cell--upcast");
     const draggable = this.canArrange;
     const badges = [];
     if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
@@ -684,7 +687,8 @@ export class Bar {
       badges.push(`<span class="ddu-cell__uses">${view.quantity}</span>`);
     }
     if ( view.spellLevel > 0 ) badges.push(`<span class="ddu-cell__level">${roman(view.spellLevel)}</span>`);
-    if ( view.canUpcast ) badges.push('<span class="ddu-cell__upcast">+</span>');
+    if ( levelChoice ) badges.push('<span class="ddu-cell__upcast ddu-cell__upcast--choice">+</span>');
+    else if ( view.canUpcast ) badges.push('<span class="ddu-cell__upcast">+</span>');
     if ( view.concentration ) badges.push('<span class="ddu-cell__conc">C</span>');
     if ( view.enchantments?.length ) badges.push('<span class="ddu-enchant"></span>');
     if ( view.light?.lit ) badges.push('<span class="ddu-cell__flame"><i class="fa-solid fa-fire"></i></span>');
@@ -1580,7 +1584,7 @@ export class Bar {
       <span class="ddu-filter__level">${s.pact ? "P" : ""}${roman(s.level)}</span>
       <span class="ddu-slots">${Array.from({ length: s.max }, (_, i) =>
         `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`).join(""),
-    "ddu-bar__upcast");
+    "ddu-bar__upcast ddu-bar__levels");
     this.popupRef = view.ref;
   }
 

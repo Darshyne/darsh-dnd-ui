@@ -845,6 +845,7 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 @keyframes ddu-spin-small-enter-below { from { transform: translateY(70%) scale(0.6); opacity: 0; } }
 @keyframes ddu-spin-jump { from { transform: scale(0.85); opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
+  .ddu-cell--upcast:hover { animation: none !important; }
   .ddu-bar__weapons :is(.ddu-weapons__active, .ddu-weapons__set) { animation: none !important; }
 }
 /* §52 : la fenêtre de configuration — icônes et glisser-déposer */
@@ -999,6 +1000,48 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-cell__uses + .ddu-cell__level { bottom: 13px; }
 .ddu-cell__upcast { right: 3px; top: 0; color: var(--ddu-gold); font-size: calc(14px * var(--ddu-scale)); }
 .ddu-cell__conc { left: 3px; top: 1px; color: var(--ddu-concentration); }
+/*
+ * A spell with a choice of slot level (a click opens the level drawer): the user found the small « + » too easy to miss in
+ * play (2026-11-29). Violet halo in the slot colour (inset ring, kept whole by the cell's overflow, plus a soft outer glow)
+ * and a round chip. Still at rest; it breathes gently only on hover, never with reduced motion. Not on a greyed or filtered
+ * cell: the halo would promise a cast that cannot happen.
+ */
+.ddu-cell--upcast {
+  --ddu-upcast-halo: inset 0 0 0 calc(3px * var(--ddu-scale)) var(--ddu-slot),
+    inset 0 0 calc(14px * var(--ddu-scale)) calc(2px * var(--ddu-scale)) color-mix(in srgb, var(--ddu-slot) 85%, transparent),
+    0 0 calc(8px * var(--ddu-scale)) calc(2px * var(--ddu-scale)) var(--ddu-slot);
+}
+.ddu-cell--upcast:not(.ddu-cell--disabled, .ddu-cell--dim) { border-color: var(--ddu-slot); box-shadow: var(--ddu-upcast-halo); }
+.ddu-cell--upcast:not(.ddu-cell--disabled, .ddu-cell--dim):hover {
+  border-color: var(--ddu-slot);
+  box-shadow: var(--ddu-upcast-halo);
+  animation: ddu-upcast-breathe 1.6s ease-in-out infinite;
+}
+@keyframes ddu-upcast-breathe {
+  50% {
+    box-shadow: inset 0 0 0 calc(3px * var(--ddu-scale)) var(--ddu-slot),
+      inset 0 0 calc(20px * var(--ddu-scale)) calc(4px * var(--ddu-scale)) var(--ddu-slot),
+      0 0 calc(14px * var(--ddu-scale)) calc(4px * var(--ddu-scale)) var(--ddu-slot);
+  }
+}
+.ddu-cell__upcast--choice {
+  top: calc(2px * var(--ddu-scale));
+  right: calc(2px * var(--ddu-scale));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(19px * var(--ddu-scale));
+  height: calc(19px * var(--ddu-scale));
+  border: 1px solid var(--ddu-text-strong);
+  border-radius: 50%;
+  background: var(--ddu-slot);
+  color: var(--ddu-text-strong);
+  font-size: calc(17px * var(--ddu-scale));
+  line-height: 1;
+  text-shadow: none;
+  box-shadow: 0 0 3px var(--ddu-shade);
+}
+.ddu-cell--disabled .ddu-cell__upcast--choice, .ddu-cell--dim .ddu-cell__upcast--choice { filter: grayscale(1); }
 .ddu-reason { color: var(--ddu-reason); }
 /* Arme ou objet enchanté : point violet (BG3 Patch 8) */
 .ddu-enchant {
@@ -1179,6 +1222,24 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__upcast .ddu-filter__level { font-size: calc(19px * var(--ddu-scale)); }
 .ddu-bar__upcast .ddu-slots { gap: calc(3px * var(--ddu-scale)); }
 .ddu-bar__upcast .ddu-slot { width: calc(11px * var(--ddu-scale)); height: calc(15px * var(--ddu-scale)); }
+/* The spell level drawer (2026-11-29): larger again, violet glowing frame, the first level (a plain click's default) lit. */
+.ddu-bar__levels {
+  gap: calc(8px * var(--ddu-scale));
+  padding: calc(9px * var(--ddu-scale));
+  border: 2px solid var(--ddu-slot);
+  box-shadow: 0 4px 12px var(--ddu-shade), 0 0 calc(14px * var(--ddu-scale)) calc(2px * var(--ddu-scale)) color-mix(in srgb, var(--ddu-slot) 75%, transparent);
+}
+.ddu-bar__levels button {
+  flex-direction: column;
+  gap: calc(5px * var(--ddu-scale));
+  padding: calc(8px * var(--ddu-scale)) calc(14px * var(--ddu-scale));
+  border-width: 2px;
+}
+.ddu-bar__levels button:first-child { border-color: var(--ddu-slot); background: color-mix(in srgb, var(--ddu-slot) 28%, transparent); }
+.ddu-bar__levels button:hover { border-color: var(--ddu-slot); box-shadow: 0 0 calc(8px * var(--ddu-scale)) var(--ddu-slot); }
+/* The theme's text colour, not gold: dnd5e's muted gold on its dark gray was hard to read at a glance. */
+.ddu-bar__levels .ddu-filter__level { font-size: calc(26px * var(--ddu-scale)); line-height: 1; color: var(--ddu-text); }
+.ddu-bar__levels .ddu-slot { width: calc(12px * var(--ddu-scale)); height: calc(16px * var(--ddu-scale)); }
 
 /* Panneau du d20 */
 .ddu-d20 {
