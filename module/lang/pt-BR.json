@@ -56,6 +56,7 @@
       "MainHand": "Mão principal",
       "OffHand": "Mão secundária",
       "WeaponSet": "Conjunto de armas {n}",
+      "WeaponSetTemporary": "Conjunto temporário ({name}): some quando a magia termina",
       "RemoveEffect": "Clique com o botão direito para remover",
       "Separator": "Arraste para aumentar a largura de uma seção",
       "Lock": "Bloquear a barra (impede mover, adicionar ou remover ícones)",
@@ -603,13 +604,6 @@
     },
     "Awaiting": {
       "Someone": "Aguardando uma resposta"
-    },
-    "SpellWeapon": {
-      "Title": "{name}: em qual mão?",
-      "Hint": "As duas mãos estão ocupadas. O que você deixar de lado volta quando a magia terminar.",
-      "MainHand": "Mão principal (deixa de lado {name})",
-      "OffHand": "Mão secundária (deixa de lado {name})",
-      "NotInHand": "Fora da mão"
     }
   }
 }

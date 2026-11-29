@@ -67,6 +67,7 @@
       "MainHand": "Main hand",
       "OffHand": "Off hand",
       "WeaponSet": "Weapon set {n}",
+      "WeaponSetTemporary": "Temporary set ({name}): it goes when the spell ends",
       "RemoveEffect": "right-click to remove",
       "Separator": "Drag to widen a container",
       "Lock": "Lock the bar (freezes the icons: no moving, adding or removing)",
@@ -603,13 +604,6 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
-    },
-    "SpellWeapon": {
-      "Title": "{name}: in which hand?",
-      "Hint": "Both hands are full. What you set aside comes back when the spell ends.",
-      "MainHand": "Main hand (sets aside {name})",
-      "OffHand": "Off hand (sets aside {name})",
-      "NotInHand": "Not in hand"
     }
   }
 }

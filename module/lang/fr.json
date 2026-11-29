@@ -67,6 +67,7 @@
       "MainHand": "Main principale",
       "OffHand": "Main secondaire",
       "WeaponSet": "Jeu d'armes {n}",
+      "WeaponSetTemporary": "Jeu temporaire ({name}) : il disparaît à la fin du sort",
       "RemoveEffect": "clic droit pour le retirer",
       "Separator": "Tirer pour élargir un conteneur",
       "Lock": "Verrouiller la barre (fige les icônes : ni déplacer, ni ajouter, ni retirer)",
@@ -603,13 +604,6 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
-    },
-    "SpellWeapon": {
-      "Title": "{name} : dans quelle main ?",
-      "Hint": "Vos deux mains sont prises. Ce que vous mettez de côté revient à la fin du sort.",
-      "MainHand": "Main principale (met de côté {name})",
-      "OffHand": "Main secondaire (met de côté {name})",
-      "NotInHand": "Pas en main"
     }
   }
 }

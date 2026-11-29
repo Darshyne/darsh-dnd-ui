@@ -41,7 +41,7 @@ export function emptyLayout() {
     },
     known: [],
     tabKnown: Object.fromEntries(TABS.map(t => [tabContainer(t), []])),
-    weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [] }
+    weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [], temp: [] }
   };
 }
 
@@ -60,7 +60,12 @@ function normalizeWeapons(raw) {
       .map(l => ({ ...l })),
     summoned: (Array.isArray(raw?.summoned) ? raw.summoned : [])
       .filter(e => e && (typeof e.ref === "string") && isWeaponSlot(e.set, e.hand) && (e.set < count))
-      .map(e => ({ ref: e.ref, set: e.set, hand: e.hand, previous: (typeof e.previous === "string") ? e.previous : null }))
+      .map(e => ({ ref: e.ref, set: e.set, hand: e.hand, previous: (typeof e.previous === "string") ? e.previous : null })),
+    // §75: the temporary weapon sets of spell weapons — `{ ref, set, from }`: the set made for `ref`, and the set it was made from.
+    temp: (Array.isArray(raw?.temp) ? raw.temp : [])
+      .filter(e => e && (typeof e.ref === "string") && Number.isInteger(e.set) && (e.set >= 0) && (e.set < count)
+        && Number.isInteger(e.from) && (e.from >= 0) && (e.from < count) && (e.from !== e.set))
+      .map(e => ({ ref: e.ref, set: e.set, from: e.from }))
   };
 }
 
@@ -290,48 +295,80 @@ export function restoreLost(layout, valid, matchOf=null) {
 }
 
 /**
- * §70 (engine §554): where a spell weapon (Flame Blade, Produce Flame: the attack of a spell, `Item.<id>.Activity.<id>`) can appear
- * « in your free hand » — in the active weapon set. `placed`: it already is in a weapon set (nothing to do). `free`: the hand it takes
- * without asking — the main hand if it is empty, else the off-hand if it is empty and the main hand does not hold a two-handed weapon.
- * `choices`: with no free hand, the hands it can take and what each would set aside (behind a two-handed weapon, only the main hand:
- * the two-handed weapon is set aside).
+ * §75 (engine §567): the hand a spell weapon (Flame Blade, Produce Flame: the attack of a spell, `Item.<id>.Activity.<id>`) takes in a
+ * set made from `base` (`[main, off]`). `setAside`: the object put away for it before the cast (the engine asked the caster) — its
+ * hand. Else the free hand: the main hand if empty, else the off-hand if empty and the main hand holds no two-handed weapon. Else
+ * (nothing was asked: the hands rule is off for this creature, or the layout differs from what is equipped) the off-hand — behind a
+ * two-handed weapon, the main hand.
+ * @param {[string|null, string|null]} base
+ * @param {string|null} setAside
  * @param {(ref: string) => boolean} twoHanded
- * @returns {{placed: boolean, set: number, free: number|null, choices: {hand: number, previous: string}[]}}
+ * @returns {0|1}
  */
-export function spellWeaponHands(layout, ref, twoHanded=() => false) {
-  const set = layout.weapons.active;
-  if ( !ref || layout.weapons.sets.some(s => s.includes(ref)) ) return { placed: true, set, free: null, choices: [] };
-  const [main, off] = layout.weapons.sets[set] ?? [null, null];
+export function spellWeaponHand(base, setAside=null, twoHanded=() => false) {
+  const [main, off] = base ?? [null, null];
+  if ( setAside && (main === setAside) ) return 0;
+  if ( setAside && (off === setAside) ) return 1;
   const twoHandedMain = !!main && twoHanded(main);
-  const free = !main ? 0 : (!off && !twoHandedMain) ? 1 : null;
-  if ( free !== null ) return { placed: false, set, free, choices: [] };
-  const choices = twoHandedMain ? [{ hand: 0, previous: main }] : [{ hand: 0, previous: main }, { hand: 1, previous: off }];
-  return { placed: false, set, free, choices };
+  if ( !main ) return 0;
+  if ( !off && !twoHandedMain ) return 1;
+  return twoHandedMain ? 0 : 1;
 }
 
 /**
- * §70: the spell weapon goes into a hand of the active weapon set — `hand` when given (the player's choice), else the free hand, else
- * the off-hand (behind a two-handed weapon, the main hand). What it replaced is noted (`weapons.summoned`) and comes back when the
- * spell ends (`releaseSpellWeapon`). A ref already in a weapon set is left where it is.
+ * §75 (user's request, 2026-11-29): a spell weapon appears in a **temporary weapon set**, made from the set in hand — the blade in its
+ * hand, the other hand unchanged — and that set is put in hand. The original set is not touched: when the spell ends
+ * (`releaseSpellWeapon`), the temporary set goes and, if it was still in hand, the original set comes back in hand as it was. A ref
+ * already in a weapon set is left where it is. With no room for one more set (MAX_WEAPON_SETS), the blade replaces the object in the
+ * set in hand, which is noted (`weapons.summoned`) and comes back at the end (the §70 way).
+ * @param {string|null} [setAside]  The ref of the object put away for it (`Item.<id>`), or null.
  * @param {(ref: string) => boolean} twoHanded
- * @param {number|null} [hand]
- * @returns {{layout: object, changed: boolean, slot: {set: number, hand: number, previous: string|null}|null}}
+ * @returns {{layout: object, changed: boolean, slot: {set: number, hand: number, previous: string|null, temporary: boolean}|null}}
  */
-export function holdSpellWeapon(layout, ref, twoHanded=() => false, hand=null) {
-  const where = spellWeaponHands(layout, ref, twoHanded);
-  if ( where.placed ) return { layout, changed: false, slot: null };
-  const { set } = where;
-  const offered = where.free !== null ? [where.free] : where.choices.map(c => c.hand);
-  const used = offered.includes(hand) ? hand : (where.free ?? offered.at(-1));
-  const previous = layout.weapons.sets[set]?.[used] ?? null;
-  const out = withWeaponSets(layout, set + 1);
-  out.weapons.sets[set][used] = ref;
-  out.weapons.summoned = [...(out.weapons.summoned ?? []).filter(e => e.ref !== ref), { ref, set, hand: used, previous }];
-  return { layout: out, changed: true, slot: { set, hand: used, previous } };
+export function holdSpellWeapon(layout, ref, twoHanded=() => false, setAside=null) {
+  if ( !ref || layout.weapons.sets.some(set => set.includes(ref)) ) return { layout, changed: false, slot: null };
+  const from = layout.weapons.active;
+  const base = layout.weapons.sets[from] ?? [null, null];
+  const hand = spellWeaponHand(base, setAside, twoHanded);
+  const previous = base[hand] ?? null;
+  const out = clone(layout);
+  if ( out.weapons.sets.length < MAX_WEAPON_SETS ) {
+    const set = out.weapons.sets.length;
+    const made = [...base];
+    made[hand] = ref;
+    out.weapons.sets.push(made);
+    out.weapons.temp = [...(out.weapons.temp ?? []).filter(e => e.ref !== ref), { ref, set, from }];
+    out.weapons.active = set;
+    return { layout: out, changed: true, slot: { set, hand, previous, temporary: true } };
+  }
+  out.weapons.sets[from][hand] = ref;
+  out.weapons.summoned = [...(out.weapons.summoned ?? []).filter(e => e.ref !== ref), { ref, set: from, hand, previous }];
+  return { layout: out, changed: true, slot: { set: from, hand, previous, temporary: false } };
 }
 
 /**
- * §70: the spell weapon goes (the spell ended). It leaves every weapon slot and every cell of the Bar — wherever it is, placed by
+ * §75: removes the temporary set `index` — later set indices move down by one everywhere they are noted (temporary sets, lost
+ * weapons, §70 notes, the set in hand). A temporary set made from this one is now made from this one's origin. In hand, the origin
+ * comes back in hand. Mutates `out`.
+ */
+function dropTemporarySet(out, entry) {
+  const { set: index, from } = entry;
+  const shift = n => (n > index ? n - 1 : n);
+  out.weapons.sets.splice(index, 1);
+  while ( out.weapons.sets.length < 2 ) out.weapons.sets.push([null, null]);
+  out.weapons.temp = (out.weapons.temp ?? []).filter(e => e !== entry)
+    .map(e => ({ ...e, from: shift(e.from === index ? from : e.from), set: shift(e.set) }));
+  out.weapons.lost = (out.weapons.lost ?? []).filter(l => l.set !== index).map(l => ({ ...l, set: shift(l.set) }));
+  out.weapons.summoned = (out.weapons.summoned ?? []).filter(e => e.set !== index).map(e => ({ ...e, set: shift(e.set) }));
+  out.weapons.active = (out.weapons.active === index) ? shift(from) : shift(out.weapons.active);
+}
+
+/** §75: the temporary weapon sets in a layout (indices) — the Bar marks them. */
+export const temporarySets = layout => (layout.weapons.temp ?? []).map(e => e.set);
+
+/**
+ * §70: the spell weapon goes (the spell ended). §75: its temporary weapon set goes, and the set it was made from comes back in hand
+ * when the temporary one was in hand (the player switched to another set meanwhile: that set stays in hand). It leaves every weapon slot and every cell of the Bar — wherever it is, placed by
  * `holdSpellWeapon` or by the player: an attack whose spell has ended must not stay usable. What it had replaced (`weapons.summoned`)
  * comes back to its slot if that slot is free and the object is still on the sheet (`valid`) and in no other slot. When another spell
  * weapon had replaced this one (Flame Blade over Produce Flame), what this one had replaced is handed over to it, to come back when
@@ -345,8 +382,11 @@ export function releaseSpellWeapon(layout, ref, valid) {
   const inSlot = layout.weapons.sets.some(set => set.includes(ref));
   const inCells = Object.values(layout.cells ?? {}).some(list => Array.isArray(list) && list.includes(ref));
   const handedOver = summoned.some(e => (e.ref !== ref) && (e.previous === ref));
-  if ( !ref || (!entries.length && !inSlot && !inCells && !handedOver) ) return { layout, changed: false, restored: [] };
+  const temp = (layout.weapons.temp ?? []).filter(e => e.ref === ref);
+  if ( !ref || (!entries.length && !inSlot && !inCells && !handedOver && !temp.length) ) return { layout, changed: false, restored: [] };
   const out = clone(layout);
+  // §75: its temporary set goes; the original set comes back in hand if the temporary one was in hand.
+  for ( const e of [...(out.weapons.temp ?? []).filter(t => t.ref === ref)].sort((x, y) => y.set - x.set) ) dropTemporarySet(out, e);
   out.weapons.sets.forEach(set => { for ( let h = 0; h < 2; h++ ) if ( set[h] === ref ) set[h] = null; });
   for ( const list of Object.values(out.cells ?? {}) ) {
     if ( Array.isArray(list) ) list.forEach((r, i) => { if ( r === ref ) list[i] = null; });
@@ -367,8 +407,8 @@ export function releaseSpellWeapon(layout, ref, valid) {
   return { layout: out, changed: true, restored };
 }
 
-/** §70: the spell weapons placed by `holdSpellWeapon` and not yet taken back (refs). */
-export const summonedRefs = layout => (layout.weapons.summoned ?? []).map(e => e.ref);
+/** §70: the spell weapons placed by `holdSpellWeapon` and not yet taken back (refs) — §75: in a temporary set or in place. */
+export const summonedRefs = layout => [...new Set([...(layout.weapons.summoned ?? []), ...(layout.weapons.temp ?? [])].map(e => e.ref))];
 
 /** Les armes du jeu en main (références). */
 export const activeWeaponRefs = layout => (layout.weapons.sets[layout.weapons.active] ?? []).filter(Boolean);

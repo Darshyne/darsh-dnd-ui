@@ -67,6 +67,7 @@
       "MainHand": "Mano principale",
       "OffHand": "Mano secondaria",
       "WeaponSet": "Set di armi {n}",
+      "WeaponSetTemporary": "Set temporaneo ({name}): scompare alla fine dell'incantesimo",
       "RemoveEffect": "clic destro per rimuoverlo",
       "Separator": "Trascina per allargare un contenitore",
       "Lock": "Blocca la barra (congela le icone: non si possono spostare, aggiungere né rimuovere)",
@@ -599,13 +600,6 @@
     },
     "Awaiting": {
       "Someone": "In attesa di una risposta"
-    },
-    "SpellWeapon": {
-      "Title": "{name}: in quale mano?",
-      "Hint": "Hai entrambe le mani occupate. Ciò che metti da parte torna alla fine dell’incantesimo.",
-      "MainHand": "Mano principale (mette da parte {name})",
-      "OffHand": "Mano secondaria (mette da parte {name})",
-      "NotInHand": "Non in mano"
     }
   }
 }

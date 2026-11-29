@@ -792,6 +792,8 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-weapon--blocked { filter: grayscale(1) brightness(0.6); cursor: not-allowed; border-style: dashed; }
 .ddu-weapons__slots { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ddu-weapons__set--empty { visibility: hidden; height: calc(24px * var(--ddu-scale) + 8px); cursor: default; }
+/* §75: a spell weapon's temporary set (it goes when the spell ends): a dashed edge. */
+.ddu-weapons__set--temporary { outline: 1px dashed var(--ddu-gold); outline-offset: 1px; }
 /* §52 : la fenêtre de configuration des jeux d'armes */
 .ddu-weapon-sets { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .ddu-weapon-sets__count { display: flex; align-items: center; gap: 8px; }

@@ -1,13 +1,13 @@
 /**
- * §70 (engine §554): a spell weapon (Flame Blade, Produce Flame) goes into a hand of the active weapon set while the spell lasts, ready
- * to use, and leaves the Bar when the spell ends — what it replaced comes back. With a free hand it takes it; with both hands full the
- * player chooses the hand, or keeps it out of hand (`ask`, apps/spell-weapon-hand.mjs). Done by one client, the actor's decider
- * (`deciderOf`): its player when one is connected, else the active GM.
+ * §70 (engine §554): a spell weapon (Flame Blade, Produce Flame) goes into a hand while the spell lasts, ready to use, and leaves the
+ * Bar when the spell ends. §75 (engine §567): with both hands full, the engine asks the caster BEFORE the cast what to put away, or not
+ * to cast — this module asks nothing; the blade appears in a temporary weapon set made from the set in hand, and the original set comes
+ * back in hand at the end. Done by one client, the actor's decider (`deciderOf`): its player when one is connected, else the active GM.
  */
 import { layoutHost, readLayout, writeLayout } from "./forms.mjs";
 import { validRefs, isTwoHanded, resolveRef, equipWeaponSet, weaponsOf } from "./items.mjs";
 import { spellWeaponsOf } from "./engine.mjs";
-import { normalize, holdSpellWeapon, releaseSpellWeapon, spellWeaponHands, summonedRefs, activeWeaponRefs, seedWeapons }
+import { normalize, holdSpellWeapon, releaseSpellWeapon, summonedRefs, activeWeaponRefs, seedWeapons }
   from "../core/layout.mjs";
 
 /** The layout ref of a spell weapon's attack. */
@@ -49,17 +49,18 @@ async function commit(actor, before, layout) {
 
 /**
  * Brings the actor's Bar in line with its active spell weapons. Takes back every placed one whose spell ended, and `ended` (the attack
- * of the trace that just ended) wherever it is; then places `added` (the attack of the trace that just started): in the free hand, or,
- * both hands full, in the hand `ask` returns (null: not in hand). Decider only.
+ * of the trace that just ended) wherever it is — its temporary weapon set goes, the original set comes back in hand (§75). Then places
+ * `added` (the attack of the trace that just started) in a temporary set made from the set in hand: in the hand of the object the
+ * caster put away before the cast (engine §567, `setAside`), else in the free hand. Decider only.
  * @param {Actor} actor
  * @param {object} [options]
  * @param {string|null} [options.added]
  * @param {string|null} [options.ended]
- * @param {(request: {actor: Actor, ref: string, choices: {hand: number, previous: string, name: string}[]}) => Promise<number|null>} [options.ask]
  * @returns {Promise<{held: string[], released: string[]}>}
  */
-export async function syncSpellWeapons(actor, { added=null, ended=null, ask=null }={}) {
-  const active = spellWeaponsOf(actor).map(spellWeaponRef);
+export async function syncSpellWeapons(actor, { added=null, ended=null }={}) {
+  const weapons = spellWeaponsOf(actor);
+  const active = weapons.map(spellWeaponRef);
   const held = [];
   const released = [];
   let { raw, layout } = layoutOf(actor);
@@ -76,19 +77,9 @@ export async function syncSpellWeapons(actor, { added=null, ended=null, ask=null
   if ( !added || !active.includes(added) ) return { held, released };
 
   const twoHanded = ref => isTwoHanded(resolveRef(actor, ref)?.item);
-  const where = spellWeaponHands(layout, added, twoHanded);
-  if ( where.placed ) return { held, released };
-  let hand = where.free;
-  if ( hand === null ) {
-    const choices = where.choices.map(c => ({ ...c, name: resolveRef(actor, c.previous)?.item?.name ?? "" }));
-    hand = ask ? await ask({ actor, ref: added, choices }) : choices.at(-1).hand;
-    if ( hand === null ) return { held, released };
-    // The window may stay open a while: read again, and check the spell still lasts.
-    if ( !isSpellWeaponRef(actor, added) ) return { held, released };
-    layout = layoutOf(actor).layout;
-  }
+  const aside = weapons.find(w => spellWeaponRef(w) === added)?.setAside ?? null;
   const before = layout;
-  const r = holdSpellWeapon(layout, added, twoHanded, hand);
+  const r = holdSpellWeapon(layout, added, twoHanded, aside ? `Item.${aside}` : null);
   if ( !r.changed ) return { held, released };
   await commit(actor, before, r.layout);
   held.push(added);

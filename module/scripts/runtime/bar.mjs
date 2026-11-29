@@ -6,7 +6,6 @@ import { route } from "./router.mjs";
 import { setting, log } from "../shared.mjs";
 import { recordDeparture, returnWeapons } from "../adapter/weapon-return.mjs";
 import { syncSpellWeapons, deciderOf } from "../adapter/spell-weapons.mjs";
-import { askSpellWeaponHand } from "../apps/spell-weapon-hand.mjs";
 import { SPELL_WEAPON_HOOK } from "../adapter/engine.mjs";
 
 /** @type {Bar|null} */
@@ -88,12 +87,13 @@ export function registerBar() {
     for ( const r of back ) log.info?.(`${item.parent.name}: ${item.name} back in weapon set ${r.set + 1}`);
   });
   // §70 (engine §554): a spell weapon (Flame Blade, Produce Flame) goes into a hand of the weapon set in hand while the spell lasts,
-  // then leaves the Bar. §72: done by the actor's decider (its player, else the active GM), asked which hand when both are full.
+  // then leaves the Bar. §72: done by the actor's decider (its player, else the active GM). §75: in a temporary weapon set; the hand
+  // was chosen before the cast, in the engine's window (engine §567).
   route(SPELL_WEAPON_HOOK, "bar", async ({ actor, item, activity, active }={}) => {
     if ( (actor?.documentName !== "Actor") || !deciderOf(actor)?.isSelf ) return;
     const ref = (item?.id && activity?.id) ? `Item.${item.id}.Activity.${activity.id}` : null;
     const { held, released } = await syncSpellWeapons(actor, {
-      added: active ? ref : null, ended: active ? null : ref, ask: askSpellWeaponHand
+      added: active ? ref : null, ended: active ? null : ref
     });
     if ( held.length || released.length ) log.info?.(`${actor.name}: spell weapon ${active ? "in hand" : "gone"} (${[...held, ...released].join(", ")})`);
   });

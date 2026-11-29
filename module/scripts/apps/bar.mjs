@@ -13,7 +13,8 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, placeWeapon, cycleWeaponSet, weaponColumn, activeWeaponRefs
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, placeWeapon, cycleWeaponSet, weaponColumn, activeWeaponRefs,
+  temporarySets
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
@@ -488,14 +489,22 @@ export class Bar {
     // précédent en petit en dessous (à deux jeux, rien en dessous) ; les flèches à droite font défiler : ▲ amène le jeu du dessus, ▼ celui
     // du dessous. Pas de cadre autour de l'ensemble.
     const column = weaponColumn(active, count);
+    // §75: a spell weapon's temporary set says so (it goes when the spell ends).
+    const temporary = new Set(temporarySets(this.layout));
+    const setTip = s => {
+      if ( !temporary.has(s) ) return loc("Bar.WeaponSet", { n: s + 1 });
+      const ref = this.layout.weapons.temp.find(e => e.set === s)?.ref;
+      return loc("Bar.WeaponSetTemporary", { name: resolveRef(this.actor, ref)?.item?.name ?? "" });
+    };
     const small = (s, role) => (s === null) ? `<div class="ddu-weapons__set ddu-weapons__set--${role} ddu-weapons__set--empty"></div>`
-      : `<div class="ddu-weapons__set ddu-weapons__set--${role}"
-          data-action="switchWeapons" data-weapon-set="${s}" data-tooltip="${esc(loc("Bar.WeaponSet", { n: s + 1 }))}">
+      : `<div class="ddu-weapons__set ddu-weapons__set--${role}${temporary.has(s) ? " ddu-weapons__set--temporary" : ""}"
+          data-action="switchWeapons" data-weapon-set="${s}" data-tooltip="${esc(setTip(s))}">
           ${slot(s, 0, false)}${slot(s, 1, false)}</div>`;
     const arrow = (action, icon, key) => `<button type="button" class="ddu-weapons__arrow" data-action="${action}"
       ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(key))}"><i class="fa-solid ${icon}"></i></button>`;
     box.innerHTML = `<div class="ddu-weapons__slots">${small(column.next, "next")}`
-      + `<div class="ddu-weapons__active ddu-frame ddu-frame--weapons">${slot(active, 0, true)}${slot(active, 1, true)}${knock}</div>`
+      + `<div class="ddu-weapons__active ddu-frame ddu-frame--weapons${temporary.has(active) ? " ddu-weapons__set--temporary" : ""}"`
+      + `${temporary.has(active) ? ` data-tooltip="${esc(setTip(active))}"` : ""}>${slot(active, 0, true)}${slot(active, 1, true)}${knock}</div>`
       + `${small(column.prev, "prev")}</div>`
       + `<div class="ddu-weapons__arrows">${arrow("nextWeapons", "fa-caret-up", "Bar.NextWeapons")}`
       + `${arrow("prevWeapons", "fa-caret-down", "Bar.PrevWeapons")}`
