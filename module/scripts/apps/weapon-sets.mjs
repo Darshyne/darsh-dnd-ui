@@ -10,6 +10,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { resolveRef, isTwoHanded, weaponSetCandidates } from "../adapter/items.mjs";
 import { carriedLightOf } from "../adapter/engine.mjs";
+import { summonedSet, wieldedSummon, SUMMONED_SET } from "../core/layout.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -47,25 +48,32 @@ export class WeaponSetsConfig extends ApplicationV2 {
 
   /** Ce que la fenêtre montre : les jeux, leur nombre, les objets de l'acteur. */
   #keyOf() {
-    return JSON.stringify([this.bar.layout?.weapons?.sets, this.bar.layout?.weapons?.active, this.bar.weaponSetCount, this.actor?.items?.size]);
+    const w = this.bar.layout?.weapons;
+    return JSON.stringify([w?.sets, w?.active, w?.temp, w?.wield, this.bar.weaponSetCount, this.actor?.items?.size]);
   }
 
   async _renderHTML() {
     const bar = this.bar;
     this.key = this.#keyOf();
-    const { sets, active } = bar.layout.weapons;
+    const { sets } = bar.layout.weapons;
+    // §76: the summoned set (Flame Blade…) — its own row, apart from the numbered sets, locked: no drag in or out, no clearing.
+    const summon = summonedSet(bar.layout);
+    const wielded = !!wieldedSummon(bar.layout);
+    const active = wielded ? null : bar.layout.weapons.active;
     const count = bar.weaponSetCount;
     const editable = bar.canArrange;
     const placed = new Set(sets.flat().filter(Boolean));
     const tile = (set, hand) => {
-      const ref = sets[set]?.[hand] ?? null;
+      const locked = set === SUMMONED_SET;
+      const hands = locked ? summon.hands : (sets[set] ?? []);
+      const ref = hands[hand] ?? null;
       const item = resolveRef(this.actor, ref)?.item;
-      const main = resolveRef(this.actor, sets[set]?.[0])?.item;
+      const main = resolveRef(this.actor, hands[0])?.item;
       const blocked = (hand === 1) && !item && isTwoHanded(main);
       const tip = item ? item.name : blocked ? loc("Bar.TwoHandedOff", { name: main.name }) : loc(hand ? "WeaponSets.Off" : "WeaponSets.Main");
       const ghost = blocked ? main : null;
-      return `<div class="ddu-weapon-sets__slot${blocked ? " ddu-blocked" : ""}${ghost ? " ddu-ghost" : ""}" data-set="${set}" data-hand="${hand}"
-        ${item && editable ? 'draggable="true"' : ""} data-tooltip="${esc(tip)}">
+      return `<div class="ddu-weapon-sets__slot${blocked ? " ddu-blocked" : ""}${ghost ? " ddu-ghost" : ""}${locked ? " ddu-locked" : ""}" data-set="${set}" data-hand="${hand}"
+        ${item && editable && !locked ? 'draggable="true"' : ""} data-tooltip="${esc(tip)}">
         ${(item ?? ghost) ? `<img src="${esc((item ?? ghost).img)}" alt="" draggable="false">` : ""}</div>`;
     };
     const rows = Array.from({ length: count }, (_, s) => `
@@ -77,6 +85,15 @@ export class WeaponSetsConfig extends ApplicationV2 {
         <button type="button" class="ddu-weapon-sets__clear" data-action="clear" data-set="${s}" ${editable ? "" : "disabled"}
           data-tooltip="${esc(loc("WeaponSets.Clear"))}"><i class="fa-solid fa-trash"></i></button>
       </div>`).join("");
+    const summonName = summon ? (resolveRef(this.actor, summon.ref)?.item?.name ?? "") : "";
+    const summonRow = !summon ? "" : `
+      <div class="ddu-weapon-sets__row ddu-weapon-sets__row--summoned${wielded ? " ddu-active" : ""}"
+        data-tooltip="${esc(loc("WeaponSets.SummonedHint", { name: summonName }))}">
+        <span class="ddu-weapon-sets__set"><i class="fa-solid fa-lock"></i> ${esc(loc("WeaponSets.Summoned", { name: summonName }))}</span>
+        <div class="ddu-weapon-sets__hands">${tile(SUMMONED_SET, 0)}${tile(SUMMONED_SET, 1)}</div>
+        ${wielded ? `<strong class="ddu-weapon-sets__held">${esc(loc("WeaponSets.Held"))}</strong>`
+          : `<button type="button" data-action="hold" data-set="${SUMMONED_SET}" ${bar.canEdit ? "" : "disabled"}>${esc(loc("WeaponSets.Hold"))}</button>`}
+      </div>`;
     const pool = weaponSetCandidates(this.actor, i => !!carriedLightOf(i)).map(i => `
       <div class="ddu-weapon-sets__item${placed.has(`Item.${i.id}`) ? " ddu-placed" : ""}" data-item="${i.id}" ${editable ? 'draggable="true"' : ""}
         data-tooltip="${esc(i.name)}"><img src="${esc(i.img)}" alt="" draggable="false"></div>`).join("");
@@ -85,7 +102,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
     root.className = "ddu-weapon-sets";
     root.innerHTML = `
       <label class="ddu-weapon-sets__count">${esc(loc("WeaponSets.Count"))} <select data-part="count">${counts}</select></label>
-      <div class="ddu-weapon-sets__rows">${rows}</div>
+      <div class="ddu-weapon-sets__rows">${rows}${summonRow}</div>
       <div class="ddu-weapon-sets__pool" data-part="pool">
         <span class="ddu-weapon-sets__pool-label">${esc(loc("WeaponSets.Pool"))}</span>
         <div class="ddu-weapon-sets__items">${pool || `<em>${esc(loc("WeaponSets.None"))}</em>`}</div>
@@ -109,7 +126,8 @@ export class WeaponSetsConfig extends ApplicationV2 {
     // chaque dessin les empilait.
     for ( const button of el.querySelectorAll(".ddu-weapon-sets button[data-action][data-set]") ) {
       button.addEventListener("click", async ev => {
-        const set = Number(ev.currentTarget.dataset.set);
+        const raw = ev.currentTarget.dataset.set;
+        const set = (raw === SUMMONED_SET) ? SUMMONED_SET : Number(raw);
         if ( ev.currentTarget.dataset.action === "hold" ) await this.bar.selectWeaponSet(set);
         else {
           await this.bar.setWeaponSlot(set, 1, null);
@@ -134,7 +152,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
       ev.dataTransfer.effectAllowed = "move";
       ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "Item", uuid: item.uuid, dduWeaponSlot: slot }));
     });
-    const targetOf = ev => ev.target.closest?.(".ddu-weapon-sets__slot:not(.ddu-blocked), [data-part=pool]");
+    const targetOf = ev => ev.target.closest?.(".ddu-weapon-sets__slot:not(.ddu-blocked), [data-part=pool]");   // §76: a locked slot too, to say why
     el.addEventListener("dragover", ev => {
       const target = targetOf(ev);
       if ( !target || !this.bar.canArrange ) return;
@@ -147,6 +165,12 @@ export class WeaponSetsConfig extends ApplicationV2 {
   }
 
   async #onDrop(ev) {
+    // §76: the summoned set's slots take nothing (`ddu-locked`): a drop there is refused with the reason.
+    if ( ev.target.closest?.(".ddu-weapon-sets__slot.ddu-locked") ) {
+      ev.preventDefault();
+      this.bar.dropped = true;
+      return ui.notifications.warn(loc("Bar.SummonedLocked"));
+    }
     const target = ev.target.closest?.(".ddu-weapon-sets__slot:not(.ddu-blocked), [data-part=pool]");
     for ( const x of this.element.querySelectorAll(".ddu-drop") ) x.classList.remove("ddu-drop");
     if ( !target || !this.bar.canArrange ) return;

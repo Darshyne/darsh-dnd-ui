@@ -1,17 +1,22 @@
 /**
  * §70 (engine §554): a spell weapon (Flame Blade, Produce Flame) goes into a hand while the spell lasts, ready to use, and leaves the
  * Bar when the spell ends. §75 (engine §567): with both hands full, the engine asks the caster BEFORE the cast what to put away, or not
- * to cast — this module asks nothing; the blade appears in a temporary weapon set made from the set in hand, and the original set comes
- * back in hand at the end. Done by one client, the actor's decider (`deciderOf`): its player when one is connected, else the active GM.
+ * to cast — this module asks nothing. §76: the blade appears in a summoned set, apart from the numbered sets and locked, made from the
+ * hands in hand; at the end it goes and the numbered set in hand before is in hand again. Done by one client, the actor's decider (`deciderOf`): its player when one is connected, else the active GM.
  */
 import { layoutHost, readLayout, writeLayout } from "./forms.mjs";
 import { validRefs, isTwoHanded, resolveRef, equipWeaponSet, weaponsOf } from "./items.mjs";
 import { spellWeaponsOf } from "./engine.mjs";
-import { normalize, holdSpellWeapon, releaseSpellWeapon, summonedRefs, activeWeaponRefs, seedWeapons }
+import { normalize, holdSpellWeapon, releaseSpellWeapon, summonedRefs, activeWeaponRefs, seedWeapons, equipView }
   from "../core/layout.mjs";
 
 /** The layout ref of a spell weapon's attack. */
 export const spellWeaponRef = weapon => `Item.${weapon.itemId}.Activity.${weapon.activityId}`;
+
+/** §76: is this item the spell of one of the actor's active spell weapons (Flame Blade dragged from the sheet's spell list)? */
+export function isSpellWeaponItem(actor, item) {
+  return !!item && spellWeaponsOf(actor).some(w => w.itemId === item.id);
+}
 
 /** Is this ref the attack of one of the actor's active spell weapons? */
 export function isSpellWeaponRef(actor, ref) {
@@ -44,13 +49,14 @@ async function commit(actor, before, layout) {
   await writeLayout(layoutHost(actor), layout);
   const was = activeWeaponRefs(before);
   const now = activeWeaponRefs(layout);
-  await equipWeaponSet(actor, layout.weapons.sets, layout.weapons.active, { released: was.filter(r => !now.includes(r)) });
+  const { sets, active } = equipView(layout);   // §76: the summoned set when it is in hand
+  await equipWeaponSet(actor, sets, active, { released: was.filter(r => !now.includes(r)) });
 }
 
 /**
  * Brings the actor's Bar in line with its active spell weapons. Takes back every placed one whose spell ended, and `ended` (the attack
- * of the trace that just ended) wherever it is — its temporary weapon set goes, the original set comes back in hand (§75). Then places
- * `added` (the attack of the trace that just started) in a temporary set made from the set in hand: in the hand of the object the
+ * of the trace that just ended) wherever it is — its summoned set goes, the numbered set comes back in hand (§76). Then places
+ * `added` (the attack of the trace that just started) in a summoned set made from the hands in hand: in the hand of the object the
  * caster put away before the cast (engine §567, `setAside`), else in the free hand. Decider only.
  * @param {Actor} actor
  * @param {object} [options]

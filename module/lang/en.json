@@ -67,7 +67,6 @@
       "MainHand": "Main hand",
       "OffHand": "Off hand",
       "WeaponSet": "Weapon set {n}",
-      "WeaponSetTemporary": "Temporary set ({name}): it goes when the spell ends",
       "RemoveEffect": "right-click to remove",
       "Separator": "Drag to widen a container",
       "Lock": "Lock the bar (freezes the icons: no moving, adding or removing)",
@@ -138,7 +137,10 @@
         "Bonus": "Bonus Action — roll {formula}",
         "Action": "Action — {max} HP (maximum healing)"
       },
-      "SpellWeaponHandsOnly": "{name} can only go in a hand: it disappears when the spell ends."
+      "SpellWeaponHandsOnly": "{name} can only go in a hand: it disappears when the spell ends.",
+      "WeaponSetSummoned": "Summoned set ({name}): locked, it goes when the spell ends",
+      "SummonedLocked": "This set is summoned by a spell: nothing can be put in it or taken out. It goes when the spell ends.",
+      "SummonedOnlyInHand": "{name} is summoned into the hands: it stays in its own set and cannot go anywhere else."
     },
     "Reason": {
       "NoUses": "No uses left",
@@ -549,7 +551,9 @@
       "Hint": "The left slot is the main hand, the right slot the off hand. The set in hand is equipped, the others are not. A two-handed weapon takes both hands.",
       "Locked": "The Bar is locked: slots can't be changed.",
       "Pool": "Drag a weapon onto a slot; drop a slot here to empty it.",
-      "None": "No weapon, shield or light source."
+      "None": "No weapon, shield or light source.",
+      "Summoned": "Summoned: {name}",
+      "SummonedHint": "Made by {name} for the spell's duration. Locked: nothing goes in or out. When the spell ends it goes, and your set comes back in hand."
     },
     "Roll": {
       "DC": "Difficulty class",

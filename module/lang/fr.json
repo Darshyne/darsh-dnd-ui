@@ -67,7 +67,6 @@
       "MainHand": "Main principale",
       "OffHand": "Main secondaire",
       "WeaponSet": "Jeu d'armes {n}",
-      "WeaponSetTemporary": "Jeu temporaire ({name}) : il disparaît à la fin du sort",
       "RemoveEffect": "clic droit pour le retirer",
       "Separator": "Tirer pour élargir un conteneur",
       "Lock": "Verrouiller la barre (fige les icônes : ni déplacer, ni ajouter, ni retirer)",
@@ -138,7 +137,10 @@
         "Bonus": "Action Bonus — lancer {formula}",
         "Action": "Action — {max} PV (soin maximal)"
       },
-      "SpellWeaponHandsOnly": "{name} ne peut aller que dans une main : elle disparaît à la fin du sort."
+      "SpellWeaponHandsOnly": "{name} ne peut aller que dans une main : elle disparaît à la fin du sort.",
+      "WeaponSetSummoned": "Jeu invoqué ({name}) : verrouillé, il disparaît à la fin du sort",
+      "SummonedLocked": "Ce jeu est invoqué par un sort : rien ne peut y entrer ni en sortir. Il disparaît à la fin du sort.",
+      "SummonedOnlyInHand": "{name} est invoqué dans les mains : il reste dans son propre jeu et ne peut aller nulle part ailleurs."
     },
     "Reason": {
       "NoUses": "Plus d'utilisation",
@@ -549,7 +551,9 @@
       "Hint": "L'emplacement de gauche est la main principale, celui de droite la main secondaire. Le jeu en main est équipé, les autres non. Une arme à deux mains prend les deux mains.",
       "Locked": "La Barre est verrouillée : les emplacements ne se modifient pas.",
       "Pool": "Glisser une arme sur un emplacement ; lâcher un emplacement ici le vide.",
-      "None": "Aucune arme, aucun bouclier ni source de lumière."
+      "None": "Aucune arme, aucun bouclier ni source de lumière.",
+      "Summoned": "Invoqué : {name}",
+      "SummonedHint": "Créé par {name} pour la durée du sort. Verrouillé : rien n'y entre ni n'en sort. À la fin du sort il disparaît et votre jeu revient en main."
     },
     "Roll": {
       "DC": "Degré de difficulté",

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, holdSpellWeapon, releaseSpellWeapon, spellWeaponHand, summonedRefs, temporarySets, setActiveWeapons, place,
-  withWeaponSets, MAX_WEAPON_SETS
+  emptyLayout, normalize, holdSpellWeapon, releaseSpellWeapon, spellWeaponHand, summonedRefs, setActiveWeapons, place, withWeaponSets,
+  MAX_WEAPON_SETS, heldHands, summonedSet, wieldedSummon, wieldSummon, equipView, activeWeaponRefs, weaponRotation, cycleWeaponKey,
+  holdWeaponKey, SUMMONED_SET
 } from "../module/scripts/core/layout.mjs";
 
 const BLADE = "Item.spell.Activity.dnd5eactivity000";
@@ -13,6 +14,7 @@ const withSet = (main, off, active=0) => {
 };
 const twoHanded = ref => ref === "Item.greatsword";
 const valid = new Set(["Item.sword", "Item.shield", "Item.dagger", "Item.greatsword", "Item.bow", BLADE, FLAME]);
+const json = x => JSON.parse(JSON.stringify(x));
 
 describe("§75: the hand a spell weapon takes", () => {
   it("the hand of the object put away before the cast", () => {
@@ -31,63 +33,75 @@ describe("§75: the hand a spell weapon takes", () => {
   });
 });
 
-describe("§75: a temporary weapon set for the spell's duration", () => {
-  it("weapon and shield, the shield put away: a new set in hand, the original untouched", () => {
-    const r = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield");
+describe("§76: a summoned set, apart from the numbered sets", () => {
+  it("weapon and shield, the shield put away: the summoned set in hand, the numbered sets untouched", () => {
+    const l0 = withSet("Item.sword", "Item.shield");
+    const r = holdSpellWeapon(l0, BLADE, twoHanded, "Item.shield");
     expect(r.changed).toBe(true);
-    expect(r.slot).toEqual({ set: 2, hand: 1, previous: "Item.shield", temporary: true });
-    expect(r.layout.weapons.sets[0]).toEqual(["Item.sword", "Item.shield"]);
-    expect(r.layout.weapons.sets[2]).toEqual(["Item.sword", BLADE]);
-    expect(r.layout.weapons.active).toBe(2);
-    expect(temporarySets(r.layout)).toEqual([2]);
+    expect(r.slot).toEqual({ hand: 1, previous: "Item.shield" });
+    expect(r.layout.weapons.sets).toEqual(l0.weapons.sets);
+    expect(r.layout.weapons.active).toBe(0);
+    expect(summonedSet(r.layout)).toEqual({ ref: BLADE, hands: ["Item.sword", BLADE] });
+    expect(wieldedSummon(r.layout)?.ref).toBe(BLADE);
+    expect(heldHands(r.layout)).toEqual(["Item.sword", BLADE]);
+    expect(activeWeaponRefs(r.layout)).toEqual(["Item.sword", BLADE]);
     expect(summonedRefs(r.layout)).toEqual([BLADE]);
   });
 
-  it("the sword put away: the blade in the main hand, the shield kept", () => {
-    const r = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.sword");
-    expect(r.layout.weapons.sets[2]).toEqual([BLADE, "Item.shield"]);
+  it("six numbered sets: none is used (user's report, 2026-11-29)", () => {
+    let l = withWeaponSets(withSet("Item.sword", "Item.shield"), MAX_WEAPON_SETS);
+    l.weapons.sets[5] = ["Item.bow", null];
+    const r = holdSpellWeapon(l, BLADE, twoHanded, "Item.sword");
+    expect(r.layout.weapons.sets).toEqual(l.weapons.sets);
+    expect(heldHands(r.layout)).toEqual([BLADE, "Item.shield"]);
   });
 
-  it("at the end the temporary set goes and the original set is back in hand, as it was", () => {
+  it("equipping: the summoned set is the set in hand, the numbered ones are not", () => {
     const l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
+    expect(equipView(l)).toEqual({ sets: [["Item.sword", "Item.shield"], [null, null], ["Item.sword", BLADE]], active: 2 });
+    expect(equipView(withSet("Item.sword", null))).toEqual({ sets: [["Item.sword", null], [null, null]], active: 0 });
+  });
+
+  it("at the end the summoned set goes and the numbered set is in hand again, as it was", () => {
+    const l0 = withSet("Item.sword", "Item.shield");
+    const l = holdSpellWeapon(l0, BLADE, twoHanded, "Item.shield").layout;
     const back = releaseSpellWeapon(l, BLADE, valid);
     expect(back.changed).toBe(true);
-    expect(back.layout.weapons.sets).toEqual([["Item.sword", "Item.shield"], [null, null]]);
+    expect(back.layout.weapons.sets).toEqual(l0.weapons.sets);
     expect(back.layout.weapons.active).toBe(0);
     expect(back.layout.weapons.temp).toEqual([]);
+    expect(back.layout.weapons.wield).toBe(null);
     expect(summonedRefs(back.layout)).toEqual([]);
   });
 
-  it("made from the second set: the second set comes back", () => {
+  it("made from the second set: the second set is in hand again", () => {
     const l = holdSpellWeapon(withSet("Item.bow", null, 1), BLADE, twoHanded).layout;
-    expect(l.weapons.sets[2]).toEqual(["Item.bow", BLADE]);
+    expect(heldHands(l)).toEqual(["Item.bow", BLADE]);
     expect(releaseSpellWeapon(l, BLADE, valid).layout.weapons.active).toBe(1);
   });
 
-  it("a two-handed weapon put away: the blade alone (user's decision, 2026-11-29)", () => {
+  it("a two-handed weapon put away: the blade alone", () => {
     const l = holdSpellWeapon(withSet("Item.greatsword", null), BLADE, twoHanded, "Item.greatsword").layout;
-    expect(l.weapons.sets[2]).toEqual([BLADE, null]);
-    const back = releaseSpellWeapon(l, BLADE, valid).layout;
-    expect(back.weapons.sets[0]).toEqual(["Item.greatsword", null]);
-    expect(back.weapons.active).toBe(0);
+    expect(heldHands(l)).toEqual([BLADE, null]);
+    expect(heldHands(releaseSpellWeapon(l, BLADE, valid).layout)).toEqual(["Item.greatsword", null]);
   });
 
-  it("the player switched to another set meanwhile: that set stays in hand (user's decision, 2026-11-29)", () => {
+  it("the player takes a numbered set meanwhile: it stays in hand at the end; they can take the summoned set back", () => {
     let l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
     l = setActiveWeapons(l, 1);
+    expect(wieldedSummon(l)).toBe(null);
+    expect(summonedSet(l)?.ref).toBe(BLADE);
+    expect(heldHands(wieldSummon(l))).toEqual(["Item.sword", BLADE]);
     const back = releaseSpellWeapon(l, BLADE, valid).layout;
     expect(back.weapons.active).toBe(1);
     expect(back.weapons.sets.length).toBe(2);
   });
 
-  it("the player switched to a set after the temporary one: its index moves down with it", () => {
-    let l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
-    l = withWeaponSets(l, 4);
-    l.weapons.sets[3] = ["Item.bow", null];
-    l = setActiveWeapons(l, 3);
-    const back = releaseSpellWeapon(l, BLADE, valid).layout;
-    expect(back.weapons.sets[2]).toEqual(["Item.bow", null]);
-    expect(back.weapons.active).toBe(2);
+  it("taking set 1 back while the summoned set (made from set 1) is in hand: set 1 in hand", () => {
+    const l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
+    const back = setActiveWeapons(l, 0);
+    expect(wieldedSummon(back)).toBe(null);
+    expect(heldHands(back)).toEqual(["Item.sword", "Item.shield"]);
   });
 
   it("cast again (the same attack already in a set): nothing changes", () => {
@@ -95,57 +109,71 @@ describe("§75: a temporary weapon set for the spell's duration", () => {
     expect(holdSpellWeapon(l, BLADE, twoHanded, null).changed).toBe(false);
   });
 
-  it("no room for one more set: the blade takes the place in the set in hand, and what it replaced comes back (§70)", () => {
-    let l = withWeaponSets(withSet("Item.sword", "Item.shield"), MAX_WEAPON_SETS);
-    const r = holdSpellWeapon(l, BLADE, twoHanded, "Item.shield");
-    expect(r.slot.temporary).toBe(false);
-    expect(r.layout.weapons.sets[0]).toEqual(["Item.sword", BLADE]);
-    const back = releaseSpellWeapon(r.layout, BLADE, valid);
-    expect(back.layout.weapons.sets[0]).toEqual(["Item.sword", "Item.shield"]);
-    expect(back.restored).toEqual(["Item.shield"]);
-  });
-
   it("the note survives a read of the layout; broken notes are dropped", () => {
     const l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
-    const n = normalize(JSON.parse(JSON.stringify(l)));
-    expect(n.weapons.temp).toEqual([{ ref: BLADE, set: 2, from: 0 }]);
-    expect(n.weapons.active).toBe(2);
-    expect(normalize({ weapons: { temp: [{ ref: 3 }, null, { ref: BLADE, set: 9, from: 0 }, { ref: BLADE, set: 1, from: 1 }] } }).weapons.temp)
-      .toEqual([]);
+    const n = normalize(json(l));
+    expect(n.weapons.temp).toEqual([{ ref: BLADE, hands: ["Item.sword", BLADE] }]);
+    expect(n.weapons.wield).toBe(BLADE);
+    expect(normalize({ weapons: { temp: [{ ref: 3 }, null, { ref: BLADE, hands: "x" }], wield: BLADE } }).weapons)
+      .toMatchObject({ temp: [], wield: null });
+  });
+
+  it("a layout written by §75 (the set inside `sets`) is moved out", () => {
+    const raw = { weapons: { sets: [["Item.sword", "Item.shield"], [null, null], ["Item.sword", BLADE]], active: 2,
+      temp: [{ ref: BLADE, set: 2, from: 0 }] } };
+    const n = normalize(raw);
+    expect(n.weapons.sets).toEqual([["Item.sword", "Item.shield"], [null, null]]);
+    expect(n.weapons.active).toBe(0);
+    expect(n.weapons.temp).toEqual([{ ref: BLADE, hands: ["Item.sword", BLADE] }]);
+    expect(n.weapons.wield).toBe(BLADE);
   });
 });
 
-describe("§75: two spell weapons (Flame Blade after Produce Flame)", () => {
-  const twoTemps = () => {
+describe("§76: the summoned set in the Bar's rotation", () => {
+  it("after the numbered sets; in hand, it is the current one", () => {
+    const l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
+    expect(weaponRotation(l, 2)).toEqual({ keys: [0, 1, SUMMONED_SET], current: SUMMONED_SET });
+    expect(cycleWeaponKey(l, 1, 2)).toBe(0);
+    expect(cycleWeaponKey(l, -1, 2)).toBe(1);
+  });
+  it("from a numbered set the arrows reach it, and taking it puts it in hand", () => {
+    let l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), BLADE, twoHanded, "Item.shield").layout;
+    l = holdWeaponKey(l, 1);
+    expect(weaponRotation(l, 2).current).toBe(1);
+    expect(cycleWeaponKey(l, 1, 2)).toBe(SUMMONED_SET);
+    expect(wieldedSummon(holdWeaponKey(l, SUMMONED_SET))?.ref).toBe(BLADE);
+  });
+  it("no summoned set: only the numbered sets", () => {
+    expect(weaponRotation(withSet(null, null), 3)).toEqual({ keys: [0, 1, 2], current: 0 });
+  });
+});
+
+describe("§76: two spell weapons (Flame Blade after Produce Flame)", () => {
+  const two = () => {
     let l = holdSpellWeapon(withSet("Item.sword", "Item.dagger"), FLAME, twoHanded, "Item.dagger").layout;
     l = holdSpellWeapon(l, BLADE, twoHanded, null).layout;
     return l;
   };
 
-  it("the blade's set is made from the flame's set", () => {
-    const l = twoTemps();
-    expect(l.weapons.sets[2]).toEqual(["Item.sword", FLAME]);
-    expect(l.weapons.sets[3]).toEqual(["Item.sword", BLADE]);
-    expect(l.weapons.active).toBe(3);
+  it("the blade's set is made from the flame's", () => {
+    const l = two();
+    expect(l.weapons.temp).toEqual([{ ref: FLAME, hands: ["Item.sword", FLAME] }, { ref: BLADE, hands: ["Item.sword", BLADE] }]);
+    expect(wieldedSummon(l)?.ref).toBe(BLADE);
   });
 
-  it("the blade ends first: the flame's set comes back, then the original", () => {
-    let l = releaseSpellWeapon(twoTemps(), BLADE, valid).layout;
-    expect(l.weapons.active).toBe(2);
-    expect(l.weapons.sets[2]).toEqual(["Item.sword", FLAME]);
+  it("the blade ends first: the flame's set in hand, then the numbered set", () => {
+    let l = releaseSpellWeapon(two(), BLADE, valid).layout;
+    expect(heldHands(l)).toEqual(["Item.sword", FLAME]);
     l = releaseSpellWeapon(l, FLAME, valid).layout;
-    expect(l.weapons.active).toBe(0);
-    expect(l.weapons.sets).toEqual([["Item.sword", "Item.dagger"], [null, null]]);
+    expect(heldHands(l)).toEqual(["Item.sword", "Item.dagger"]);
+    expect(l.weapons.temp).toEqual([]);
   });
 
-  it("the flame ends first: the blade's set stays in hand, and leads back to the original set", () => {
-    let l = releaseSpellWeapon(twoTemps(), FLAME, valid).layout;
-    expect(l.weapons.sets[2]).toEqual(["Item.sword", BLADE]);
-    expect(l.weapons.active).toBe(2);
-    expect(l.weapons.temp).toEqual([{ ref: BLADE, set: 2, from: 0 }]);
+  it("the flame ends first: the blade's set stays in hand, then the numbered set", () => {
+    let l = releaseSpellWeapon(two(), FLAME, valid).layout;
+    expect(heldHands(l)).toEqual(["Item.sword", BLADE]);
     l = releaseSpellWeapon(l, BLADE, valid).layout;
-    expect(l.weapons.active).toBe(0);
-    expect(l.weapons.sets[0]).toEqual(["Item.sword", "Item.dagger"]);
+    expect(heldHands(l)).toEqual(["Item.sword", "Item.dagger"]);
   });
 });
 
@@ -160,11 +188,10 @@ describe("§72: nothing left behind", () => {
     expect(back.layout.weapons.sets).toEqual([[null, null], [null, null]]);
   });
 
-  it("put in a set by the player: it goes all the same", () => {
+  it("in a numbered set (an old layout): it goes all the same", () => {
     const l = withSet(null, BLADE);
     expect(holdSpellWeapon(l, BLADE).changed).toBe(false);
-    const back = releaseSpellWeapon(l, BLADE, valid);
-    expect(back.layout.weapons.sets[0]).toEqual([null, null]);
+    expect(releaseSpellWeapon(l, BLADE, valid).layout.weapons.sets[0]).toEqual([null, null]);
   });
 
   it("nothing to take back: unchanged", () => {

@@ -205,21 +205,26 @@ Hooks.once("init", () => {
         const rows = [...root.querySelectorAll(".ddu-weapon-sets__row")];
         window = {
           rows: rows.map(r => [...r.querySelectorAll(".ddu-weapon-sets__slot")].map(t => ({ img: t.querySelector("img")?.getAttribute("src") ?? null,
-            blocked: t.classList.contains("ddu-blocked") }))),
+            blocked: t.classList.contains("ddu-blocked"), locked: t.classList.contains("ddu-locked"), draggable: t.getAttribute("draggable") === "true" }))),
+          // §76: the summoned set's row (locked), apart from the numbered ones: its index among the rows, and whether it can be cleared.
+          summoned: rows.findIndex(r => r.classList.contains("ddu-weapon-sets__row--summoned")),
+          summonedClear: !!root.querySelector(".ddu-weapon-sets__row--summoned [data-action=clear]"),
           held: rows.findIndex(r => r.classList.contains("ddu-active")),
           pool: root.querySelectorAll(".ddu-weapon-sets__item").length
         };
         await app.close();
       }
       if ( drop || remove || cycle ) await pause(1500);
-      const slot = s => s && { set: Number(s.dataset.weaponSet), hand: Number(s.dataset.weaponHand),
+      // §76: the summoned set's key is « summon », not a number.
+      const key = v => ((v === undefined) ? null : (v === "summon") ? v : Number(v));
+      const slot = s => s && { set: key(s.dataset.weaponSet), hand: Number(s.dataset.weaponHand), draggable: s.getAttribute("draggable") === "true",
         classes: [...s.classList].filter(c => c.startsWith("ddu-weapon--")), tip: s.dataset.tooltip, action: s.dataset.action ?? null };
       return {
         setsBefore, window,
         big: [...el.querySelectorAll(".ddu-weapons__active .ddu-weapon")].map(slot),
         column: Object.fromEntries(["next", "prev"].map(r => {
           const s = el.querySelector(`.ddu-weapons__set--${r}`);
-          return [r, (s?.dataset.weaponSet === undefined) ? null : Number(s.dataset.weaponSet)];
+          return [r, key(s?.dataset.weaponSet)];
         })),
         arrows: el.querySelectorAll(".ddu-weapons__arrow").length,
         weapons: bar.layout.weapons,

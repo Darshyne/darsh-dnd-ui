@@ -792,8 +792,14 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-weapon--blocked { filter: grayscale(1) brightness(0.6); cursor: not-allowed; border-style: dashed; }
 .ddu-weapons__slots { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ddu-weapons__set--empty { visibility: hidden; height: calc(24px * var(--ddu-scale) + 8px); cursor: default; }
-/* §75: a spell weapon's temporary set (it goes when the spell ends): a dashed edge. */
-.ddu-weapons__set--temporary { outline: 1px dashed var(--ddu-gold); outline-offset: 1px; }
+/* §76: the summoned set (Flame Blade…), apart from the numbered sets and locked: a dashed gold edge, a lock, no grab cursor. */
+.ddu-weapons__set--summoned { outline: 1px dashed var(--ddu-gold); outline-offset: 1px; }
+.ddu-weapons__active.ddu-weapons__set--summoned { position: relative; }
+.ddu-weapon--summoned { cursor: default; }
+.ddu-weapons__summoned-badge { position: absolute; top: -6px; left: -6px; font-size: 10px; color: var(--ddu-gold); pointer-events: auto; }
+.ddu-weapon-sets__row--summoned { outline: 1px dashed var(--ddu-gold); outline-offset: -2px; }
+.ddu-weapon-sets__row--summoned .ddu-weapon-sets__set i { color: var(--ddu-gold); }
+.ddu-weapon-sets__slot.ddu-locked { cursor: not-allowed; }
 /* §52 : la fenêtre de configuration des jeux d'armes */
 .ddu-weapon-sets { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .ddu-weapon-sets__count { display: flex; align-items: center; gap: 8px; }
