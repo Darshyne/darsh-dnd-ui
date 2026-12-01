@@ -18,6 +18,7 @@ import {
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
+import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded
@@ -823,6 +824,11 @@ export class Bar {
     document.addEventListener("keyup", event => {
       if ( event.key === "Alt" ) this.onAltKey(false);
     });
+    // Alt-Tab never sends the keyup: losing the focus counts as releasing Alt (§80).
+    window.addEventListener("blur", () => this.onAltKey(false));
+    document.addEventListener("visibilitychange", () => {
+      if ( document.hidden ) this.onAltKey(false);
+    });
     document.addEventListener("pointerdown", event => {
       if ( this.popup && !this.popup.contains(event.target) ) this.#closePopup();
       if ( this.d20.element && !this.d20.element.contains(event.target)
@@ -1090,6 +1096,7 @@ export class Bar {
     for ( const el of this.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
     this.hoverCell = on ? cell : null;
     if ( !on ) return;
+    if ( event.altKey ) this.altHeld = true;     // Alt pressed while the window had no focus: no keydown seen
     if ( setting("barFullTooltips") || event.altKey ) this.#showFull(cell, { now: event.altKey });
     const cost = cell.dataset.cost;
     if ( ["action", "bonus", "reaction"].includes(cost) ) {
@@ -1121,24 +1128,35 @@ export class Bar {
     cell.dataset.shortTooltip ??= cell.dataset.tooltipHtml;
     const html = await fullTooltip(view);
     if ( !cell.isConnected || this.popup ) return false;
+    // Alt released while the description was being built: stay short (§80).
+    if ( now && !locked && !this.altHeld && !setting("barFullTooltips") ) return false;
     cell.dataset.tooltipHtml = html;
     if ( now || locked ) game.tooltip.activate(cell, { html, locked, direction: "UP" });
     return true;
   }
 
-  /** Revient à l'infobulle courte (Alt relâché). */
-  #showShort(cell) {
-    if ( !cell?.dataset.shortTooltip || setting("barFullTooltips") || this.popup ) return;
-    cell.dataset.tooltipHtml = cell.dataset.shortTooltip;
-    if ( game.tooltip.element === cell ) game.tooltip.activate(cell, { html: cell.dataset.shortTooltip, direction: "UP" });
+  /**
+   * Alt released: back to the short tooltip on EVERY slot that took the full one, not only the hovered one (§80, calliban:
+   * the slots visited with Alt held kept the long one), muted slots of an open drawer included. With full tooltips
+   * always on (`barFullTooltips`) there is nothing to restore.
+   */
+  #showShortAll() {
+    if ( setting("barFullTooltips") || !this.element ) return;
+    const cells = [...this.element.querySelectorAll(".ddu-cell[data-short-tooltip]")];
+    const changed = new Set(restoreShortTooltips(cells.map(c => c.dataset)));
+    const shown = game.tooltip.element;
+    const cell = cells.find(c => c === shown);
+    if ( cell && changed.has(cell.dataset) && !this.popup ) {
+      game.tooltip.activate(cell, { html: cell.dataset.shortTooltip, direction: "UP" });
+    }
   }
 
-  /** Alt maintenu sur une case : infobulle complète (BG3 : touche d'infobulle détaillée). */
+  /** Alt held over a slot: full tooltip (BG3: detailed tooltip key). Alt released, or the window lost: short everywhere. */
   onAltKey(down) {
+    this.altHeld = down;
+    if ( !down ) return this.#showShortAll();
     const cell = this.hoverCell;
-    if ( !cell?.isConnected ) return;
-    if ( down ) this.#showFull(cell, { now: true });
-    else this.#showShort(cell);
+    if ( cell?.isConnected ) this.#showFull(cell, { now: true });
   }
 
   /** Épingle l'infobulle complète de la case survolée. @returns {boolean} true si une case était survolée. */
