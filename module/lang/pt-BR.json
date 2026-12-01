@@ -114,6 +114,8 @@
       "Collapse": "Ocultar a barra de ações",
       "Expand": "Mostrar a barra de ações",
       "TwoHandedOff": "Mão secundária ocupada por {name} (duas mãos)",
+      "VersatileBothHands": "{name} empunhada com as duas mãos — coloque aqui um escudo ou uma arma para empunhá-la com uma mão",
+      "TwoHandsBadge": "2H",
       "OffHandBlocked": "{name} é de duas mãos: a mão secundária fica livre.",
       "PrevWeapons": "Conjunto de armas anterior",
       "NextWeapons": "Próximo conjunto de armas",

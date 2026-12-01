@@ -306,6 +306,18 @@ export function awaitingOf() {
 }
 
 /**
+ * 2026-12-01 (engine §588, `api.ui.grip`): the grip the next attack with this weapon takes — `{ hands, mode, versatile }`, `hands` 2 for
+ * a Two-Handed weapon or a Versatile one the engine (or the player's last choice, below Full automation) holds with both hands. null with
+ * an older engine, one in standby, or an item that is not a weapon.
+ * @param {Item5e} item
+ * @returns {{hands: 1|2, mode: string|null, versatile: boolean}|null}
+ */
+export function gripOf(item) {
+  const grip = item ? read("grip", item) : null;
+  return (grip && typeof grip === "object") ? grip : null;
+}
+
+/**
  * §70 (engine §553, `api.ui.spellWeapons`): the hook the engine calls on every client when a spell weapon (Flame Blade, Produce Flame)
  * appears or goes: `({ actor, item, activity, effect, active })`.
  */

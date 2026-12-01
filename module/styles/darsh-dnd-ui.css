@@ -791,7 +791,17 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-weapon--small { width: calc(24px * var(--ddu-scale)); height: calc(24px * var(--ddu-scale)); }   /* §52 : carrés */
 .ddu-weapon--ghost img { opacity: 0.35; }
 /* §52 : main secondaire prise par une arme à deux mains (grisée, ne reçoit rien) ; main principale vide = mains nues */
-.ddu-weapon--blocked { filter: grayscale(1) brightness(0.6); cursor: not-allowed; border-style: dashed; }
+.ddu-weapon--blocked { cursor: not-allowed; border-style: dashed; }
+/* 2026-12-01: the grey goes on the image only, so the red « 2H » badge keeps its colour. A Versatile weapon held with both hands (engine
+   §588) greys the empty off hand the same way, but the slot still takes a drop (a shield or a weapon there: back to one hand). */
+.ddu-weapon--blocked img, .ddu-weapon--both-hands img { filter: grayscale(1) brightness(0.6); }
+.ddu-weapon--both-hands { border-style: dashed; }
+.ddu-weapon__two-hands {
+  position: absolute; right: 2px; bottom: 2px; padding: 0 3px; border-radius: 3px; pointer-events: none;
+  font-size: calc(10px * var(--ddu-scale)); font-weight: bold; line-height: 1.3; letter-spacing: 0.02em;
+  color: var(--ddu-text-strong); background: var(--ddu-side-hostile); box-shadow: 0 0 2px var(--ddu-shade);
+}
+.ddu-weapon--small .ddu-weapon__two-hands { font-size: calc(8px * var(--ddu-scale)); padding: 0 2px; }
 .ddu-weapons__slots { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ddu-weapons__set--empty { visibility: hidden; height: calc(24px * var(--ddu-scale) + 8px); cursor: default; }
 /* §76: the summoned set (Flame Blade…), apart from the numbered sets and locked: a dashed gold edge, a lock, no grab cursor. */

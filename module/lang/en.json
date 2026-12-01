@@ -125,6 +125,8 @@
       "NonLethalOn": "Nonlethal attacks: a melee hit that would drop a creature to 0 HP leaves it at 1 HP, Unconscious (click to turn off)",
       "NonLethalOff": "Lethal attacks (click for nonlethal attacks: knock out instead of kill)",
       "TwoHandedOff": "Off hand taken by {name} (two-handed)",
+      "VersatileBothHands": "{name} held with both hands — put a shield or a weapon here to hold it in one hand",
+      "TwoHandsBadge": "2H",
       "Ammo": "Ammunition: {name} ({quantity} left) — click to change, or drop ammunition on the weapon",
       "AmmoNone": "No ammunition this weapon can fire",
       "AmmoWrong": "{weapon} can't fire {ammo}.",

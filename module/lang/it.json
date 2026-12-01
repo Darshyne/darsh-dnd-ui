@@ -125,6 +125,8 @@
       "NonLethalOn": "Attacchi non letali: un colpo in mischia che porterebbe una creatura a 0 PF la lascia a 1 PF, Priva di Sensi (clic per disattivare)",
       "NonLethalOff": "Attacchi letali (clic per gli attacchi non letali: mettere fuori combattimento invece di uccidere)",
       "TwoHandedOff": "Mano secondaria occupata da {name} (a due mani)",
+      "VersatileBothHands": "{name} impugnata a due mani — metti qui uno scudo o un'arma per impugnarla con una mano",
+      "TwoHandsBadge": "2H",
       "Ammo": "Munizioni: {name} ({quantity} rimaste) — clic per cambiare, oppure rilascia una munizione sull'arma",
       "AmmoNone": "Nessuna munizione utilizzabile da quest'arma",
       "AmmoWrong": "{weapon} non può tirare {ammo}.",
