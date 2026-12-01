@@ -13,7 +13,7 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, activeWeaponRefs,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
@@ -21,7 +21,7 @@ import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
-  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded
+  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
 } from "../adapter/items.mjs";
 import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
 import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
@@ -118,7 +118,7 @@ export class Bar {
     if ( c.changed ) { layout = c.layout; dirty = true; }
     // 0.19.0 : une arme revenue (ramassée, sous un nouvel identifiant) reprend la place qu'elle avait quittée ; équipée si son jeu
     // est en main (adapter/weapon-return.mjs). Le MJ actif le fait aussi à l'arrivée de l'objet, même sans Barre ouverte.
-    const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout));
+    const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout), pairOf(actor));
     if ( back.changed ) {
       layout = back.layout;
       dirty = true;
@@ -134,6 +134,9 @@ export class Bar {
       const t = populateTab(layout, tab, tabRefs(actor, tab));
       if ( t.changed ) { layout = t.layout; dirty = true; }
     }
+    // §82: the same object in both hands of a set stays there only while it is a stack of two or more (one dagger of two thrown).
+    const u = unpair(layout, pairOf(actor));
+    if ( u.changed ) { layout = u.layout; dirty = true; }
     const w = seedWeapons(layout, weaponsOf(actor));
     if ( w.changed ) { layout = w.layout; dirty = true; }
     if ( dirty && this.canEdit ) this.#save(layout);
@@ -1276,7 +1279,7 @@ export class Bar {
     if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
     const item = resolveRef(this.actor, ref)?.item;
     const itemRef = item ? `Item.${item.id}` : ref;
-    const { layout, hand: used } = moveWeapon(this.layout, from, set, hand, itemRef, this.#twoHanded);
+    const { layout, hand: used } = moveWeapon(this.layout, from, set, hand, itemRef, this.#twoHanded, pairOf(this.actor));
     if ( used === null ) {
       const main = resolveRef(this.actor, this.layout.weapons.sets[set]?.[0])?.item;
       return ui.notifications.info(loc("Bar.OffHandBlocked", { name: main?.name ?? "" }));

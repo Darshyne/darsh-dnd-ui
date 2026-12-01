@@ -11,7 +11,7 @@
  */
 import { MODULE_ID } from "../shared.mjs";
 import { layoutHost, readLayout, writeLayout } from "./forms.mjs";
-import { validRefs, refOf } from "./items.mjs";
+import { validRefs, refOf, pairOf } from "./items.mjs";
 import { normalize, cleanup, restoreLost, activeWeaponRefs, LOST_MAX } from "../core/layout.mjs";
 
 const DEPARTED = "departed";
@@ -77,7 +77,7 @@ export async function returnWeapons(actor) {
   if ( !raw ) return [];
   const valid = validRefs(actor);
   const c = cleanup(normalize(raw), valid);
-  const r = restoreLost(c.layout, valid, matcherFor(actor, c.layout));
+  const r = restoreLost(c.layout, valid, matcherFor(actor, c.layout), pairOf(actor));
   if ( !r.restored.length ) return [];
   await writeLayout(host, r.layout);
   await equipActive(actor, r.layout, r.restored);
