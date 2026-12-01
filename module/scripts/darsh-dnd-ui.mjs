@@ -25,6 +25,8 @@ import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerRollWindow } from "./runtime/roll-window.mjs";
 import { ThemeEditor } from "./apps/theme-editor.mjs";
 import { currentTheme } from "./adapter/theme.mjs";
+import { layoutHost, readLayout } from "./adapter/forms.mjs";
+import { normalize, heldHands } from "./core/layout.mjs";
 
 let preview = null;
 
@@ -67,6 +69,18 @@ Hooks.once("init", () => {
       return preview.render({ force: true });
     },
     routes: listRoutes,
+    /**
+     * §82: the item ids in the hands of the weapon set in hand (`[mainId, offId]`, null for an empty hand or what is not an item), read
+     * from the actor's saved layout — or null when it has none. The engine reads it (its §592) to count a stack of two or more held in
+     * both hands as two hands.
+     * @param {Actor} actor
+     */
+    heldHands(actor) {
+      const raw = actor ? readLayout(layoutHost(actor)) : null;
+      if ( !raw ) return null;
+      const id = r => ((typeof r === "string") && r.startsWith("Item.") && !r.includes(".Activity.") ? r.split(".")[1] : null);
+      return heldHands(normalize(raw)).map(id);
+    },
     /** Thèmes de couleurs (SPEC §45) : l'éditeur, et le thème en vigueur `{ id, colors }`. */
     theme: {
       open: () => new ThemeEditor().render({ force: true }),
