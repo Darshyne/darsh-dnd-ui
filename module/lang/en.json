@@ -554,7 +554,8 @@
       "Clear": "Clear",
       "Hint": "The left slot is the main hand, the right slot the off hand. The set in hand is equipped, the others are not. A two-handed weapon takes both hands.",
       "Locked": "The Bar is locked: slots can't be changed.",
-      "Pool": "Drag a weapon onto a slot; drop a slot here to empty it.",
+      "Pool": "Drag a weapon onto a slot (the same one can go into several sets); drop a slot here to empty it.",
+      "InSets": "{name} — already in set {sets}",
       "None": "No weapon, shield or light source.",
       "Summoned": "Summoned: {name}",
       "SummonedHint": "Made by {name} for the spell's duration. Locked: nothing goes in or out. When the spell ends it goes, and your set comes back in hand."

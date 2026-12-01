@@ -62,7 +62,8 @@ export class WeaponSetsConfig extends ApplicationV2 {
     const active = wielded ? null : bar.layout.weapons.active;
     const count = bar.weaponSetCount;
     const editable = bar.canArrange;
-    const placed = new Set(sets.flat().filter(Boolean));
+    // 2026-12-01: an object may sit in several sets — the pool stays a source (a copy), it only says which sets hold it already.
+    const setsOf = ref => sets.slice(0, count).flatMap((hands, s) => (hands.includes(ref) ? [s + 1] : []));
     const tile = (set, hand) => {
       const locked = set === SUMMONED_SET;
       const hands = locked ? summon.hands : (sets[set] ?? []);
@@ -94,9 +95,12 @@ export class WeaponSetsConfig extends ApplicationV2 {
         ${wielded ? `<strong class="ddu-weapon-sets__held">${esc(loc("WeaponSets.Held"))}</strong>`
           : `<button type="button" data-action="hold" data-set="${SUMMONED_SET}" ${bar.canEdit ? "" : "disabled"}>${esc(loc("WeaponSets.Hold"))}</button>`}
       </div>`;
-    const pool = weaponSetCandidates(this.actor, i => !!carriedLightOf(i)).map(i => `
-      <div class="ddu-weapon-sets__item${placed.has(`Item.${i.id}`) ? " ddu-placed" : ""}" data-item="${i.id}" ${editable ? 'draggable="true"' : ""}
-        data-tooltip="${esc(i.name)}"><img src="${esc(i.img)}" alt="" draggable="false"></div>`).join("");
+    const pool = weaponSetCandidates(this.actor, i => !!carriedLightOf(i)).map(i => {
+      const inSets = setsOf(`Item.${i.id}`);
+      const tip = inSets.length ? loc("WeaponSets.InSets", { name: i.name, sets: inSets.join(", ") }) : i.name;
+      return `<div class="ddu-weapon-sets__item${inSets.length ? " ddu-placed" : ""}" data-item="${i.id}" ${editable ? 'draggable="true"' : ""}
+        data-tooltip="${esc(tip)}"><img src="${esc(i.img)}" alt="" draggable="false">${inSets.length ? `<span class="ddu-weapon-sets__in-sets">${inSets.join("")}</span>` : ""}</div>`;
+    }).join("");
     const counts = [2, 3, 4, 5, 6].map(n => `<option value="${n}" ${(n === Number(game.settings.get(MODULE_ID, "weaponSets"))) ? "selected" : ""}>${n}</option>`).join("");
     const root = document.createElement("div");
     root.className = "ddu-weapon-sets";
@@ -149,7 +153,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
       const slot = from.classList.contains("ddu-weapon-sets__slot") ? { set: Number(from.dataset.set), hand: Number(from.dataset.hand) } : null;
       const item = slot ? resolveRef(this.actor, this.bar.layout.weapons.sets[slot.set]?.[slot.hand])?.item : this.actor.items.get(from.dataset.item);
       if ( !item ) return;
-      ev.dataTransfer.effectAllowed = "move";
+      ev.dataTransfer.effectAllowed = slot ? "move" : "copy";   // 2026-12-01: from the pool, a copy
       ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "Item", uuid: item.uuid, dduWeaponSlot: slot }));
     });
     const targetOf = ev => ev.target.closest?.(".ddu-weapon-sets__slot:not(.ddu-blocked), [data-part=pool]");   // §76: a locked slot too, to say why
@@ -187,7 +191,8 @@ export class WeaponSetsConfig extends ApplicationV2 {
     const doc = data?.uuid ? await fromUuid(data.uuid) : null;
     const item = (doc?.documentName === "Item") ? doc : doc?.item;
     if ( !item || (item.parent !== this.actor) ) return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    await this.bar.setWeaponSlot(Number(target.dataset.set), Number(target.dataset.hand), `Item.${item.id}`);
+    // 2026-12-01: slot to slot moves (`from`, the origin is emptied); from the pool, the sheet or the Bar's grid, a copy.
+    await this.bar.setWeaponSlot(Number(target.dataset.set), Number(target.dataset.hand), `Item.${item.id}`, from);
     this.render();
   }
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, setWeapon, setActiveWeapons, placeWeapon, cycleWeaponSet, weaponColumn, MAX_WEAPON_SETS
+  emptyLayout, normalize, setWeapon, setActiveWeapons, placeWeapon, moveWeapon, cycleWeaponSet, weaponColumn, MAX_WEAPON_SETS
 } from "../module/scripts/core/layout.mjs";
 
 const twoHanded = ref => ref === "Item.greataxe";
@@ -65,5 +65,63 @@ describe("§52 : jeux d'armes", () => {
     expect(weaponColumn(1, 2)).toEqual({ next: 0, current: 1, prev: null });
     expect(weaponColumn(0, 4)).toEqual({ next: 1, current: 0, prev: 3 });
     expect(weaponColumn(3, 4)).toEqual({ next: 0, current: 3, prev: 2 });
+  });
+});
+
+describe("2026-12-01: the same object in several weapon sets", () => {
+  const sets = (...rows) => {
+    const l = emptyLayout();
+    l.weapons.sets = rows.map(r => [...r]);
+    return l;
+  };
+
+  it("placing a copy keeps the object in its other sets", () => {
+    const l = sets(["Item.sword", "Item.dagger"], [null, null], [null, null]);
+    const { layout, hand } = placeWeapon(l, 2, 0, "Item.dagger", twoHanded);
+    expect(hand).toBe(0);
+    expect(layout.weapons.sets).toEqual([["Item.sword", "Item.dagger"], [null, null], ["Item.dagger", null]]);
+  });
+
+  it("inside one set the object is in one hand only", () => {
+    const l = sets(["Item.sword", "Item.dagger"], [null, null]);
+    expect(setWeapon(l, 0, 0, "Item.dagger").weapons.sets[0]).toEqual(["Item.dagger", null]);
+  });
+
+  it("slot to slot across sets moves: the origin is emptied", () => {
+    const l = sets(["Item.sword", "Item.dagger"], ["Item.bow", null]);
+    const { layout, hand } = moveWeapon(l, { set: 0, hand: 1 }, 1, 1, "Item.dagger", twoHanded);
+    expect(hand).toBe(1);
+    expect(layout.weapons.sets).toEqual([["Item.sword", null], ["Item.bow", "Item.dagger"]]);
+  });
+
+  it("a move onto a set that already holds the object only moves it there", () => {
+    const l = sets(["Item.dagger", null], ["Item.bow", "Item.dagger"]);
+    const { layout } = moveWeapon(l, { set: 0, hand: 0 }, 1, 0, "Item.dagger", twoHanded);
+    expect(layout.weapons.sets).toEqual([[null, null], ["Item.dagger", null]]);
+  });
+
+  it("a move inside one set swaps hands as before", () => {
+    const l = sets(["Item.sword", "Item.dagger"]);
+    const { layout } = moveWeapon(l, { set: 0, hand: 1 }, 0, 0, "Item.dagger", twoHanded);
+    expect(layout.weapons.sets[0]).toEqual(["Item.dagger", null]);
+  });
+
+  it("a refused move (off hand behind a two-handed weapon) leaves the origin in place", () => {
+    const l = sets(["Item.sword", "Item.dagger"], ["Item.greataxe", null]);
+    const r = moveWeapon(l, { set: 0, hand: 1 }, 1, 1, "Item.dagger", twoHanded);
+    expect(r.hand).toBe(null);
+    expect(r.layout).toBe(l);
+  });
+
+  it("without an origin (pool, sheet, a cell) it is a copy", () => {
+    const l = sets(["Item.sword", "Item.dagger"], [null, null]);
+    expect(moveWeapon(l, null, 1, 0, "Item.dagger", twoHanded).layout.weapons.sets)
+      .toEqual([["Item.sword", "Item.dagger"], ["Item.dagger", null]]);
+  });
+
+  it("a two-handed weapon in two sets empties each off hand only in the set it lands in", () => {
+    const l = sets(["Item.greataxe", null], ["Item.sword", "Item.shield"]);
+    const { layout } = placeWeapon(l, 1, 0, "Item.greataxe", twoHanded);
+    expect(layout.weapons.sets).toEqual([["Item.greataxe", null], ["Item.greataxe", null]]);
   });
 });

@@ -73,4 +73,15 @@ describe("§52 : équiper le jeu d'armes en main", () => {
     expect(slow.state()).toEqual({ sword: true, bow: false });
     await pending;
   });
+
+  it("2026-12-01: an object shared by two sets stays equipped when switching between them, never re-sent", async () => {
+    const shared = [["Item.sword", "Item.dagger"], ["Item.bow", "Item.dagger"], ["Item.axe", null]];
+    const actor = actorWith({ sword: true, dagger: true, bow: false, axe: false });
+    await equipWeaponSet(actor, shared, 1, { released: ["Item.sword"] });
+    expect(actor.state()).toEqual({ sword: false, dagger: true, bow: true, axe: false });
+    expect(actor.sent).toHaveLength(1);
+    expect(actor.sent[0].map(u => u._id).sort()).toEqual(["bow", "sword"]);   // the dagger is never sent
+    await equipWeaponSet(actor, shared, 2, { released: ["Item.bow", "Item.dagger"] });
+    expect(actor.state()).toEqual({ sword: false, dagger: false, bow: false, axe: true });
+  });
 });

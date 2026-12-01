@@ -280,7 +280,9 @@ export function cleanup(layout, valid) {
   out.weapons.sets.forEach((set, s) => {
     for ( let h = 0; h < 2; h++ ) {
       if ( !set[h] || valid.has(set[h]) ) continue;
-      out.weapons.lost = [...out.weapons.lost.filter(l => l.ref !== set[h]), { ref: set[h], set: s, hand: h }].slice(-LOST_MAX);
+      // 2026-12-01: one entry per place — an object in several sets (allowed since then) comes back to each of them.
+      const same = l => (l.ref === set[h]) && (l.set === s) && (l.hand === h);
+      out.weapons.lost = [...out.weapons.lost.filter(l => !same(l)), { ref: set[h], set: s, hand: h }].slice(-LOST_MAX);
       set[h] = null;
       changed = true;
     }
@@ -305,14 +307,17 @@ export function restoreLost(layout, valid, matchOf=null) {
   const found = new Map();
   for ( const l of lost ) {
     const ref = valid.has(l.ref) ? l.ref : (matchOf?.(l) ?? null);
-    if ( ref && ![...found.values()].includes(ref) ) found.set(l, ref);
+    // Two places lost by two different objects never take the same one back; two places of the same object (one object in several
+    // sets, 2026-12-01) both take it.
+    if ( ref && ![...found].some(([o, r]) => (r === ref) && (o.ref !== l.ref)) ) found.set(l, ref);
   }
   if ( !found.size ) return { layout, changed: false, restored: [] };
   const out = clone(layout);
   const restored = [];
   for ( const [l, ref] of found ) {
-    const placed = out.weapons.sets.some(set => set.includes(ref));
-    if ( !placed && !out.weapons.sets[l.set][l.hand] ) {
+    // 2026-12-01: not already in that set (the same object may sit in several sets, never in both hands of one).
+    const placed = (out.weapons.sets[l.set] ?? []).includes(ref);
+    if ( !placed && out.weapons.sets[l.set] && !out.weapons.sets[l.set][l.hand] ) {
       out.weapons.sets[l.set][l.hand] = ref;
       restored.push({ ref, from: l.ref, set: l.set, hand: l.hand });
     }
@@ -455,7 +460,7 @@ export function releaseSpellWeapon(layout, ref, valid) {
   const restored = [];
   for ( const e of entries ) {
     const back = e.previous;
-    if ( !back || !valid.has(back) || out.weapons.sets.some(set => set.includes(back)) || out.weapons.sets[e.set]?.[e.hand] ) continue;
+    if ( !back || !valid.has(back) || out.weapons.sets[e.set]?.includes(back) || out.weapons.sets[e.set]?.[e.hand] ) continue;
     out.weapons.sets[e.set][e.hand] = back;
     restored.push(back);
   }
@@ -502,14 +507,18 @@ export function setRows(layout, rows) {
   return { ...clone(layout), rows: n };
 }
 
-/** Jeux d'armes : N jeux × (main principale, main secondaire). */
+/**
+ * Weapon sets: N sets × (main hand, off hand).
+ * 2026-12-01 (user's request): the same object may sit in several sets (the dagger in set 1 and set 3); inside one set it is in one
+ * hand only (one physical object) — put in the other hand, it leaves the first.
+ */
 export function setWeapon(layout, set, hand, ref) {
-  // 0.32.1 : un jeu ou une main hors bornes (NaN : un bouton sans `data-set`) laisse la disposition inchangée.
+  // 0.32.1: a set or hand out of bounds (NaN: a button without `data-set`) leaves the layout unchanged.
   if ( !isWeaponSlot(set, hand) ) return layout;
   const out = withWeaponSets(layout, set + 1);
-  // Une même arme n'est que dans une main d'un jeu à la fois.
-  for ( const s of out.weapons.sets ) for ( let h = 0; h < 2; h++ ) if ( ref && s[h] === ref ) s[h] = null;
-  out.weapons.sets[set][hand] = ref;
+  const hands = out.weapons.sets[set];
+  if ( ref && (hands[1 - hand] === ref) ) hands[1 - hand] = null;
+  hands[hand] = ref;
   return out;
 }
 
@@ -573,6 +582,22 @@ export function placeWeapon(layout, set, hand, ref, twoHanded=() => false) {
   return { layout: out, hand: h };
 }
 
+/**
+ * 2026-12-01: moves an object from one weapon slot (`from`: `{set, hand}`) to another, with `placeWeapon`'s rules. Since an object may
+ * sit in several sets, placing no longer empties the origin: a move (a slot dragged onto another slot) empties it here, once the
+ * placing is accepted. Within one set, `placeWeapon` already takes it out of the other hand. Without `from`: a plain `placeWeapon` (a
+ * copy from the pool, the sheet or a cell).
+ * @param {{set: number, hand: number}|null} from
+ * @returns {{layout: object, hand: 0|1|null}}
+ */
+export function moveWeapon(layout, from, set, hand, ref, twoHanded=() => false) {
+  const placed = placeWeapon(layout, set, hand, ref, twoHanded);
+  if ( (placed.hand === null) || !from || !isWeaponSlot(from.set, from.hand) || (from.set === set) ) return placed;
+  if ( layout.weapons.sets[from.set]?.[from.hand] !== ref ) return placed;
+  const out = placed.layout;
+  out.weapons.sets[from.set][from.hand] = null;
+  return { layout: out, hand: placed.hand };
+}
 
 /**
  * Premier remplissage des jeux d'armes : armes équipées dans le jeu 1, première arme à distance restante
