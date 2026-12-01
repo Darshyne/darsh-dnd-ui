@@ -1,5 +1,49 @@
 {
   "DDU": {
+    "TokenEffects": {
+      "Title": "États et effets",
+      "Empty": "Aucun état ni effet temporaire actif.",
+      "Concentration": "Mettre fin à la concentration",
+      "Off": "Éteindre",
+      "Remove": "Retirer"
+    },
+    "Lights": {
+      "Hood": "Capuchon de la lanterne",
+      "DropGround": "Déposer au sol",
+      "PickUpGround": "Ramasser une source",
+      "NoHand": "Aucun emplacement libre pour prendre la lumière en main.",
+      "Title": "Allumer / éteindre",
+      "On": "Allumer {name}",
+      "Off": "Éteindre {name}",
+      "Lower": "Baisser le capuchon de {name}",
+      "Raise": "Lever le capuchon de {name}",
+      "Drop": "Déposer {name}",
+      "PickUp": "Ramasser {name}"
+    },
+    "LightProfiles": {
+      "Title": "Profils de lumière",
+      "Hint": "Modifiez un profil standard ou associez un profil personnalisé à un identifiant d’objet.",
+      "Open": "Modifier le profil",
+      "Identifier": "Identifiant d’objet",
+      "Units": "Unité de référence",
+      "Bright": "Rayon vif",
+      "Dim": "Rayon extérieur faible",
+      "Angle": "Ouverture (°)",
+      "Color": "Couleur (#rrggbb)",
+      "Animation": "Animation",
+      "NoAnimation": "Aucune",
+      "Speed": "Vitesse",
+      "Intensity": "Intensité",
+      "Duration": "Durée (minutes)",
+      "Fuel": "Identifiant du combustible",
+      "Hood": "Capuchon",
+      "HoodBright": "Rayon vif, capuchon baissé",
+      "HoodDim": "Rayon faible, capuchon baissé",
+      "Profile": "Profil",
+      "New": "Nouveau profil",
+      "Reset": "Réinitialiser le profil",
+      "Saved": "Profil enregistré."
+    },
     "Preview": {
       "Title": "Darsh UI — aperçu des portraits",
       "Empty": "Contrôlez un ou plusieurs tokens pour voir leurs portraits."
@@ -151,6 +195,8 @@
       "NoSlot": "Aucun emplacement disponible"
     },
     "Keys": {
+      "ToggleLightHood": "Ouvrir ou fermer le capuchon",
+      "ToggleLightHoodHint": "Bascule le capuchon de la première lanterne allumée du personnage affiché.",
       "CustomSlot1": "Barre : case Personnalisé 1",
       "CustomSlot2": "Barre : case Personnalisé 2",
       "CustomSlot3": "Barre : case Personnalisé 3",

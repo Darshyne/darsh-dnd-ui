@@ -14,6 +14,7 @@ import {
 } from "../adapter/party.mjs";
 import { viewedCombat } from "../adapter/combat.mjs";
 import { budgetOf, setHeroicOf, tokenMenuOf } from "../adapter/engine.mjs";
+import { activeTokenEffects, mayManageEffects, openTokenEffects } from "./token-effects.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -232,7 +233,8 @@ export class Party {
 
     // Colonne d'effets à droite : concentration d'abord, 3 visibles + « +n ».
     const { shown, rest, more } = effectColumn(effectsOf(actor), companion ? 1 : 3);
-    if ( shown.length ) {
+    const canOpen = mayManageEffects(actor, token) && activeTokenEffects(actor).length;
+    if ( shown.length || canOpen ) {
       const col = document.createElement("div");
       col.className = "ddu-party__effects";
       const none = game.i18n.localize("COMMON.None");
@@ -242,6 +244,15 @@ export class Party {
           + `src="${esc(e.img)}" alt="" data-tooltip="${esc(tip)}">`;
       }).join("") + (more ? `<span class="ddu-party__more" data-tooltip="${esc(
         rest.map(e => e.name).join(", "))}">+${more}</span>` : "");
+      if ( canOpen ) {
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "ddu-party__effects-trigger";
+        trigger.setAttribute("aria-label", loc("TokenEffects.Title"));
+        if ( !shown.length ) trigger.innerHTML = '<i class="fa-solid fa-list"></i>';
+        else trigger.append(...col.childNodes);
+        col.append(trigger);
+      }
       li.append(col);
     }
 
@@ -272,6 +283,7 @@ export class Party {
       }
       const r = this.#resolve(event.target);
       if ( !r ) return;
+      if ( event.target.closest?.(".ddu-party__effects-trigger") && mayManageEffects(r.actor, r.token) ) return openTokenEffects(r.actor, r.token);
       if ( event.target.closest?.(".ddu-party__inspiration--gm") ) return setHeroicOf(r.actor, !hasInspiration(r.actor));
       const placeable = r.token?.object;
       if ( !placeable || !placeable.visible ) return;

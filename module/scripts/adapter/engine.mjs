@@ -8,6 +8,9 @@
 import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
+export const TOKEN_MENU_HOOK = `${ENGINE_ID}.tokenMenu`;
+export const CARRIED_LIGHT_HOOK = `${ENGINE_ID}.carriedLightChanged`;
+export const lightCommands = () => game.modules.get(ENGINE_ID)?.api?.lights;
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
 export function engineActive() {

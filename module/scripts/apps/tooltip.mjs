@@ -18,11 +18,16 @@ const cache = new Map();
  */
 /** 0.18.0 : l'état d'une source de lumière portée — « Allumée — reste 5 h 20 », « Éteinte — reste 1 h 00 », « Vide ». */
 export function lightLine(light) {
-  const left = Number(light.left);
+  const left = light.left;
   if ( Number.isFinite(left) && (left <= 0) ) return loc("Bar.Light.Empty");
   const minutes = Number.isFinite(left) ? Math.ceil(left / 60) : null;
   const time = (minutes === null) ? "" : loc("Bar.Light.Left", { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, "0") });
   return `${loc(light.lit ? "Bar.Light.Lit" : "Bar.Light.Out")}${time}`;
+}
+
+export function updateLightTooltip(html, light) {
+  return html.replace(/(<span class="ddu-light-state">)[^<]*(<\/span>)/,
+    (_match, open, close) => `${open}${esc(lightLine(light))}${close}`);
 }
 
 export function shortTooltip(view) {
@@ -64,7 +69,10 @@ export function shortTooltip(view) {
 export async function fullTooltip(view) {
   const doc = view.item ?? null;
   const key = `${view.ref}|${doc?._stats?.modifiedTime ?? ""}|${view.reasons.join(",")}|${(view.issues ?? []).join(",")}`;
-  if ( cache.has(key) ) return cache.get(key);
+  if ( cache.has(key) ) {
+    const html = cache.get(key);
+    return view.light ? updateLightTooltip(html, view.light) : html;
+  }
 
   const extra = [];
   const labels = view.primary?.labels ?? {};

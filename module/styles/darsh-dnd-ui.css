@@ -620,14 +620,14 @@
   top: 30%;
   left: 0;
   right: 0;
-  display: none;
+  display: none!important;
   text-align: center;
   font-size: calc(22px * var(--ddu-scale));
   color: var(--ddu-icon);
   text-shadow: 0 0 4px var(--ddu-shade);
   pointer-events: none;
 }
-.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block; }
+.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block!important; }
 .ddu-portrait--round .ddu-portrait__skull { font-size: calc(44px * var(--ddu-scale)); }
 
 /* ---------- Barre (SPEC §5) ---------- */
@@ -729,6 +729,24 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__light[data-key="dim"] { color: var(--ddu-light-dim); }
 .ddu-bar__light[data-key="dark"] { color: var(--ddu-light-dark); }
 .ddu-bar__light[data-key="magical"] { color: var(--ddu-magic); }
+.ddu-bar__light-control {
+  position: absolute;
+  top: calc(-28px * var(--ddu-scale));
+  right: -4px;
+  z-index: 2;
+  width: calc(26px * var(--ddu-scale));
+  height: calc(26px * var(--ddu-scale));
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--ddu-gold);
+  border-radius: 50%;
+  background: var(--ddu-button);
+  color: var(--ddu-text);
+  font-size: calc(12px * var(--ddu-scale));
+}
+.ddu-bar__light-control--lightHood { right: calc(25px * var(--ddu-scale)); }
+.ddu-bar__light-control[aria-pressed="true"] { color: var(--ddu-light-bright); }
+.ddu-bar__light-control:hover { background: var(--ddu-button-hover); }
 .ddu-bar__concentration img { width: 100%; height: 100%; border: none; border-radius: 50%; }
 .ddu-bar__concentration button {
   position: absolute;
@@ -1542,3 +1560,30 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__potion button { font-size: calc(14px * var(--ddu-scale)); white-space: nowrap; }
 .ddu-bar__potion button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ddu-bar__potion .ddu-pip { width: calc(12px * var(--ddu-scale)); height: calc(12px * var(--ddu-scale)); flex: none; }
+
+.ddu-party__effects-trigger {
+  display: grid;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+
+.ddu-effect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ddu-effect-list, .ddu-light-actions .form-footer {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.ddu-effect-list li { margin-bottom: 4px; }
+.ddu-effect-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ddu-effect-row img { width: 24px; height: 24px; object-fit: contain; }
+.ddu-effect-row span { flex: 1; text-align: start; }
+.ddu-light-actions .form-footer, .ddu-profile-fields { display: grid; gap: 5px; }
+.ddu-profile-fields label { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }

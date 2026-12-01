@@ -76,6 +76,13 @@ export function registerKeys(getBar) {
     onDown: () => !!getBar()?.toggleCollapsed()
   });
 
+  game.keybindings.register(MODULE_ID, "toggleLightHood", {
+    name: "DDU.Keys.ToggleLightHood",
+    hint: "DDU.Keys.ToggleLightHoodHint",
+    editable: [],
+    onDown: context => !context.repeat && !!getBar()?.toggleLightHood()
+  });
+
   for ( const action of BASIC_ACTIONS ) {
     game.keybindings.register(MODULE_ID, `basic.${action}`, {
       name: `DDU.Keys.Basic.${action}`,

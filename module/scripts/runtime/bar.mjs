@@ -6,7 +6,11 @@ import { route } from "./router.mjs";
 import { setting, log } from "../shared.mjs";
 import { recordDeparture, returnWeapons } from "../adapter/weapon-return.mjs";
 import { syncSpellWeapons, deciderOf } from "../adapter/spell-weapons.mjs";
-import { SPELL_WEAPON_HOOK } from "../adapter/engine.mjs";
+import { CARRIED_LIGHT_HOOK, lightCommands, SPELL_WEAPON_HOOK } from "../adapter/engine.mjs";
+import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
+import { isTwoHanded, resolveRef } from "../adapter/items.mjs";
+import { normalize } from "../core/layout.mjs";
+import { adoptLitLight } from "../core/quick-light.mjs";
 
 /** @type {Bar|null} */
 let bar = null;
@@ -71,6 +75,24 @@ export function registerBar() {
   route("updateActor", "bar", actor => {
     if ( mine(actor) ) redrawMine();
   });
+  route(CARRIED_LIGHT_HOOK, "light in hand", ({ item, action, result }) => {
+    if ( action !== "on" || !item?.actor?.isOwner || lightCommands()?.item(item)?.enchanted ) return;
+    const replaced = result.replaced ?? [];
+    const sync = async () => {
+      if ( await bar?.syncCarriedLight(item, replaced) ) return;
+      const host = layoutHost(item.actor);
+      if ( !host.host?.isOwner ) return;
+      const layout = normalize(readLayout(host));
+      const next = adoptLitLight(layout, `Item.${item.id}`, replaced,
+        ref => isTwoHanded(resolveRef(item.actor, ref)?.item),
+        ref => {
+          const state = lightCommands()?.item(resolveRef(item.actor, ref)?.item);
+          return state && !state.enchanted;
+        });
+      if ( next !== layout ) await writeLayout(host, next);
+    };
+    sync().catch(error => log.error("light in hand", error));
+  });
   for ( const hook of ["createItem", "updateItem", "deleteItem"] ) {
     route(hook, "bar", item => {
       if ( mine(item.parent) ) redrawMine();
@@ -109,6 +131,7 @@ export function registerBar() {
   });
   // Éclairage recalculé par le cœur (lumière déplacée, obscurité de la scène, ténèbres magiques) : le témoin seul.
   route("lightingRefresh", "bar", () => bar?.refreshLight());
+  route("updateWorldTime", "light tooltips", () => bar?.refreshLightTooltips());
   // Un simple pas de marche (position, orientation, niveau) : la Barre se redessine une seule fois, le token arrêté. Une marche au clic
   // du moteur met le token à jour à chaque point de contrôle ; un redessin complet (35-45 ms pour un PJ, mesuré le 2026-10-17) par
   // case figeait l'animation — saccadé sur The Forge, où chaque morceau attend en plus le serveur.

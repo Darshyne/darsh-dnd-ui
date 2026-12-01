@@ -10,7 +10,7 @@
  */
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
-import { shortTooltip, fullTooltip } from "./tooltip.mjs";
+import { shortTooltip, fullTooltip, lightLine, updateLightTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, placeWeapon, activeWeaponRefs,
@@ -19,6 +19,7 @@ import {
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
+import { adoptLitLight, planQuickLight } from "../core/quick-light.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded
@@ -30,7 +31,7 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, lightCommands, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
@@ -318,6 +319,7 @@ export class Bar {
     light.className = "ddu-bar__light ddu-frame ddu-frame--light";
     portraitBox.append(light);
     this.#fillLight(light);
+    if ( this.canEdit ) portraitBox.append(...this.#lightButtons());
     if ( game.user.isGM ) portraitBox.append(...this.#gmButtons());
 
     box.append(d20, portraitBox, this.#weapons());
@@ -337,6 +339,120 @@ export class Bar {
         button.innerHTML = `<i class="fa-solid ${icon}"></i>`;
         return button;
       });
+  }
+
+  #lightButtons() {
+    const commands = lightCommands();
+    if ( !commands ) return [];
+    const quick = this.#quickLight(commands);
+    const hood = this.#hoodLight(commands);
+    const controls = [];
+    if ( quick ) controls.push(["quickLight", quick.source, quick.source.state.lit ? "Off" : "On", "fa-fire", quick.source.state.lit]);
+    if ( hood ) controls.push(["lightHood", hood, hood.state.hood ? "Raise" : "Lower", hood.state.hood ? "fa-moon" : "fa-sun", hood.state.hood]);
+    return controls.map(([action, source, key, icon, pressed]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `ddu-bar__light-control ddu-bar__light-control--${action} ddu-frame`;
+      button.dataset.action = action;
+      button.dataset.tooltip = loc(`Lights.${key}`, { name: source.item.name });
+      button.setAttribute("aria-label", button.dataset.tooltip);
+      button.setAttribute("aria-pressed", String(pressed));
+      button.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
+      return button;
+    });
+  }
+
+  #quickLight(commands) {
+    const source = item => {
+      if ( !item ) return null;
+      const state = commands.item(item);
+      return state && !state.enchanted && commands.actions(item).length ? { item, state, ref: `Item.${item.id}` } : null;
+    };
+    const fromRef = ref => source(resolveRef(this.actor, ref)?.item);
+    return planQuickLight(this.layout, this.#weaponSetCount(), {
+      firstLit: () => {
+        for ( const item of this.actor.items ) {
+          const entry = source(item);
+          if ( entry?.state.lit ) return entry;
+        }
+        return null;
+      },
+      firstInventory: () => {
+        for ( const item of this.actor.items ) {
+          const entry = source(item);
+          if ( entry ) return entry;
+        }
+        return null;
+      },
+      fromRef, twoHanded: this.#twoHanded,
+      hasFreeHand: item => (commands.native?.freeHands?.(this.actor, item) ?? 1) > 0
+    });
+  }
+
+  /** Synchronise le jeu tenu quand une source est allumée ailleurs dans Foundry. */
+  async syncCarriedLight(item, replaced) {
+    if ( item.actor !== this.actor || !this.canEdit || !this.layout ) return false;
+    const isLight = ref => {
+      const state = carriedLightOf(resolveRef(this.actor, ref)?.item);
+      return state && !state.enchanted;
+    };
+    await this.#updateWeapons(adoptLitLight(this.layout, `Item.${item.id}`, replaced, this.#twoHanded, isLight));
+    this.scheduleRender();
+    return true;
+  }
+
+  #hoodLight(commands) {
+    const candidates = [...heldHands(this.layout).map(ref => resolveRef(this.actor, ref)?.item), ...this.actor.items];
+    for ( const item of candidates ) {
+      if ( !item ) continue;
+      const state = commands.item(item);
+      if ( !state?.lit || typeof state.hood !== "boolean" ) continue;
+      const action = state.hood ? "raise" : "lower";
+      if ( commands.actions(item).includes(action) ) return { item, state, action };
+    }
+    return null;
+  }
+
+  async #toggleQuickLight() {
+    const commands = lightCommands();
+    if ( !this.canEdit || this.lightPending || !commands ) return;
+    const plan = this.#quickLight(commands);
+    if ( !plan ) return;
+    if ( plan.blocked ) return ui.notifications.warn(loc("Lights.NoHand"));
+    const actor = this.actor;
+    const token = this.#token()?.document ?? null;
+    const previous = this.layout;
+    const { item, state } = plan.source;
+    this.lightPending = true;
+    let changed = false;
+    try {
+      if ( !state.lit && plan.layout !== previous ) await this.#updateWeapons(plan.layout);
+      if ( this.actor !== actor ) return;
+      if ( !state.lit && commands.native?.freeHands?.(actor, item) === 0 ) {
+        return ui.notifications.warn(loc("Lights.NoHand"));
+      }
+      changed = !!(await commands.execute(item, state.lit ? "off" : "on", { token }))?.changed;
+    } catch ( error ) {
+      console.warn(`${MODULE_ID} | quick light`, error);
+    } finally {
+      try {
+        if ( !changed && plan.layout !== previous && this.actor === actor && this.layout === plan.layout ) {
+          await this.#updateWeapons(previous);
+        }
+      } catch ( error ) { console.warn(`${MODULE_ID} | restore weapon set`, error); }
+      finally { this.lightPending = false; }
+    }
+  }
+
+  /** Bascule le premier capuchon disponible pour le personnage affiché. */
+  toggleLightHood() {
+    const commands = lightCommands();
+    if ( !this.canEdit || !this.layout || this.element.hidden || !commands ) return false;
+    const source = this.#hoodLight(commands);
+    if ( !source ) return false;
+    commands.execute(source.item, source.action, { token: this.#token()?.document ?? null })
+      .catch(error => console.warn(`${MODULE_ID} | light hood`, error));
+    return true;
   }
 
   /**
@@ -701,7 +817,7 @@ export class Bar {
     const key = container === "custom" ? this.#keyLabel(index) : null;
     if ( key ) badges.push(`<span class="ddu-cell__key">${esc(key)}</span>`);
     return `<div class="${cls.join(" ")}" ${attrs} data-ref="${esc(view.ref)}" data-cost="${view.cost ?? ""}"
-      data-level="${view.spellLevel ?? ""}" ${draggable ? 'draggable="true"' : ""}
+      data-level="${view.spellLevel ?? ""}" ${view.light ? "data-carried-light" : ""} ${draggable ? 'draggable="true"' : ""}
       data-tooltip-html="${esc(shortTooltip(view))}" data-tooltip-direction="UP">
       <img src="${esc(view.img)}" alt="" draggable="false">${badges.join("")}</div>`;
   }
@@ -847,6 +963,8 @@ export class Bar {
       case "collapse": return this.toggleCollapsed();
       case "gmHeal": return this.#setHP(true);
       case "gmKill": return this.#setHP(false);
+      case "quickLight": return this.#toggleQuickLight();
+      case "lightHood": return this.toggleLightHood();
       case "hpApply": return this.#applyHP(target.dataset.kind);
       case "endConcentration": return this.canEdit && this.actor.endConcentration();
       case "filter": return this.#toggleFilter(target);
@@ -1114,6 +1232,21 @@ export class Bar {
   /*  Infobulles complètes, épinglage, clavier    */
   /* -------------------------------------------- */
 
+  /** L’horloge ne change que la ligne de combustible, sans reposer les cases ni fermer le survol. */
+  refreshLightTooltips() {
+    if ( !this.actor ) return;
+    for ( const cell of this.element.querySelectorAll(".ddu-cell[data-carried-light][data-tooltip-html]") ) {
+      const state = carriedLightOf(resolveRef(this.actor, cell.dataset.ref)?.item);
+      if ( !state ) continue;
+      cell.dataset.tooltipHtml = updateLightTooltip(cell.dataset.tooltipHtml, state);
+      if ( cell.dataset.shortTooltip ) cell.dataset.shortTooltip = updateLightTooltip(cell.dataset.shortTooltip, state);
+      if ( game.tooltip.element === cell ) {
+        const line = game.tooltip.tooltip.querySelector(".ddu-light-state");
+        if ( line ) line.textContent = lightLine(state);
+      }
+    }
+  }
+
   /**
    * Remplace l'infobulle courte d'une case par la complète (description enrichie).
    * @param {HTMLElement} cell
@@ -1126,10 +1259,12 @@ export class Bar {
     const view = cellView(this.actor, cell.dataset.ref, this.ctx);
     if ( !view ) return false;
     cell.dataset.shortTooltip ??= cell.dataset.tooltipHtml;
-    const html = await fullTooltip(view);
+    let html = await fullTooltip(view);
     if ( !cell.isConnected || this.popup ) return false;
     // Alt released while the description was being built: stay short (§80).
     if ( now && !locked && !this.altHeld && !setting("barFullTooltips") ) return false;
+    const light = view.light && carriedLightOf(view.item);
+    if ( light ) html = updateLightTooltip(html, light);
     cell.dataset.tooltipHtml = html;
     if ( now || locked ) game.tooltip.activate(cell, { html, locked, direction: "UP" });
     return true;
@@ -1588,6 +1723,7 @@ export class Bar {
       Object.assign(el.dataset, JSON.parse(el.dataset.dduMuted));
       delete el.dataset.dduMuted;
     }
+    this.refreshLightTooltips();
   }
 
   /** Issue #31 (moteur) : le tiroir des potions de soins — action Bonus (le soin lancé) ou action (soin maximal). */

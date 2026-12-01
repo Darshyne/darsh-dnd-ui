@@ -21,6 +21,13 @@ It replaces BG3 Inspired HUD, Party HUD and Carousel Combat Tracker (declared as
 budget, movement, reasons why an action is greyed out, multiattack, light) without recomputing anything itself.
 No code or image from the replaced modules or from the game is reused.
 
+### Carried lights
+
+Use the flame next to the active portrait to equip and toggle a light source. A hood button appears for a lit
+hooded lantern, and **Configure Controls → DAS · Combat UI** lets you bind a key to toggle its hood.
+The token's **States and effects** menu also offers **Put out** for a lit source.
+See the [carried lights guide (French)](https://github.com/Darshyne/dnd5e-combat/blob/main/docs/eclairage.md).
+
 ### Colours
 
 Every colour of the interface can be changed: **Configure Settings → DAS · Combat UI → Interface colours**. Pick a
