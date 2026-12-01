@@ -630,7 +630,8 @@
       "Clear": "Vider",
       "Hint": "L'emplacement de gauche est la main principale, celui de droite la main secondaire. Le jeu en main est équipé, les autres non. Une arme à deux mains prend les deux mains.",
       "Locked": "La Barre est verrouillée : les emplacements ne se modifient pas.",
-      "Pool": "Glisser une arme sur un emplacement ; lâcher un emplacement ici le vide.",
+      "Pool": "Glisser une arme sur un emplacement (la même peut aller dans plusieurs jeux) ; lâcher un emplacement ici le vide.",
+      "InSets": "{name} — déjà dans le jeu {sets}",
       "None": "Aucune arme, aucun bouclier ni source de lumière.",
       "Summoned": "Invoqué : {name}",
       "SummonedHint": "Créé par {name} pour la durée du sort. Verrouillé : rien n'y entre ni n'en sort. À la fin du sort il disparaît et votre jeu revient en main."

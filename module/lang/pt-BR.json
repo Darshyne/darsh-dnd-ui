@@ -601,7 +601,8 @@
       "Clear": "Esvaziar",
       "Hint": "O espaço da esquerda é a mão principal, o da direita a mão secundária. O conjunto em mãos fica equipado, os outros não. Uma arma de duas mãos ocupa as duas mãos.",
       "Locked": "A Barra está travada: os espaços não podem ser alterados.",
-      "Pool": "Arraste uma arma para um espaço; solte um espaço aqui para esvaziá-lo.",
+      "Pool": "Arraste uma arma para um espaço (a mesma pode ir em vários conjuntos); solte um espaço aqui para esvaziá-lo.",
+      "InSets": "{name} — já no conjunto {sets}",
       "None": "Nenhuma arma, escudo ou fonte de luz.",
       "Summoned": "Invocado: {name}",
       "SummonedHint": "Criado por {name} pela duração da magia. Travado: nada entra nem sai. Quando a magia termina ele some e seu conjunto volta à mão."

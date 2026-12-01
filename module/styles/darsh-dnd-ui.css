@@ -847,11 +847,21 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 }
 .ddu-weapons__arrow:hover { border-color: var(--ddu-gold); box-shadow: 0 0 6px var(--ddu-active); }
 .ddu-weapons__arrow[disabled] { opacity: 0.4; cursor: default; }
+/* 2026-12-01 (user: « l'engrenage n'est pas très visible »): the gear is a button like the arrows above it — same frame and size, gold
+   icon, a separator line above so it does not read as a third arrow. */
 .ddu-weapons__config {
-  align-self: center; width: calc(18px * var(--ddu-scale)); height: calc(18px * var(--ddu-scale)); min-height: 0; padding: 0; margin: 0;
-  border: none; background: none; color: var(--ddu-gold-dim); font-size: calc(12px * var(--ddu-scale)); line-height: 1; cursor: pointer;
+  width: calc(26px * var(--ddu-scale)); height: calc(26px * var(--ddu-scale)); min-height: 0; padding: 0; margin: 0;
+  border: 1px solid var(--ddu-gold-dim); border-radius: 4px; background: color-mix(in srgb, var(--ddu-well) 55%, transparent);
+  color: var(--ddu-gold); font-size: calc(15px * var(--ddu-scale)); line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; position: relative;
 }
-.ddu-weapons__config:hover { color: var(--ddu-gold); text-shadow: 0 0 4px var(--ddu-active); }
+.ddu-weapons__config::before {
+  content: ""; position: absolute; left: 2px; right: 2px; top: calc(-4px * var(--ddu-scale) - 1px); border-top: 1px solid var(--ddu-gold-dim);
+  pointer-events: none;
+}
+.ddu-weapons__config:hover { border-color: var(--ddu-gold); box-shadow: 0 0 6px var(--ddu-active); }
+.ddu-weapons__config:hover i { transform: rotate(60deg); }
+.ddu-weapons__config i { transition: transform 200ms ease; }
 /* §52 : rotation des jeux, en carrousel — « suivant » : les grands emplacements arrivent d'en haut en grandissant, l'ancien jeu actif
    descend en rapetissant à la place du précédent, un nouveau jeu paraît en haut ; « précédent » à l'envers. Transform et opacité
    seulement (pas de mise en page recalculée) ; `--ddu-spin-delay` reprend l'animation après un nouveau dessin. */
@@ -892,7 +902,14 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-weapon-sets__slot[draggable], .ddu-weapon-sets__item[draggable] { cursor: grab; }
 .ddu-weapon-sets__slot.ddu-ghost img { opacity: 0.35; }
 .ddu-weapon-sets__slot.ddu-blocked { filter: grayscale(1) brightness(0.6); border-style: dashed; }
-.ddu-weapon-sets__item.ddu-placed { opacity: 0.45; }
+.ddu-weapon-sets__item { position: relative; }
+/* 2026-12-01: an object may sit in several sets — the pool keeps it bright and only tells which sets hold it (gold numbers, corner). */
+.ddu-weapon-sets__item.ddu-placed { border-color: var(--ddu-gold); }
+.ddu-weapon-sets__in-sets {
+  position: absolute; right: 1px; bottom: 1px; padding: 0 2px; border-radius: 3px; pointer-events: none;
+  font-size: 9px; font-weight: bold; line-height: 1.2; letter-spacing: 0.05em;
+  color: var(--ddu-gold); background: color-mix(in srgb, var(--ddu-well) 85%, transparent);
+}
 .ddu-weapon-sets__slot.ddu-drop, .ddu-weapon-sets__pool.ddu-drop { box-shadow: 0 0 0 2px var(--ddu-active); }
 .ddu-weapon-sets__held { width: 5em; text-align: center; }
 .ddu-weapon-sets__row button { width: auto; margin: 0; padding: 2px 8px; line-height: 1.4; white-space: nowrap; }

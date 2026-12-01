@@ -595,7 +595,8 @@
       "Clear": "Svuota",
       "Hint": "Lo spazio a sinistra è la mano principale, quello a destra la mano secondaria. Il set in mano è equipaggiato, gli altri no. Un'arma a due mani occupa entrambe le mani.",
       "Locked": "La Barra è bloccata: gli spazi non si possono modificare.",
-      "Pool": "Trascina un'arma su uno spazio; rilascia qui uno spazio per svuotarlo.",
+      "Pool": "Trascina un'arma su uno spazio (la stessa può andare in più set); rilascia qui uno spazio per svuotarlo.",
+      "InSets": "{name} — già nel set {sets}",
       "None": "Nessuna arma, scudo o fonte di luce.",
       "Summoned": "Evocato: {name}",
       "SummonedHint": "Creato da {name} per la durata dell'incantesimo. Bloccato: nulla entra né esce. Alla fine dell'incantesimo scompare e il tuo set torna in mano."

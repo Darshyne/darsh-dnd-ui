@@ -13,7 +13,7 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip, lightLine, updateLightTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, placeWeapon, activeWeaponRefs,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
@@ -22,7 +22,7 @@ import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import { adoptLitLight, planQuickLight } from "../core/quick-light.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
-  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded
+  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
 } from "../adapter/items.mjs";
 import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
 import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
@@ -119,7 +119,7 @@ export class Bar {
     if ( c.changed ) { layout = c.layout; dirty = true; }
     // 0.19.0 : une arme revenue (ramassée, sous un nouvel identifiant) reprend la place qu'elle avait quittée ; équipée si son jeu
     // est en main (adapter/weapon-return.mjs). Le MJ actif le fait aussi à l'arrivée de l'objet, même sans Barre ouverte.
-    const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout));
+    const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout), pairOf(actor));
     if ( back.changed ) {
       layout = back.layout;
       dirty = true;
@@ -135,6 +135,9 @@ export class Bar {
       const t = populateTab(layout, tab, tabRefs(actor, tab));
       if ( t.changed ) { layout = t.layout; dirty = true; }
     }
+    // §82: the same object in both hands of a set stays there only while it is a stack of two or more (one dagger of two thrown).
+    const u = unpair(layout, pairOf(actor));
+    if ( u.changed ) { layout = u.layout; dirty = true; }
     const w = seedWeapons(layout, weaponsOf(actor));
     if ( w.changed ) { layout = w.layout; dirty = true; }
     if ( dirty && this.canEdit ) this.#save(layout);
@@ -1350,11 +1353,14 @@ export class Bar {
     return new WeaponSetsConfig(this).render({ force: true });
   }
 
-  /** §52 : poser un objet (`Item.<id>`) dans un emplacement, ou le vider (null) — mêmes règles que le glisser-déposer. */
-  async setWeaponSlot(set, hand, ref) {
+  /**
+   * §52: puts an object (`Item.<id>`) in a slot, or empties it (null) — same rules as drag and drop. 2026-12-01: `from` (`{set, hand}`),
+   * the slot it was dragged from — a move: that slot is emptied; without it, a copy (an object may sit in several sets).
+   */
+  async setWeaponSlot(set, hand, ref, from=null) {
     if ( !this.canArrange ) return;
     if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
-    if ( ref ) return this.#placeWeapon(set, hand, ref);
+    if ( ref ) return this.#placeWeapon(set, hand, ref, from);
     return this.#updateWeapons(setWeapon(this.layout, set, hand, null));
   }
 
@@ -1401,14 +1407,14 @@ export class Bar {
 
   /**
    * §52 : poser un objet de l'acteur dans un emplacement d'arme — la main principale d'abord, une arme à deux mains prend les deux ;
-   * refusé derrière une arme à deux mains.
+   * refusé derrière une arme à deux mains. 2026-12-01: `from`, the slot it comes from (a move, `moveWeapon`), else a copy.
    */
-  #placeWeapon(set, hand, ref) {
+  #placeWeapon(set, hand, ref, from=null) {
     // §76: nothing goes into the summoned set, and what is summoned goes into no numbered set.
     if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
     const item = resolveRef(this.actor, ref)?.item;
     const itemRef = item ? `Item.${item.id}` : ref;
-    const { layout, hand: used } = placeWeapon(this.layout, set, hand, itemRef, this.#twoHanded);
+    const { layout, hand: used } = moveWeapon(this.layout, from, set, hand, itemRef, this.#twoHanded, pairOf(this.actor));
     if ( used === null ) {
       const main = resolveRef(this.actor, this.layout.weapons.sets[set]?.[0])?.item;
       return ui.notifications.info(loc("Bar.OffHandBlocked", { name: main?.name ?? "" }));
@@ -1549,7 +1555,9 @@ export class Bar {
     const r = resolveRef(this.actor, this.drag.ref);
     const doc = r?.activity ?? r?.item ?? r?.macro;
     event.dataTransfer.effectAllowed = "copyMove";
-    event.dataTransfer.setData("text/plain", JSON.stringify({ type: doc?.documentName ?? "Item", uuid: doc?.uuid }));
+    // 2026-12-01: a weapon slot says where it comes from — dropped on another slot (here or in the weapon sets window) it moves.
+    const dduWeaponSlot = (this.drag.kind === "weapon") ? { set: this.drag.set, hand: this.drag.hand } : undefined;
+    event.dataTransfer.setData("text/plain", JSON.stringify({ type: doc?.documentName ?? "Item", uuid: doc?.uuid, dduWeaponSlot }));
   }
 
   #dropTarget(event) {
@@ -1590,7 +1598,10 @@ export class Bar {
     if ( drag ) {
       this.drag = null;
       if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
-      if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, drag.ref);
+      // 2026-12-01: slot to slot moves (the origin is emptied); a cell dropped on a slot is copied.
+      if ( target.kind === "weapon" ) {
+        return this.#placeWeapon(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
+      }
       if ( this.#handsOnly(drag.ref) ) return;
       // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
       // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
@@ -1615,7 +1626,10 @@ export class Bar {
     const ref = refOf(doc);
     if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, item)) ) return;
     // §76: what is summoned into the hands is refused there (#placeWeapon), and in any classic cell (#handsOnly).
-    if ( target.kind === "weapon" ) return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`);
+    // 2026-12-01: a slot of the weapon sets window dropped here moves (`dduWeaponSlot`); anything else is copied.
+    if ( target.kind === "weapon" ) {
+      return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
+    }
     if ( this.#handsOnly(ref) ) return;
     this.#update(place(this.layout, target.container, target.index, ref));
   }

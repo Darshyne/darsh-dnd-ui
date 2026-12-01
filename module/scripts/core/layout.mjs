@@ -280,7 +280,9 @@ export function cleanup(layout, valid) {
   out.weapons.sets.forEach((set, s) => {
     for ( let h = 0; h < 2; h++ ) {
       if ( !set[h] || valid.has(set[h]) ) continue;
-      out.weapons.lost = [...out.weapons.lost.filter(l => l.ref !== set[h]), { ref: set[h], set: s, hand: h }].slice(-LOST_MAX);
+      // 2026-12-01: one entry per place — an object in several sets (allowed since then) comes back to each of them.
+      const same = l => (l.ref === set[h]) && (l.set === s) && (l.hand === h);
+      out.weapons.lost = [...out.weapons.lost.filter(l => !same(l)), { ref: set[h], set: s, hand: h }].slice(-LOST_MAX);
       set[h] = null;
       changed = true;
     }
@@ -298,21 +300,26 @@ export const LOST_MAX = 12;
  * ramassage — reconnu par son nom, son type et sa source : adapter/weapon-return.mjs).
  * @param {Set<string>} valid
  * @param {(lost: {ref: string, set: number, hand: number}) => string|null} [matchOf]
+ * @param {(ref: string) => boolean} [pair]  §82: a stack of two or more (it may sit in both hands of a set).
  * @returns {{layout: object, changed: boolean, restored: Array<{ref: string, from: string, set: number, hand: number}>}}
  */
-export function restoreLost(layout, valid, matchOf=null) {
+export function restoreLost(layout, valid, matchOf=null, pair=() => false) {
   const lost = layout.weapons.lost ?? [];
   const found = new Map();
   for ( const l of lost ) {
     const ref = valid.has(l.ref) ? l.ref : (matchOf?.(l) ?? null);
-    if ( ref && ![...found.values()].includes(ref) ) found.set(l, ref);
+    // Two places lost by two different objects never take the same one back; two places of the same object (one object in several
+    // sets, 2026-12-01) both take it.
+    if ( ref && ![...found].some(([o, r]) => (r === ref) && (o.ref !== l.ref)) ) found.set(l, ref);
   }
   if ( !found.size ) return { layout, changed: false, restored: [] };
   const out = clone(layout);
   const restored = [];
   for ( const [l, ref] of found ) {
-    const placed = out.weapons.sets.some(set => set.includes(ref));
-    if ( !placed && !out.weapons.sets[l.set][l.hand] ) {
+    // 2026-12-01: not already in that set (the same object may sit in several sets, never in both hands of one).
+    // §82: a stack of two or more may take both hands back.
+    const placed = (out.weapons.sets[l.set] ?? []).includes(ref) && !pair(ref);
+    if ( !placed && out.weapons.sets[l.set] && !out.weapons.sets[l.set][l.hand] ) {
       out.weapons.sets[l.set][l.hand] = ref;
       restored.push({ ref, from: l.ref, set: l.set, hand: l.hand });
     }
@@ -455,7 +462,7 @@ export function releaseSpellWeapon(layout, ref, valid) {
   const restored = [];
   for ( const e of entries ) {
     const back = e.previous;
-    if ( !back || !valid.has(back) || out.weapons.sets.some(set => set.includes(back)) || out.weapons.sets[e.set]?.[e.hand] ) continue;
+    if ( !back || !valid.has(back) || out.weapons.sets[e.set]?.includes(back) || out.weapons.sets[e.set]?.[e.hand] ) continue;
     out.weapons.sets[e.set][e.hand] = back;
     restored.push(back);
   }
@@ -502,14 +509,19 @@ export function setRows(layout, rows) {
   return { ...clone(layout), rows: n };
 }
 
-/** Jeux d'armes : N jeux × (main principale, main secondaire). */
-export function setWeapon(layout, set, hand, ref) {
-  // 0.32.1 : un jeu ou une main hors bornes (NaN : un bouton sans `data-set`) laisse la disposition inchangée.
+/**
+ * Weapon sets: N sets × (main hand, off hand).
+ * 2026-12-01 (user's request): the same object may sit in several sets (the dagger in set 1 and set 3); inside one set it is in one
+ * hand only (one physical object) — put in the other hand, it leaves the first. `pair` (§82, user's decision 2026-12-01): the object is a
+ * stack of two or more (two daggers on one inventory line) — it may then fill both hands of the set.
+ */
+export function setWeapon(layout, set, hand, ref, pair=false) {
+  // 0.32.1: a set or hand out of bounds (NaN: a button without `data-set`) leaves the layout unchanged.
   if ( !isWeaponSlot(set, hand) ) return layout;
   const out = withWeaponSets(layout, set + 1);
-  // Une même arme n'est que dans une main d'un jeu à la fois.
-  for ( const s of out.weapons.sets ) for ( let h = 0; h < 2; h++ ) if ( ref && s[h] === ref ) s[h] = null;
-  out.weapons.sets[set][hand] = ref;
+  const hands = out.weapons.sets[set];
+  if ( ref && !pair && (hands[1 - hand] === ref) ) hands[1 - hand] = null;
+  hands[hand] = ref;
   return out;
 }
 
@@ -558,21 +570,62 @@ export function weaponColumn(active, count) {
  * §52 : poser une arme dans un jeu, comme le demande l'utilisateur (2026-10-24) — la main principale (à gauche) d'abord : lâchée
  * sur la main secondaire alors que la principale est vide, elle va à gauche ; une arme à deux mains prend la main principale et
  * vide la secondaire ; la main secondaire derrière une arme à deux mains est refusée (`hand: null`, disposition inchangée).
+ * §82: `pair(ref)` — a stack of two or more (quantity ≥ 2, one-handed): it may sit in both hands of the set.
  * @param {(ref: string) => boolean} twoHanded
+ * @param {(ref: string) => boolean} [pair]
  * @returns {{layout: object, hand: 0|1|null}}
  */
-export function placeWeapon(layout, set, hand, ref, twoHanded=() => false) {
+export function placeWeapon(layout, set, hand, ref, twoHanded=() => false, pair=() => false) {
   if ( !isWeaponSlot(set, hand) ) return { layout, hand: null };
   const current = layout.weapons.sets[set] ?? [null, null];
-  const main = (current[0] === ref) ? null : current[0];
+  const both = !twoHanded(ref) && pair(ref);
+  const main = ((current[0] === ref) && !both) ? null : current[0];
   let h = hand;
   if ( twoHanded(ref) || !main ) h = 0;
   else if ( (h === 1) && twoHanded(main) ) return { layout, hand: null };
-  const out = setWeapon(layout, set, h, ref);
+  const out = setWeapon(layout, set, h, ref, both);
   if ( (h === 0) && twoHanded(ref) ) out.weapons.sets[set][1] = null;
   return { layout: out, hand: h };
 }
 
+/**
+ * 2026-12-01: moves an object from one weapon slot (`from`: `{set, hand}`) to another, with `placeWeapon`'s rules. Since an object may
+ * sit in several sets, placing no longer empties the origin: a move (a slot dragged onto another slot) empties it here, once the
+ * placing is accepted. Within one set, `placeWeapon` already takes it out of the other hand. Without `from`: a plain `placeWeapon` (a
+ * copy from the pool, the sheet or a cell). §82: within one set, the origin is emptied first (a stack of two in both hands moves, it
+ * does not copy into the other hand).
+ * @param {{set: number, hand: number}|null} from
+ * @returns {{layout: object, hand: 0|1|null}}
+ */
+export function moveWeapon(layout, from, set, hand, ref, twoHanded=() => false, pair=() => false) {
+  const valid = !!from && isWeaponSlot(from.set, from.hand) && (layout.weapons.sets[from.set]?.[from.hand] === ref);
+  if ( valid && (from.set === set) ) {
+    if ( from.hand === hand ) return { layout, hand };
+    const emptied = clone(layout);
+    emptied.weapons.sets[set][from.hand] = null;
+    const placed = placeWeapon(emptied, set, hand, ref, twoHanded, pair);
+    return (placed.hand === null) ? { layout, hand: null } : placed;
+  }
+  const placed = placeWeapon(layout, set, hand, ref, twoHanded, pair);
+  if ( (placed.hand === null) || !valid ) return placed;
+  const out = placed.layout;
+  out.weapons.sets[from.set][from.hand] = null;
+  return { layout: out, hand: placed.hand };
+}
+
+/**
+ * §82: a set holding the same object in both hands keeps it there only while it is still a stack of two or more (`pair(ref)`): one
+ * dagger thrown from a pair of two leaves one, which stays in the main hand only.
+ * @param {(ref: string) => boolean} pair
+ * @returns {{layout: object, changed: boolean}}
+ */
+export function unpair(layout, pair) {
+  const doubled = layout.weapons.sets.some(([a, b]) => a && (a === b) && !pair(a));
+  if ( !doubled ) return { layout, changed: false };
+  const out = clone(layout);
+  for ( const hands of out.weapons.sets ) if ( hands[0] && (hands[0] === hands[1]) && !pair(hands[0]) ) hands[1] = null;
+  return { layout: out, changed: true };
+}
 
 /**
  * Premier remplissage des jeux d'armes : armes équipées dans le jeu 1, première arme à distance restante

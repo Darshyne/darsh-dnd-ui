@@ -407,6 +407,19 @@ async function equipNow(actor, sets, active, { released=[] }={}) {
   if ( updates.length ) await actor.updateEmbeddedDocuments("Item", updates);
 }
 
+/**
+ * §82 (user's decision, 2026-12-01): for an actor, whether a weapon slot reference (`Item.<id>`) is a stack of two or more (two daggers on
+ * one inventory line) — it may then sit in both hands of one weapon set.
+ * @returns {(ref: string) => boolean}
+ */
+export function pairOf(actor) {
+  return ref => {
+    const id = ref?.startsWith?.("Item.") ? ref.split(".")[1] : null;
+    const item = (id && !ref.includes(".Activity.")) ? actor?.items?.get(id) : null;
+    return (Number(item?.system?.quantity) || 0) >= 2;
+  };
+}
+
 /** §52 : une arme à deux mains (propriété « two » de dnd5e) — elle prend les deux mains d'un jeu. */
 export function isTwoHanded(item) {
   return (item?.type === "weapon") && (item.system.properties?.has?.("two") === true);

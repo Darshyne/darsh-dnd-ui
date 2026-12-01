@@ -189,10 +189,12 @@ describe("resize, rangées", () => {
 });
 
 describe("armes", () => {
-  it("une arme n'est que dans une main à la fois", () => {
+  it("2026-12-01: the same weapon may sit in several sets, in one hand of each", () => {
     let l = setWeapon(emptyLayout(), 0, 0, "Item.axe");
     l = setWeapon(l, 1, 1, "Item.axe");
-    expect(l.weapons.sets).toEqual([[null, null], [null, "Item.axe"]]);
+    expect(l.weapons.sets).toEqual([["Item.axe", null], [null, "Item.axe"]]);
+    l = setWeapon(l, 1, 0, "Item.axe");
+    expect(l.weapons.sets).toEqual([["Item.axe", null], ["Item.axe", null]]);
   });
   it("premier remplissage : équipées puis une arme à distance", () => {
     const { layout, changed } = seedWeapons(emptyLayout(), [
@@ -264,6 +266,16 @@ describe("0.19.0 : revenue sous un autre identifiant", () => {
     const r = restoreLost(gone, new Set(["Item.new"]), e => (e.ref === "Item.old" ? "Item.new" : null));
     expect(r.layout.weapons.sets[0]).toEqual(["Item.new", null]);
     expect(r.restored).toEqual([{ ref: "Item.new", from: "Item.old", set: 0, hand: 0 }]);
+    expect(r.layout.weapons.lost).toEqual([]);
+  });
+  it("2026-12-01: an object in two sets comes back to both places", () => {
+    const l = emptyLayout();
+    l.weapons.sets = [["Item.dagger", null], [null, "Item.dagger"]];
+    const gone = cleanup(l, new Set()).layout;
+    expect(gone.weapons.lost).toEqual([{ ref: "Item.dagger", set: 0, hand: 0 }, { ref: "Item.dagger", set: 1, hand: 1 }]);
+    const r = restoreLost(gone, new Set(["Item.new"]), e => (e.ref === "Item.dagger" ? "Item.new" : null));
+    expect(r.layout.weapons.sets).toEqual([["Item.new", null], [null, "Item.new"]]);
+    expect(r.restored.length).toBe(2);
     expect(r.layout.weapons.lost).toEqual([]);
   });
   it("deux places perdues ne prennent pas le même objet", () => {
