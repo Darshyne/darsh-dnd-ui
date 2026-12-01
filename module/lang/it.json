@@ -161,6 +161,7 @@
         "Lit": "Accesa",
         "Out": "Spenta",
         "Left": " — restano {h} h {m}",
+        "LeftSeconds": " — {s} s rimanenti",
         "Empty": "Vuota — serve dell'olio"
       },
       "MovementClimb": "Scalata: {left} / {allowed}; ogni quadretto costa {cost}",

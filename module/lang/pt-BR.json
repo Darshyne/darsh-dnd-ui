@@ -148,6 +148,7 @@
         "Lit": "Acesa",
         "Out": "Apagada",
         "Left": " — restam {h} h {m} min",
+        "LeftSeconds": " — restam {s} s",
         "Empty": "Vazia — precisa de óleo"
       },
       "MovementClimb": "Escalada: {left} / {allowed}; cada quadrado custa {cost}",

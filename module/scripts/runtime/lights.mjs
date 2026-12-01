@@ -7,9 +7,11 @@ import { route } from "./router.mjs";
 const LUMIERE = "dnd5e-lumiere";
 const lumiere = () => game.modules.get(LUMIERE)?.api?.lights;
 const gauges = new Map();
-const actionKeys = { on: "On", off: "Off", lower: "Lower", raise: "Raise", drop: "Drop", pickUp: "PickUp" };
+const actionKeys = { on: "On", off: "Off", groundOn: "On", groundOff: "Off", groundAim: "AimGround",
+  lower: "Lower", raise: "Raise", drop: "Drop", pickUp: "PickUp" };
 const lightMenus = [
-  { title: "Title", icon: "fa-fire", actions: ["on", "off"] },
+  { title: "Title", icon: "fa-fire", actions: ["on", "off", "groundOn", "groundOff"] },
+  { title: "AimGround", icon: "fa-crosshairs", actions: ["groundAim"] },
   { title: "Hood", icon: "fa-circle-half-stroke", actions: ["lower", "raise"] },
   { title: "DropGround", icon: "fa-arrow-down", actions: ["drop"] },
   { title: "PickUpGround", icon: "fa-hand", actions: ["pickUp"] }
@@ -88,7 +90,7 @@ function refreshGauges() {
 export function lightSettingsTools() {
   if ( !game.user.isGM || !lumiere() ) return [];
   return [{ id: "profiles", icon: "fa-solid fa-sliders", name: "DDU.LightProfiles.Title",
-    hint: "DDU.LightProfiles.Hint", button: "DDU.LightProfiles.Open",
+    hint: "DDU.LightProfiles.Hint", button: "DDU.LightProfiles.Manage",
     open: () => openLightProfiles(lumiere()).catch(error => log.error(error)) }];
 }
 
