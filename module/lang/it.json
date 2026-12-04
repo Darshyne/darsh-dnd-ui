@@ -1,5 +1,49 @@
 {
   "DDU": {
+    "TokenEffects": {
+      "Title": "Stati ed effetti",
+      "Empty": "Nessuno stato o effetto temporaneo attivo.",
+      "Concentration": "Termina la concentrazione",
+      "Off": "Spegni",
+      "Remove": "Rimuovi"
+    },
+    "Lights": {
+      "Hood": "Schermo della lanterna",
+      "DropGround": "Deposita a terra",
+      "PickUpGround": "Raccogli una fonte di luce",
+      "NoHand": "Nessuno slot libero per impugnare la luce.",
+      "Title": "Accendi / spegni",
+      "On": "Accendi {name}",
+      "Off": "Spegni {name}",
+      "Lower": "Abbassa il cappuccio di {name}",
+      "Raise": "Alza il cappuccio di {name}",
+      "Drop": "Posa {name}",
+      "PickUp": "Raccogli {name}"
+    },
+    "LightProfiles": {
+      "Title": "Profili di luce",
+      "Hint": "Modifica un profilo standard o associa un profilo personalizzato all’identificativo di un oggetto.",
+      "Open": "Modifica profilo",
+      "Identifier": "Identificativo oggetto",
+      "Units": "Unità di riferimento",
+      "Bright": "Raggio di luce intensa",
+      "Dim": "Raggio esterno di luce fioca",
+      "Angle": "Angolo (°)",
+      "Color": "Colore (#rrggbb)",
+      "Animation": "Animazione",
+      "NoAnimation": "Nessuna",
+      "Speed": "Velocità",
+      "Intensity": "Intensità",
+      "Duration": "Durata (minuti)",
+      "Fuel": "Identificativo combustibile",
+      "Hood": "Cappuccio",
+      "HoodBright": "Raggio intenso con cappuccio abbassato",
+      "HoodDim": "Raggio fioco con cappuccio abbassato",
+      "Profile": "Profilo",
+      "New": "Nuovo profilo",
+      "Reset": "Ripristina profilo",
+      "Saved": "Profilo salvato."
+    },
     "Preview": {
       "Title": "DAS · Combat UI — anteprima dei ritratti",
       "Empty": "Controlla uno o più token per vederne i ritratti."
@@ -117,6 +161,7 @@
         "Lit": "Accesa",
         "Out": "Spenta",
         "Left": " — restano {h} h {m}",
+        "LeftSeconds": " — {s} s rimanenti",
         "Empty": "Vuota — serve dell'olio"
       },
       "MovementClimb": "Scalata: {left} / {allowed}; ogni quadretto costa {cost}",
@@ -147,6 +192,8 @@
       "NoSlot": "Nessuno slot incantesimo disponibile"
     },
     "Keys": {
+      "ToggleLightHood": "Apri o chiudi il cappuccio",
+      "ToggleLightHoodHint": "Alterna il cappuccio della prima lanterna accesa del personaggio mostrato.",
       "CustomSlot1": "Barra: casella Personalizzato 1",
       "CustomSlot2": "Barra: casella Personalizzato 2",
       "CustomSlot3": "Barra: casella Personalizzato 3",

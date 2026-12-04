@@ -25,6 +25,7 @@ import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerRollWindow } from "./runtime/roll-window.mjs";
 import { ThemeEditor } from "./apps/theme-editor.mjs";
 import { currentTheme } from "./adapter/theme.mjs";
+import { lightSettingsTools, registerLightUi } from "./runtime/lights.mjs";
 import { layoutHost, readLayout } from "./adapter/forms.mjs";
 import { normalize, heldHands } from "./core/layout.mjs";
 
@@ -45,8 +46,10 @@ Hooks.once("init", () => {
   registerTheme();
   registerRollWindow();   // §54 : la fenêtre de jet à la BG3 quand le MJ demande un jet (moteur ≥ 0.262.0)
   registerSettingsWindow();   // la fenêtre de réglages DAS (moteur ≥ 0.241.0), déclarée au `setup`
+  registerLightUi();
 
   game.modules.get(MODULE_ID).api = {
+    lightSettingsTools,
     /** État vu par le module (le moteur est lu à la demande : il pose son api à son propre init). */
     get state() {
       return {

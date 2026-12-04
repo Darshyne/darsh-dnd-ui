@@ -1,5 +1,49 @@
 {
   "DDU": {
+    "TokenEffects": {
+      "Title": "Condições e efeitos",
+      "Empty": "Nenhuma condição ou efeito temporário ativo.",
+      "Concentration": "Encerrar concentração",
+      "Off": "Apagar",
+      "Remove": "Remover"
+    },
+    "Lights": {
+      "Hood": "Tampa da lanterna",
+      "DropGround": "Colocar no chão",
+      "PickUpGround": "Pegar uma fonte de luz",
+      "NoHand": "Nenhum espaço livre para empunhar a luz.",
+      "Title": "Acender / apagar",
+      "On": "Acender {name}",
+      "Off": "Apagar {name}",
+      "Lower": "Baixar a cobertura de {name}",
+      "Raise": "Levantar a cobertura de {name}",
+      "Drop": "Largar {name}",
+      "PickUp": "Pegar {name}"
+    },
+    "LightProfiles": {
+      "Title": "Perfis de luz",
+      "Hint": "Edite os perfis padrão ou associe um perfil personalizado ao identificador de um item.",
+      "Open": "Editar perfil",
+      "Identifier": "Identificador do item",
+      "Units": "Unidade de referência",
+      "Bright": "Raio de luz plena",
+      "Dim": "Raio externo de penumbra",
+      "Angle": "Ângulo (°)",
+      "Color": "Cor (#rrggbb)",
+      "Animation": "Animação",
+      "NoAnimation": "Nenhuma",
+      "Speed": "Velocidade",
+      "Intensity": "Intensidade",
+      "Duration": "Duração (minutos)",
+      "Fuel": "Identificador do combustível",
+      "Hood": "Cobertura",
+      "HoodBright": "Raio pleno com cobertura abaixada",
+      "HoodDim": "Raio de penumbra com cobertura abaixada",
+      "Profile": "Perfil",
+      "New": "Novo perfil",
+      "Reset": "Restaurar perfil",
+      "Saved": "Perfil salvo."
+    },
     "Preview": {
       "Title": "DAS · Combat UI — prévia dos retratos",
       "Empty": "Selecione um ou mais tokens para ver seus retratos."
@@ -104,6 +148,7 @@
         "Lit": "Acesa",
         "Out": "Apagada",
         "Left": " — restam {h} h {m} min",
+        "LeftSeconds": " — restam {s} s",
         "Empty": "Vazia — precisa de óleo"
       },
       "MovementClimb": "Escalada: {left} / {allowed}; cada quadrado custa {cost}",
@@ -151,6 +196,8 @@
       "NoSlot": "Nenhum espaço de magia disponível"
     },
     "Keys": {
+      "ToggleLightHood": "Abrir ou fechar a cobertura",
+      "ToggleLightHoodHint": "Alterne a cobertura da primeira lanterna acesa do personagem exibido.",
       "CustomSlot1": "Barra: célula personalizada 1",
       "CustomSlot2": "Barra: célula personalizada 2",
       "CustomSlot3": "Barra: célula personalizada 3",
