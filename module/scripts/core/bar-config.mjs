@@ -83,11 +83,7 @@ export function normalizeBarConfig(raw) {
     const zones = Array.isArray(saved.zones) ? saved.zones.map((candidate, index) => {
       const baseZone = base.zones.find(zone => zone.id === candidate?.id);
       const normalized = normalizeZone(candidate, baseZone?.id ?? `zone${index + 1}`);
-      if ( normalized && baseZone ) {
-        normalized.cellKey = baseZone.cellKey;
-        // Configuration enregistrée avant la limite : la zone intégrée reprend la sienne par défaut.
-        if ( !("limit" in candidate) ) normalized.limit = baseZone.limit;
-      }
+      if ( normalized && baseZone ) normalized.cellKey = baseZone.cellKey;
       return normalized;
     }).filter(Boolean) : copy(base.zones);
     if ( !zones.length ) zones.push(copy(base.zones[0]));

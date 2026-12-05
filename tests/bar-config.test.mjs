@@ -49,12 +49,13 @@ describe("configuration des onglets et zones de la Barre", () => {
     expect(visibleTabs(config).some(tab => tab.id === "class")).toBe(false);
   });
 
-  it("limite les objets affichés : 4 pour Objets de la vue par défaut, reprise par une ancienne configuration", () => {
+  it("limite les objets affichés : 4 pour Objets de la vue par défaut, sans limite pour une configuration déjà enregistrée", () => {
     const items = config => config.tabs.find(tab => tab.id === "default").zones.find(zone => zone.id === "items");
     expect(items(defaultBarConfig()).limit).toBe(4);
+    expect(items(normalizeBarConfig()).limit).toBe(4);
     const old = defaultBarConfig();
     delete items(old).limit;
-    expect(items(normalizeBarConfig(old)).limit).toBe(4);
+    expect(items(normalizeBarConfig(old)).limit).toBe(null);
     const cleared = defaultBarConfig();
     items(cleared).limit = null;
     expect(items(normalizeBarConfig(cleared)).limit).toBe(null);
