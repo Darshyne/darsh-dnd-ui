@@ -548,8 +548,22 @@
 .ddu-party__member.ddu-drop--before { box-shadow: 0 -3px 0 var(--ddu-active); }
 .ddu-party__member.ddu-drop--after  { box-shadow: 0 3px 0 var(--ddu-active); }
 
-/* Compagnons et invocations : en petit, décalés sous leur personnage. */
-.ddu-party__member--companion { margin-left: calc(22px * var(--ddu-scale)); }
+/* Compagnons et invocations : en petit, à côté de leur personnage (côté écran). */
+.ddu-party__row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(6px * var(--ddu-scale));
+}
+.ddu-party--right .ddu-party__row { flex-direction: row-reverse; }
+.ddu-party__companions {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  max-height: var(--ddu-portrait-party-h);
+  column-gap: calc(4px * var(--ddu-scale));
+}
+.ddu-party--right .ddu-party__companions { align-content: flex-end; }
 .ddu-party__member--companion .ddu-portrait {
   width: calc(var(--ddu-portrait-party-w) * 0.45);
   height: calc(var(--ddu-portrait-party-h) * 0.45);
