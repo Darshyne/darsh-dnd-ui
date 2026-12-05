@@ -13,6 +13,7 @@
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
 import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf } from "./engine.mjs";
+import { lootSearchHidden, isLootSearch } from "./loot.mjs";
 
 const TIMED = ["action", "bonus", "reaction"];
 
@@ -121,7 +122,9 @@ export function tabOf(item) {
   // 0.20.2 : la copie d'un sort que dnd5e garde pour une activité « cast » (Ennemi juré → Marque du chasseur, objet magique) — la
   // fiche de dnd5e la cache ; la Barre en faisait une seconde case « non préparé ».
   if ( item?.getFlag?.("dnd5e", "cachedFor") ) return null;
-  if ( isBasicAction(item) ) return "common";
+  // Issue Core#327 : « Fouiller les environs » de Loot & Trade, quand elle n'est pas proposée (en combat, ou fusionnée avec Chercher).
+  if ( lootSearchHidden(item) ) return null;
+  if ( isBasicAction(item) || isLootSearch(item) ) return "common";
   if ( !hasActivities(item) ) return ["feat", "spell"].includes(item.type) ? "passives" : null;
   if ( item.type === "weapon" ) return "common";
   if ( item.type === "spell" ) return "class";
@@ -279,6 +282,7 @@ export function cellView(actor, ref, ctx) {
     return { ref, kind: "macro", name: r.macro.name, img: r.macro.img, cost: null, reasons: [], issues: [], spellLevel: null };
   }
   const { item } = r;
+  if ( lootSearchHidden(item) ) return null;   // Issue Core#327 (voir tabOf)
   if ( item.getFlag?.("dnd5e", "cachedFor") ) return null;   // 0.20.2 : copie de sort d'une activité « cast » (voir tabOf)
   const activity = r.activity ?? item.system.activities?.contents?.[0] ?? null;
   const type = activity?.activation?.type ?? null;
