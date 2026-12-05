@@ -297,6 +297,10 @@
         "hide": "Ocultas aos jogadores",
         "remove": "Removidas do combate"
       },
+      "friezeDeathSavesPublic": {
+        "Name": "Faixa: mostrar testes contra a morte para todos",
+        "Hint": "Desativado: somente o mestre e os proprietários veem os contadores; os demais veem apenas que o personagem está caído."
+      },
       "party": {
         "Name": "Retratos do grupo",
         "Hint": "Mostra os personagens do grupo em uma coluna na lateral da tela."

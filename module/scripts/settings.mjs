@@ -112,6 +112,8 @@ export function registerFriezeSettings(redraw) {
   world("friezeDeadMode", "off", { type: String,
     choices: Object.fromEntries(DEAD_MODES.map(m => [m, `DDU.Settings.friezeDeadMode.${m}`])) });
   game.settings.register(MODULE_ID, "friezeHideDefeated", { scope: "world", config: false, type: Boolean, default: false });
+  // PR #31: death save counters shown to everyone (default, as before), or to the GM and owners only.
+  world("friezeDeathSavesPublic", true);
   // Faction or party-side colours on the strip: off by default, the disposition frame stays.
   world("friezeColors", "disposition", { type: String,
     choices: Object.fromEntries(FRIEZE_COLORS.map(m => [m, `DDU.Settings.friezeColors.${m}`])) });

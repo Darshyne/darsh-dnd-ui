@@ -297,6 +297,10 @@
         "hide": "Masquées aux joueurs",
         "remove": "Retirées du combat"
       },
+      "friezeDeathSavesPublic": {
+        "Name": "Frise : jets contre la mort visibles à tous",
+        "Hint": "Désactivé : seuls le MJ et les propriétaires voient les compteurs ; les autres voient seulement que le personnage est à terre."
+      },
       "party": {
         "Name": "Portraits du groupe",
         "Hint": "Affiche les personnages du groupe en colonne sur le côté de l'écran."

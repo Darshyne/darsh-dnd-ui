@@ -293,6 +293,10 @@
         "hide": "Nascoste ai giocatori",
         "remove": "Rimosse dal combattimento"
       },
+      "friezeDeathSavesPublic": {
+        "Name": "Striscia: mostra i tiri salvezza contro la morte a tutti",
+        "Hint": "Disattivato: solo il GM e i proprietari vedono i contatori; gli altri vedono solo che il personaggio è a terra."
+      },
       "party": {
         "Name": "Ritratti del gruppo",
         "Hint": "Mostra i personaggi del gruppo in colonna a lato dello schermo."

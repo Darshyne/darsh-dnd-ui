@@ -45,6 +45,7 @@ export class Portrait {
    * @param {TokenDocument} [options.token]   Prioritaire : un token non lié a son propre acteur.
    * @param {"round"|"card"} [options.shape]
    * @param {boolean} [options.showSide]      Cadre coloré selon la disposition (Frise).
+   * @param {boolean} [options.showDeathSavesToEveryone] Show death saves to non-owners (PR #31, Strip setting `friezeDeathSavesPublic`).
    * @param {string} [options.policy]         Politique de PV imposée ("exact"…) ; sinon selon les droits.
    * @param {string} [options.label]          Nom à donner à l'image (ex. « ??? » pour une créature au nom
    *                                          masqué) ; sinon celui du token ou de l'acteur.
@@ -53,12 +54,14 @@ export class Portrait {
    * @param {string} [options.where]          The component showing it ("bar", "party", "frieze", "preview"), told to the decorators
    *                                          of other modules (api.ext.portrait.registerDecorator).
    */
-  constructor({ actor, token, shape = "card", showSide = false, policy = null, label = null, img = null, where = null } = {}) {
+  constructor({ actor, token, shape = "card", showSide = false, showDeathSavesToEveryone = true, policy = null, label = null, img = null,
+    where = null } = {}) {
     this.where = where;
     this.token = token ?? null;
     this.actor = token?.actor ?? actor ?? null;
     this.shape = shape;
     this.showSide = showSide;
+    this.showDeathSavesToEveryone = showDeathSavesToEveryone;
     this.policy = policy;
     this.label = label;
     this.img = img;
@@ -222,8 +225,9 @@ export class Portrait {
 
   #renderDeath(saves) {
     const box = this.element.querySelector(".ddu-portrait__death");
-    box.hidden = !saves;
-    if ( !saves ) return;
+    const privateToOwner = !this.showDeathSavesToEveryone && !game.user.isGM && !this.subject?.isOwner;
+    box.hidden = !saves || privateToOwner;
+    if ( box.hidden ) return;
     const pips = (n, kind) => Array.from({ length: 3 }, (_, i) =>
       `<span class="ddu-pip ddu-pip--${kind}${i < n ? " ddu-pip--on" : ""}"></span>`).join("");
     box.innerHTML = `<span class="ddu-death ddu-death--success">${pips(saves.success, "success")}</span>`
