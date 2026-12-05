@@ -12,7 +12,7 @@ import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
-  CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
+  CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, releaseRefs, VERSION,
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
@@ -21,7 +21,7 @@ import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
-  refOf, resolveRef, validRefs, inactiveRefs, autoEntries, barEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
+  refOf, resolveRef, validRefs, hiddenRefs, inactiveRefs, autoEntries, barEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
 } from "../adapter/items.mjs";
 import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
@@ -134,6 +134,8 @@ export class Bar {
     let dirty = false;
     const c = cleanup(layout, validRefs(actor));
     if ( c.changed ) { layout = c.layout; dirty = true; }
+    const h = releaseRefs(layout, hiddenRefs(actor));
+    if ( h.changed ) { layout = h.layout; dirty = true; }
     // 0.19.0 : une arme revenue (ramassée, sous un nouvel identifiant) reprend la place qu'elle avait quittée ; équipée si son jeu
     // est en main (adapter/weapon-return.mjs). Le MJ actif le fait aussi à l'arrivée de l'objet, même sans Barre ouverte.
     const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout), pairOf(actor));

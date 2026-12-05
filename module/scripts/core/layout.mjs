@@ -521,6 +521,28 @@ export function withdrawRefs(layout, refs) {
   return out;
 }
 
+/**
+ * Libère la place des références masquées (`hideInBar`) dans les conteneurs remplis automatiquement, et les oublie :
+ * la case ne reste pas vide, le remplissage la donne à la nouveauté suivante, et l'objet revient s'il est démasqué.
+ * @param {Set<string>} refs
+ * @returns {{layout: object, changed: boolean}}
+ */
+export function releaseRefs(layout, refs) {
+  if ( !refs.size ) return { layout, changed: false };
+  const containers = [...CONTAINERS, ...["common", "class", "items"].map(tabContainer)];
+  const held = containers.some(k => (layout.cells[k] ?? []).some(ref => ref && refs.has(ref)))
+    || layout.known.some(ref => refs.has(ref))
+    || Object.values(layout.tabKnown ?? {}).some(list => list.some(ref => refs.has(ref)));
+  if ( !held ) return { layout, changed: false };
+  const out = clone(layout);
+  for ( const k of containers ) {
+    if ( out.cells[k] ) out.cells[k] = out.cells[k].map(ref => (ref && refs.has(ref) ? null : ref));
+  }
+  out.known = out.known.filter(ref => !refs.has(ref));
+  for ( const k of Object.keys(out.tabKnown ?? {}) ) out.tabKnown[k] = out.tabKnown[k].filter(ref => !refs.has(ref));
+  return { layout: out, changed: true };
+}
+
 /** Tire la barre rouge entre deux conteneurs voisins : l'un gagne ce que l'autre perd (1 colonne au moins). */
 export function resize(layout, left, right, delta) {
   const a = layout.widths[left] + delta;

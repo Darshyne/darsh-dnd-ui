@@ -1,8 +1,27 @@
 import { describe, it, expect } from "vitest";
 import {
   emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns,
-  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, setZoneOrder, VERSION
+  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, releaseRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
+
+describe("objets masqués de la Barre", () => {
+  it("libèrent leur case pleine pour la nouveauté suivante, et reviennent si démasqués", () => {
+    let layout = normalize({ v: VERSION, widths: { common: 2, class: 1, items: 1 },
+      cells: { common: ["Item.i", "Item.a"], tab_common: ["Item.i"], custom: ["Item.i"] },
+      known: ["Item.i", "Item.a"], tabKnown: { tab_common: ["Item.i"] } });
+    const r = releaseRefs(layout, new Set(["Item.i"]));
+    expect(r.changed).toBe(true);
+    layout = r.layout;
+    expect(layout.cells.common[0]).toBeNull();
+    expect(layout.cells.common[1]).toBe("Item.a");
+    expect(layout.cells.tab_common[0]).toBeNull();
+    expect(layout.cells.custom[0]).toBe("Item.i");
+    expect(layout.known).toEqual(["Item.a"]);
+    expect(layout.tabKnown.tab_common).toEqual([]);
+    expect(populate(layout, [{ ref: "Item.f", container: "common" }]).layout.cells.common[0]).toBe("Item.f");
+    expect(releaseRefs(layout, new Set(["Item.i"])).changed).toBe(false);
+  });
+});
 
 describe("version 2 : passifs retirés", () => {
   it("retire des conteneurs automatiques, garde Personnalisé et Passifs, reste connu", () => {

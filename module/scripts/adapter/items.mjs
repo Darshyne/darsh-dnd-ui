@@ -68,6 +68,23 @@ function hiddenInBar(item) {
   return item?.getFlag?.("darsh-dnd-ui", "hideInBar") === true;
 }
 
+/** Coût que la Barre affiche et filtre, imposé par un module (`flags.darsh-dnd-ui.barCost` : action, bonus, réaction). */
+export function flaggedCost(item) {
+  const cost = item?.getFlag?.("darsh-dnd-ui", "barCost");
+  return TIMED.includes(cost) ? cost : null;
+}
+
+/** Références (objets et activités) des objets masqués de la Barre. */
+export function hiddenRefs(actor) {
+  const set = new Set();
+  for ( const item of actor?.items ?? [] ) {
+    if ( !hiddenInBar(item) ) continue;
+    set.add(`Item.${item.id}`);
+    for ( const a of item.system.activities ?? [] ) set.add(`Item.${item.id}.Activity.${a.id}`);
+  }
+  return set;
+}
+
 function hasActivities(item) {
   return (item.system.activities?.size ?? 0) > 0;
 }
@@ -326,7 +343,7 @@ export function cellView(actor, ref, ctx) {
   // 0.25.3 : avec les raisons, en un seul calcul du moteur (`cellStateOf`).
   const engineState = cellStateOf(activity);
   const engineCost = engineState.cost;
-  const cost = TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : (type ? "other" : null);
+  const cost = flaggedCost(item) ?? (TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : (type ? "other" : null));
   const isSpell = item.type === "spell";
   const spellLevel = isSpell ? item.system.level : null;
   // 0.16.5 : une zone déjà posée à déplacer (Rayon de lune) ne dépense pas d'emplacement — ni grisée, ni tiroir des niveaux.

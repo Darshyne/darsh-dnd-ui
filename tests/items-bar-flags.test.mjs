@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { autoEntries, cellView, inactiveRefs, tabOf, tabRefs } from "../module/scripts/adapter/items.mjs";
+import { autoEntries, cellView, flaggedCost, inactiveRefs, tabOf, tabRefs } from "../module/scripts/adapter/items.mjs";
 
 function item(id, flags, type="feat") {
   return {
@@ -39,5 +39,11 @@ describe("DAS UI bar flags", () => {
     const expected = ["Item.dodge", "Item.attack", "Item.dash"];
     expect(autoEntries(actor).map(entry => entry.ref)).toEqual(expected);
     expect(tabRefs(actor, "common")).toEqual(expected);
+  });
+
+  it("lets an external item set the cost the bar shows and filters", () => {
+    expect(flaggedCost(item("retarder", { "darsh-dnd-ui": { barCost: "reaction" } }))).toBe("reaction");
+    expect(flaggedCost(item("odd", { "darsh-dnd-ui": { barCost: "minute" } }))).toBeNull();
+    expect(flaggedCost(item("plain", {}))).toBeNull();
   });
 });
