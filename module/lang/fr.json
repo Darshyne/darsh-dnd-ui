@@ -1,4 +1,12 @@
 {
+  "darsh-dnd-ui": {
+    "Reglages": {
+      "Groupe": {
+        "size": "Tailles",
+        "look": "Apparence"
+      }
+    }
+  },
   "DDU": {
     "Preview": {
       "Title": "Darsh UI — aperçu des portraits",

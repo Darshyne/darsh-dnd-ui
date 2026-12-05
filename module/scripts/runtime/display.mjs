@@ -19,14 +19,17 @@ const AWAKE = "ddu-awake";
  * qu'elles suivent sa propre échelle. La valeur passée prime sur le réglage (appel depuis son `onChange`).
  * @param {object} [options]
  * @param {boolean} [options.auto]
+ * @param {object} [options.preview]  Valeurs pas encore enregistrées (curseur en mouvement dans la fenêtre de réglages), par clé.
  */
-export function applyScale({ auto = setting("scaleAuto") } = {}) {
+export function applyScale({ auto, preview = {} } = {}) {
+  const value = key => (key in preview ? preview[key] : setting(key));
+  auto ??= value("scaleAuto");
   const size = { auto, width: window.innerWidth, height: window.innerHeight };
   let changed = setScale(document.documentElement, scaleFor(size));
-  changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: setting("scaleFrieze") })) || changed;
-  const party = setScale(getParty()?.element, scaleFor({ ...size, percent: setting("scaleParty") }));
-  changed = setScale(getBar()?.element, scaleFor({ ...size, percent: setting("scaleBar") })) || changed;
-  changed = setCellRatio(getBar()?.element) || changed;
+  changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: value("scaleFrieze") })) || changed;
+  const party = setScale(getParty()?.element, scaleFor({ ...size, percent: value("scaleParty") }));
+  changed = setScale(getBar()?.element, scaleFor({ ...size, percent: value("scaleBar") })) || changed;
+  changed = setCellRatio(getBar()?.element, value) || changed;
   if ( party || changed ) getParty()?.place();    // la colonne se centre d'après sa hauteur, qui vient de changer
 }
 
@@ -40,11 +43,11 @@ function setScale(element, scale) {
 }
 
 /** Pose `--ddu-cell-ratio` (réglages « Taille des cases ») sur la Barre ; vrai si la valeur a changé. */
-function setCellRatio(element) {
+function setCellRatio(element, valueOf) {
   if ( !element ) return false;
-  const value = String(cellRatio({ auto: setting("barCellAuto"), percent: setting("barCellSize") }));
-  if ( element.style.getPropertyValue("--ddu-cell-ratio") === value ) return false;
-  element.style.setProperty("--ddu-cell-ratio", value);
+  const ratio = String(cellRatio({ auto: valueOf("barCellAuto"), percent: valueOf("barCellSize") }));
+  if ( element.style.getPropertyValue("--ddu-cell-ratio") === ratio ) return false;
+  element.style.setProperty("--ddu-cell-ratio", ratio);
   return true;
 }
 

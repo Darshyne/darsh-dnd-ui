@@ -1,4 +1,12 @@
 {
+  "darsh-dnd-ui": {
+    "Reglages": {
+      "Groupe": {
+        "size": "Dimensioni",
+        "look": "Aspetto"
+      }
+    }
+  },
   "DDU": {
     "Preview": {
       "Title": "DAS · Combat UI — anteprima dei ritratti",
