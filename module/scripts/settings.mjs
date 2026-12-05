@@ -104,6 +104,7 @@ export function registerFriezeSettings(redraw) {
   world("friezePrepToPlayers", true);
   world("friezeEnemyInitiative", true);
   world("friezeHideDefeated", false);
+  world("friezeDeathSavesPublic", true);
 }
 
 /**

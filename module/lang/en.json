@@ -292,6 +292,10 @@
         "Name": "Strip: remove the defeated",
         "Hint": "Defeated creatures disappear from the players' strip."
       },
+      "friezeDeathSavesPublic": {
+        "Name": "Strip: show death saves to everyone",
+        "Hint": "Off: only the GM and owners see the counters; everyone else only sees that the character is down."
+      },
       "party": {
         "Name": "Party portraits",
         "Hint": "Shows the party's characters in a column at the side of the screen."
