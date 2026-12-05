@@ -307,7 +307,7 @@ export class Bar {
       const view = { ...entry.view, issues };
       this.#views.set(key, { ...entry, view });
       const el = this.element.querySelector(`.ddu-cell[data-container="${entry.container}"][data-index="${entry.index}"]`);
-      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view);
+      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view, entry.zone);
     }
     this.element.classList.toggle("ddu-bar--turn", ctx.myTurn && this.canEdit);
     this.element.querySelector(".ddu-bar__end")?.replaceWith(this.#endButton(ctx));
@@ -731,13 +731,13 @@ export class Bar {
       for ( let i = 0; i < limit; i++, index++ ) {
         const ref = groupRefs[i] ?? null;
         const view = ref ? cellView(this.actor, ref, ctx) : null;
-        if ( view ) this.#views.set(`${container}:${index}`, { container, index, view });
+        if ( view ) this.#views.set(`${container}:${index}`, { container, index, view, zone });
         html += this.#cell(container, index, view, zone);
       }
       return html;
     };
     if ( zone.mode !== "auto" && !zone.sort && zone.group === "none" ) {
-      box.innerHTML = renderCells(refs, Math.max(refs.length, 1));
+      box.innerHTML = renderCells(refs, Math.max(refs.length, cols * rows));
     } else if ( groups.length > 1 ) {
       for ( const [groupIndex, group] of groups.entries() ) {
         const section = document.createElement("section");
@@ -746,12 +746,14 @@ export class Bar {
         const cells = document.createElement("div");
         cells.className = "ddu-bar__group-cells";
         cells.style.setProperty("--ddu-cols", String(cols));
-        cells.innerHTML = renderCells(group.refs, Math.max(group.refs.length, groupIndex === groups.length - 1 ? 1 : 0));
+        const extra = zone.mode !== "auto" && groupIndex === groups.length - 1 ? 1 : 0;
+        cells.innerHTML = renderCells(group.refs, group.refs.length + extra);
         section.append(cells);
         box.append(section);
       }
     } else {
-      box.innerHTML = renderCells(groups[0]?.refs ?? [], Math.max(refs.length, 1));
+      const capacity = zone.mode === "auto" ? 1 : Math.max(cols * rows, refs.length + 1);
+      box.innerHTML = renderCells(groups[0]?.refs ?? [], Math.max(refs.length, capacity));
     }
     return box;
   }
@@ -1176,7 +1178,7 @@ export class Bar {
             return this.#updateWeapons(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
           }
           if ( t.dataset.zoneMode === "auto" ) return;
-          this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.index)));
+          this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.layoutIndex)));
         }
       }
     ], { jQuery: false, fixed: true });

@@ -22,11 +22,11 @@ export function defaultBarConfig() {
     version: 1,
     tabs: [
       builtin("default", { view: true, zones: [
-        zone("common", "common", "legacy", ["common", "weapons"]),
+        zone("common", "common", "legacy", ["common", "weapons"], { sort: false }),
         zone("class", "class", "legacy", ["features", "spells"], { group: "class" }),
         zone("items", "items", "legacy", ["items"])
       ] }),
-      builtin("common", { zones: [zone("common", "tab_common", "legacy", ["common", "weapons"])] }),
+      builtin("common", { zones: [zone("common", "tab_common", "legacy", ["common", "weapons"], { sort: false })] }),
       builtin("class", { zones: [zone("class", "tab_class", "legacy", ["features", "spells"], { group: "class" })] }),
       builtin("items", { zones: [zone("items", "tab_items", "legacy", ["items"])] }),
       builtin("passives", { zones: [zone("passives", "tab_passives", "legacy", ["passives"])] }),

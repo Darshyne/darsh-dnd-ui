@@ -12,7 +12,7 @@ const entries = [
 ];
 
 describe("configuration des onglets et zones de la Barre", () => {
-  it("complète les onglets intégrés avec tri activé et préserve l'ancien Personnalisé manuel", () => {
+  it("trie la Classe mais préserve l'ordre historique de Commun et Personnalisé", () => {
     const config = normalizeBarConfig();
     expect(config).toEqual(defaultBarConfig());
     expect(config.tabs.find(tab => tab.id === "class").zones[0]).toMatchObject({
@@ -21,6 +21,20 @@ describe("configuration des onglets et zones de la Barre", () => {
     expect(config.tabs.find(tab => tab.id === "custom").zones[0]).toMatchObject({
       mode: "manual", sort: false, cellKey: "custom"
     });
+    const commonEntries = [
+      { ref: "Item.dodge", name: "Dodge", category: "common" },
+      { ref: "Item.dash", name: "Dash", category: "common" },
+      { ref: "Item.attack", name: "Attack", category: "weapons" }
+    ];
+    const original = commonEntries.map(entry => entry.ref);
+    for ( const id of ["default", "common"] ) {
+      const zone = config.tabs.find(tab => tab.id === id).zones.find(zone => zone.id === "common");
+      expect(zone.sort).toBe(false);
+      expect(orderedRefs(original, commonEntries, zone.sort)).toEqual(original);
+    }
+    const saved = defaultBarConfig();
+    saved.tabs.find(tab => tab.id === "common").zones[0].sort = true;
+    expect(normalizeBarConfig(saved).tabs.find(tab => tab.id === "common").zones[0].sort).toBe(true);
   });
 
   it("préserve noms, ordre, désactivation et zones configurables", () => {

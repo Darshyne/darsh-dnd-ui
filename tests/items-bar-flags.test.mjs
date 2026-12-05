@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { autoEntries, cellView, inactiveRefs, tabOf } from "../module/scripts/adapter/items.mjs";
+import { autoEntries, cellView, inactiveRefs, tabOf, tabRefs } from "../module/scripts/adapter/items.mjs";
 
 function item(id, flags, type="feat") {
   return {
@@ -26,5 +26,18 @@ describe("DAS UI bar flags", () => {
 
     expect(tabOf(action)).toBe("common");
     expect(autoEntries(actor)).toEqual([{ ref: "Item.retarder", container: "common" }]);
+  });
+
+  it("keeps the original module order for common actions instead of alphabetizing them", () => {
+    const flags = { "darsh-dnd-ui": { barTab: "common" } };
+    const dash = { ...item("dash", flags), name: "Dash", sort: 30 };
+    const dodge = { ...item("dodge", flags), name: "Dodge", sort: 10 };
+    const attack = { ...item("attack", flags), name: "Attack", sort: 20 };
+    const items = [dash, dodge, attack];
+    items.get = id => items.find(entry => entry.id === id);
+    const actor = { items };
+    const expected = ["Item.dodge", "Item.attack", "Item.dash"];
+    expect(autoEntries(actor).map(entry => entry.ref)).toEqual(expected);
+    expect(tabRefs(actor, "common")).toEqual(expected);
   });
 });

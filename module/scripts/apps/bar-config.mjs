@@ -18,13 +18,14 @@ export class BarConfig extends ApplicationV2 {
     id: "ddu-bar-config",
     classes: ["ddu-bar-config", "das-themed"],
     window: { title: "DDU.BarConfig.Title", resizable: true, icon: "fa-solid fa-table-cells" },
-    position: { width: 720, height: 680 }
+    position: { width: 900, height: 720 }
   };
 
   constructor(actor=null, options={}) {
     super(options);
     this.actor = actor;
     this.host = actor ? layoutHost(actor) : null;
+    this.collapsedZones = new Set();
     this.#load();
   }
 
@@ -64,43 +65,62 @@ export class BarConfig extends ApplicationV2 {
 
   #zoneCard(tab, zone, index) {
     const disabled = !this.#editable();
+    const automatic = zone.mode === "auto";
+    const zoneKey = `${tab.id}:${zone.id}`;
+    const zoneName = ["common", "class", "items", "passives", "custom"].includes(zone.id)
+      ? loc(`Bar.Tab.${zone.id}`) : loc("BarConfig.ZoneName");
+    const data = `data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}"`;
     const checked = (field, values, value, label) => `<label class="ddu-bar-config__check">
       <input type="checkbox" data-part="${field}" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" value="${esc(value)}"
-        ${values.includes(value) ? "checked" : ""} ${disabled || zone.mode !== "auto" ? "disabled" : ""}>${esc(label)}</label>`;
+        ${values.includes(value) ? "checked" : ""} ${disabled ? "disabled" : ""}>${esc(label)}</label>`;
     const categories = BAR_CATEGORIES.map(value => checked("category", zone.categories, value, loc(`BarConfig.Category.${value}`))).join("");
     const levels = Array.from({ length: 10 }, (_, level) => checked("level", zone.levels, level, loc(level ? "Bar.SpellLevel" : "Bar.Cantrip", { level }))).join("");
     const costs = BAR_COSTS.map(value => checked("cost", zone.costs, value, loc(`Bar.Filter.${value}`))).join("");
     const groupOptions = BAR_GROUPS.map(value => `<option value="${value}" ${zone.group === value ? "selected" : ""}>${esc(loc(`BarConfig.Group.${value}`))}</option>`).join("");
-    return `<article class="ddu-bar-config__zone" data-zone-card="${esc(zone.id)}">
-      <header>
-        <input type="text" maxlength="40" value="${esc(zone.label ?? "")}" placeholder="${esc(loc("BarConfig.ZoneName"))}"
-          aria-label="${esc(loc("BarConfig.ZoneName"))}" data-part="zoneLabel" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${disabled ? "disabled" : ""}>
-        <select data-part="mode" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${disabled ? "disabled" : ""}>
-          <option value="manual" ${zone.mode !== "auto" ? "selected" : ""}>${esc(loc("BarConfig.Manual"))}</option>
-          <option value="auto" ${zone.mode === "auto" ? "selected" : ""}>${esc(loc("BarConfig.Automatic"))}</option>
-        </select>
-        <button type="button" data-action="zoneUp" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${index === 0 || disabled ? "disabled" : ""} aria-label="${esc(loc("BarConfig.MoveUp"))}">↑</button>
-        <button type="button" data-action="zoneDown" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${index === tab.zones.length - 1 || disabled ? "disabled" : ""} aria-label="${esc(loc("BarConfig.MoveDown"))}">↓</button>
-        <button type="button" data-action="removeZone" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${tab.zones.length < 2 || disabled ? "disabled" : ""}>${esc(loc("BarConfig.RemoveZone"))}</button>
-      </header>
-      <div class="ddu-bar-config__fields">
-        <label>${esc(loc("BarConfig.ZoneWidth"))}<input type="number" min="1" max="24" step="1" data-part="columns"
-          data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" value="${zone.columns ?? ""}" placeholder="${esc(loc("BarConfig.DefaultWidth"))}"
-          ${disabled ? "disabled" : ""}></label>
-        <fieldset><legend>${esc(loc("BarConfig.Categories"))}</legend><div class="ddu-bar-config__checks">${categories}</div></fieldset>
-        <fieldset><legend>${esc(loc("BarConfig.SpellLevels"))}</legend><div class="ddu-bar-config__checks">${levels}</div></fieldset>
+    const collapsed = this.collapsedZones.has(zoneKey);
+    const toggleLabel = esc(loc(collapsed ? "BarConfig.ExpandZone" : "BarConfig.CollapseZone"));
+    const modeFields = `<label>${esc(loc("BarConfig.Mode"))}<select data-part="mode" ${data} ${disabled ? "disabled" : ""}>
+            <option value="manual" ${!automatic ? "selected" : ""}>${esc(loc("BarConfig.Manual"))}</option>
+            <option value="auto" ${automatic ? "selected" : ""}>${esc(loc("BarConfig.Automatic"))}</option>
+          </select></label>
+          <label>${esc(loc("BarConfig.ZoneWidth"))}<input type="number" min="1" max="24" step="1" data-part="columns"
+            ${data} value="${zone.columns ?? ""}" placeholder="${esc(loc("BarConfig.DefaultWidth"))}" ${disabled ? "disabled" : ""}></label>`;
+    const orderFields = `<label>${esc(loc("BarConfig.Grouping"))}<select data-part="group" ${data} ${disabled ? "disabled" : ""}>${groupOptions}</select></label>
+          <label class="ddu-bar-config__check" data-tooltip="${esc(loc("BarConfig.SortHint"))}" title="${esc(loc("BarConfig.SortHint"))}">
+            <input type="checkbox" data-part="sort" ${data} ${zone.sort ? "checked" : ""} ${disabled ? "disabled" : ""}>
+            ${esc(loc("BarConfig.Sort"))}<i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          </label>`;
+    const filters = automatic ? `<fieldset><legend>${esc(loc("BarConfig.Categories"))}</legend>
+          <div class="ddu-bar-config__checks ddu-bar-config__checks--categories">${categories}</div></fieldset>
         <fieldset><legend>${esc(loc("BarConfig.Costs"))}</legend><div class="ddu-bar-config__checks">${costs}</div></fieldset>
-        <label>${esc(loc("BarConfig.Grouping"))}<select data-part="group" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}" ${disabled ? "disabled" : ""}>${groupOptions}</select></label>
-        <label class="ddu-bar-config__check"><input type="checkbox" data-part="sort" data-tab="${esc(tab.id)}" data-zone="${esc(zone.id)}"
-          ${zone.sort ? "checked" : ""} ${disabled ? "disabled" : ""}>${esc(loc("BarConfig.Sort"))}</label>
-      </div>
-      <p class="ddu-bar-config__preview">${esc(this.#zonePreview(zone))}</p>
+        ${zone.categories.includes("spells") ? `<fieldset><legend>${esc(loc("BarConfig.SpellLevels"))}</legend>
+          <div class="ddu-bar-config__checks">${levels}</div></fieldset>` : ""}
+        <div class="ddu-bar-config__zone-options">${orderFields}</div>` : "";
+    return `<article class="ddu-bar-config__zone${collapsed ? " is-collapsed" : ""}" data-zone-card="${esc(zone.id)}" data-zone-key="${esc(zoneKey)}">
+      <header class="ddu-bar-config__zone-header">
+        <button type="button" class="ddu-bar-config__icon ddu-bar-config__toggle" data-action="toggleZone" ${data}
+          aria-expanded="${collapsed ? "false" : "true"}" aria-label="${toggleLabel}" data-tooltip="${toggleLabel}">
+          <i class="fa-solid fa-chevron-right ddu-bar-config__chevron" aria-hidden="true"></i></button>
+        <input type="text" maxlength="40" value="${esc(zone.label ?? "")}" placeholder="${esc(zoneName)}"
+          aria-label="${esc(loc("BarConfig.ZoneName"))}" data-part="zoneLabel" ${data} ${disabled ? "disabled" : ""}>
+        <button type="button" class="ddu-bar-config__icon" data-action="zoneUp" ${data} ${index === 0 || disabled ? "disabled" : ""}
+          aria-label="${esc(loc("BarConfig.MoveUp"))}" data-tooltip="${esc(loc("BarConfig.MoveUp"))}"><i class="fa-solid fa-arrow-up"></i></button>
+        <button type="button" class="ddu-bar-config__icon" data-action="zoneDown" ${data} ${index === tab.zones.length - 1 || disabled ? "disabled" : ""}
+          aria-label="${esc(loc("BarConfig.MoveDown"))}" data-tooltip="${esc(loc("BarConfig.MoveDown"))}"><i class="fa-solid fa-arrow-down"></i></button>
+        <button type="button" class="ddu-bar-config__icon" data-action="removeZone" ${data} ${tab.zones.length < 2 || disabled ? "disabled" : ""}
+          aria-label="${esc(loc("BarConfig.RemoveZone"))}" data-tooltip="${esc(loc("BarConfig.RemoveZone"))}"><i class="fa-solid fa-trash"></i></button>
+      </header>
+      ${collapsed ? "" : `<div class="ddu-bar-config__zone-body">
+        <div class="ddu-bar-config__zone-options">${modeFields}${automatic ? "" : orderFields}</div>
+        ${filters}
+        <p class="ddu-bar-config__preview">${esc(this.#zonePreview(zone))}</p>
+      </div>`}
     </article>`;
   }
 
   async _renderHTML() {
     const root = document.createElement("div");
-    root.className = "ddu-bar-config";
+    root.className = "ddu-bar-config__content";
     if ( !this.actor ) {
       const actors = [...(game.actors ?? [])].filter(actor => ["character", "npc"].includes(actor.type)
         && (game.user.isGM || actor.isOwner));
@@ -113,27 +133,37 @@ export class BarConfig extends ApplicationV2 {
     const tab = this.draft.tabs.find(entry => entry.id === this.selectedTab) ?? this.draft.tabs[0];
     this.selectedTab = tab?.id ?? "default";
     const writable = this.#editable();
-    const tabOptions = this.draft.tabs.map(entry => `<option value="${esc(entry.id)}" ${entry.id === tab?.id ? "selected" : ""}>
-      ${esc(this.#tabLabel(entry))}</option>`).join("");
+    const tabList = this.draft.tabs.map((entry, index) => `<div class="ddu-bar-config__tab-row${entry.id === tab?.id ? " is-active" : ""}${entry.enabled ? "" : " is-disabled"}">
+      <button type="button" class="ddu-bar-config__tab-select" data-action="selectTab" data-tab="${esc(entry.id)}"
+        aria-current="${entry.id === tab?.id ? "page" : "false"}">${esc(this.#tabLabel(entry))}</button>
+      <button type="button" class="ddu-bar-config__icon" data-action="tabUp" data-tab="${esc(entry.id)}" ${index === 0 || !writable ? "disabled" : ""}
+        aria-label="${esc(loc("BarConfig.MoveUp"))}" data-tooltip="${esc(loc("BarConfig.MoveUp"))}"><i class="fa-solid fa-arrow-up"></i></button>
+      <button type="button" class="ddu-bar-config__icon" data-action="tabDown" data-tab="${esc(entry.id)}" ${index === this.draft.tabs.length - 1 || !writable ? "disabled" : ""}
+        aria-label="${esc(loc("BarConfig.MoveDown"))}" data-tooltip="${esc(loc("BarConfig.MoveDown"))}"><i class="fa-solid fa-arrow-down"></i></button>
+    </div>`).join("");
     const zones = (tab?.zones ?? []).map((entry, index) => this.#zoneCard(tab, entry, index)).join("");
     const checked = value => tab?.enabled === value ? "checked" : "";
-    root.innerHTML = `<div class="ddu-bar-config__toolbar">
-        <label>${esc(loc("BarConfig.Tab"))}<select data-part="tab">${tabOptions}</select></label>
+    root.innerHTML = `<div class="ddu-bar-config__layout">
+      <nav class="ddu-bar-config__sidebar" aria-label="${esc(loc("BarConfig.Tab"))}">
+        <div class="ddu-bar-config__tab-list">${tabList}</div>
+        <button type="button" data-action="spellPreset" ${writable ? "" : "disabled"}>${esc(loc("BarConfig.AddSpellsPreset"))}</button>
+        <button type="button" data-action="addTab" ${writable ? "" : "disabled"}><i class="fa-solid fa-plus"></i> ${esc(loc("BarConfig.NewTab"))}</button>
+      </nav>
+      <section class="ddu-bar-config__main">
+      <div class="ddu-bar-config__toolbar">
         <label>${esc(loc("BarConfig.TabName"))}<input type="text" maxlength="40" data-part="tabLabel"
           value="${esc(tab?.label?.startsWith("BarConfig.") ? this.#tabLabel(tab) : (tab?.label ?? ""))}"
           placeholder="${esc(this.#tabLabel(tab ?? {}))}" ${writable ? "" : "disabled"}></label>
         <label class="ddu-bar-config__check"><input type="checkbox" data-part="enabled" ${checked(true)} ${writable ? "" : "disabled"}>
           ${esc(loc("BarConfig.Enabled"))}</label>
-        <button type="button" data-action="tabUp" ${this.draft.tabs.indexOf(tab) === 0 || !writable ? "disabled" : ""}>↑</button>
-        <button type="button" data-action="tabDown" ${this.draft.tabs.indexOf(tab) === this.draft.tabs.length - 1 || !writable ? "disabled" : ""}>↓</button>
-        <button type="button" data-action="addTab" ${writable ? "" : "disabled"}>${esc(loc("BarConfig.AddTab"))}</button>
-        <button type="button" data-action="spellPreset" ${writable ? "" : "disabled"}>${esc(loc("BarConfig.AddSpellsPreset"))}</button>
         <button type="button" data-action="resetTab" ${!tab?.builtin || !writable ? "disabled" : ""}>${esc(loc("BarConfig.ResetTab"))}</button>
         <button type="button" data-action="removeTab" ${tab?.builtin || !writable ? "disabled" : ""}>${esc(loc("BarConfig.RemoveTab"))}</button>
       </div>
       <p class="hint">${esc(loc("BarConfig.Hint"))}</p>
       <section class="ddu-bar-config__zones">${zones}</section>
       <button type="button" data-action="addZone" ${writable ? "" : "disabled"}>${esc(loc("BarConfig.AddZone"))}</button>
+      </section>
+      </div>
       <footer class="ddu-bar-config__actions">
         <button type="button" data-action="save" ${writable ? "" : "disabled"}>${esc(loc("BarConfig.Save"))}</button>
         <button type="button" data-action="cancel">${esc(loc("BarConfig.Cancel"))}</button>
@@ -146,16 +176,12 @@ export class BarConfig extends ApplicationV2 {
   }
 
   _onRender() {
-    const el = this.element;
+    const el = this.element.querySelector(".ddu-bar-config__content");
     el.querySelector("[data-part=actor]")?.addEventListener("change", event => {
       this.actor = game.actors.get(event.currentTarget.value) ?? null;
       this.host = this.actor ? layoutHost(this.actor) : null;
       this.selectedTab = null;
       this.#load();
-      this.render();
-    });
-    el.querySelector("[data-part=tab]")?.addEventListener("change", event => {
-      this.selectedTab = event.currentTarget.value;
       this.render();
     });
     el.addEventListener("change", event => this.#change(event));
@@ -204,6 +230,15 @@ export class BarConfig extends ApplicationV2 {
     if ( !button ) return;
     const action = button.dataset.action;
     const tab = this.draft.tabs.find(entry => entry.id === (button.dataset.tab ?? this.selectedTab));
+    if ( action === "selectTab" && tab ) {
+      this.selectedTab = tab.id;
+      return this.render();
+    }
+    if ( action === "toggleZone" && tab ) {
+      const key = `${tab.id}:${button.dataset.zone}`;
+      if ( !this.collapsedZones.delete(key) ) this.collapsedZones.add(key);
+      return this.render();
+    }
     if ( action === "cancel" ) return this.close();
     if ( action === "save" ) return this.#save();
     if ( action === "addTab" ) {

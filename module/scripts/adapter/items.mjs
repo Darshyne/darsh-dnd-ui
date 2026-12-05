@@ -180,6 +180,7 @@ export function inactiveRefs(actor) {
 export function tabRefs(actor, tab) {
   const items = [...(actor?.items ?? [])].filter(i => tabOf(i) === tab);
   items.sort((a, b) => {
+    if ( tab === "common" ) return (a.sort ?? 0) - (b.sort ?? 0);
     const la = a.type === "spell" ? a.system.level : -1;
     const lb = b.type === "spell" ? b.system.level : -1;
     return (la - lb) || a.name.localeCompare(b.name);
