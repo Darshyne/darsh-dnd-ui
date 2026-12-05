@@ -64,6 +64,10 @@ export function isBasicAction(item) {
   return !!item.getFlag?.("dnd5e-combat", "basicAction");
 }
 
+function hiddenInBar(item) {
+  return item?.getFlag?.("darsh-dnd-ui", "hideInBar") === true;
+}
+
 function hasActivities(item) {
   return (item.system.activities?.size ?? 0) > 0;
 }
@@ -118,9 +122,11 @@ export function isSpellReady(item) {
  * "items" (consommables et autres objets à activité), "passives" (aptitude sans activité qu'on déclenche) ou null.
  */
 export function tabOf(item) {
+  if ( hiddenInBar(item) ) return null;
   // 0.20.2 : la copie d'un sort que dnd5e garde pour une activité « cast » (Ennemi juré → Marque du chasseur, objet magique) — la
   // fiche de dnd5e la cache ; la Barre en faisait une seconde case « non préparé ».
   if ( item?.getFlag?.("dnd5e", "cachedFor") ) return null;
+  if ( item?.getFlag?.("darsh-dnd-ui", "barTab") === "common" ) return "common";
   if ( isBasicAction(item) ) return "common";
   if ( !hasActivities(item) ) return ["feat", "spell"].includes(item.type) ? "passives" : null;
   if ( item.type === "weapon" ) return "common";
@@ -162,6 +168,7 @@ function spellOrder(actor, ref) {
 export function inactiveRefs(actor) {
   const set = new Set();
   for ( const item of actor?.items ?? [] ) {
+    if ( hiddenInBar(item) ) continue;
     if ( ["common", "class", "items"].includes(tabOf(item)) ) continue;
     set.add(`Item.${item.id}`);
     for ( const a of item.system.activities ?? [] ) set.add(`Item.${item.id}.Activity.${a.id}`);
@@ -178,6 +185,35 @@ export function tabRefs(actor, tab) {
     return (la - lb) || a.name.localeCompare(b.name);
   });
   return items.map(i => `Item.${i.id}`);
+}
+
+/** Entrées descriptives pour les filtres des zones automatiques. */
+export function barEntries(actor, { withCosts=false }={}) {
+  const out = [];
+  for ( const item of actor?.items ?? [] ) {
+    if ( hiddenInBar(item) || item.getFlag?.("dnd5e", "cachedFor") ) continue;
+    const tab = tabOf(item);
+    if ( !tab ) continue;
+    if ( item.type === "weapon" && !item.system.equipped && (item.system.type?.value !== "natural") ) continue;
+    if ( item.type === "spell" && !isSpellReady(item) ) continue;
+    const forcedCommon = item.getFlag?.("darsh-dnd-ui", "barTab") === "common";
+    const category = forcedCommon ? "common"
+      : (tab === "common") ? (item.type === "weapon" ? "weapons" : "common")
+        : (tab === "class") ? (item.type === "spell" ? "spells" : "features")
+          : (tab === "passives") ? "passives" : "items";
+    const activity = item.system.activities?.contents?.[0] ?? null;
+    const type = activity?.activation?.type ?? null;
+    const engineCost = withCosts ? cellStateOf(activity).cost : null;
+    const cost = TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : null;
+    out.push({
+      ref: `Item.${item.id}`,
+      name: item.name ?? "",
+      category,
+      level: item.type === "spell" ? Number(item.system.level) || 0 : null,
+      cost
+    });
+  }
+  return out;
 }
 
 /**
@@ -279,6 +315,7 @@ export function cellView(actor, ref, ctx) {
     return { ref, kind: "macro", name: r.macro.name, img: r.macro.img, cost: null, reasons: [], issues: [], spellLevel: null };
   }
   const { item } = r;
+  if ( hiddenInBar(item) ) return null;
   if ( item.getFlag?.("dnd5e", "cachedFor") ) return null;   // 0.20.2 : copie de sort d'une activité « cast » (voir tabOf)
   const activity = r.activity ?? item.system.activities?.contents?.[0] ?? null;
   const type = activity?.activation?.type ?? null;

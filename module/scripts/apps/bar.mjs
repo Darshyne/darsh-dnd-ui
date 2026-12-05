@@ -13,19 +13,20 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
+import { groupedRefs, normalizeBarConfig, orderedRefs, tabById, visibleTabs, zoneEntries } from "../core/bar-config.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
-  refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
+  refOf, resolveRef, validRefs, inactiveRefs, autoEntries, barEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
 } from "../adapter/items.mjs";
 import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
 import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
-import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
+import { layoutHost, readBarConfig, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
@@ -33,6 +34,7 @@ import { combatantOf, currentActor } from "../adapter/party.mjs";
 import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
+import { BarConfig } from "./bar-config.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -62,6 +64,7 @@ export class Bar {
     this.tab = "default";
     this.filter = null;
     this.layout = null;
+    this.barConfig = null;
     this.drag = null;          // { kind: "cell"|"weapon", container, index, set, hand, ref }
     this.dropped = false;
     this.d20 = new D20Panel(this);
@@ -125,12 +128,20 @@ export class Bar {
       if ( this.canEdit && back.restored.length ) equipActive(actor, layout, back.restored);
     }
     if ( layout.v < VERSION ) { layout = withdrawRefs(layout, inactiveRefs(actor)); dirty = true; }
-    const p = populate(layout, autoEntries(actor));
+    const defaultZones = tabById(this.barConfig, "default")?.zones ?? [];
+    const legacyContainers = new Set(defaultZones.filter(zone => zone.mode === "legacy").map(zone => zone.cellKey));
+    const p = populate(layout, autoEntries(actor).filter(entry => legacyContainers.has(entry.container)));
     if ( p.changed ) { layout = p.layout; dirty = true; }
+    const legacyTabs = this.barConfig.tabs.filter(tab => TABS.includes(tab.id)
+      && tab.zones.some(zone => zone.mode === "legacy")).map(tab => tab.id);
     // 0.20.2 : un objet que son classement a changé d'onglet y part (puis populateTab l'y range).
-    const moved = retab(layout, ref => { const item = actor.items.get(ref.split(".")[1]); return item ? tabOf(item) : null; });
+    const moved = retab(layout, ref => {
+      const item = actor.items.get(ref.split(".")[1]);
+      const target = item ? tabOf(item) : null;
+      return legacyTabs.includes(target) ? target : null;
+    }, legacyTabs);
     if ( moved.changed ) { layout = moved.layout; dirty = true; }
-    for ( const tab of TABS ) {
+    for ( const tab of legacyTabs ) {
       const t = populateTab(layout, tab, tabRefs(actor, tab));
       if ( t.changed ) { layout = t.layout; dirty = true; }
     }
@@ -196,6 +207,7 @@ export class Bar {
       this.pending = false;
       // Calculé une fois par acteur montré : un objet ramassé en forme animale ne doit pas changer de clé.
       this.host = actor ? layoutHost(actor) : null;
+      this.barConfig = normalizeBarConfig(this.host ? readBarConfig(this.host) : null);
       // §62 (issue #9) : l'onglet retenu pour ce personnage sur ce client (le filtre, lui, repart à zéro).
       this.tab = this.#restoreTab();
     } else if ( this.pending ) keepLayout = true;   // une écriture est en route : garder le dernier geste
@@ -213,7 +225,15 @@ export class Bar {
       this.element.replaceChildren();
       return;
     }
-    if ( !keepLayout || !this.layout ) this.layout = this.#loadLayout(actor);
+    if ( !keepLayout || !this.layout ) {
+      this.barConfig = normalizeBarConfig(readBarConfig(this.host));
+      this.layout = this.#loadLayout(actor);
+      const enabled = visibleTabs(this.barConfig).map(tab => tab.id);
+      if ( !enabled.includes(this.tab) ) {
+        this.tab = enabled[0] ?? "default";
+        this.#saveTab();
+      }
+    }
     const ctx = this.#context();
     this.ctx = ctx;
 
@@ -624,60 +644,123 @@ export class Bar {
     grid.className = "ddu-bar__grid";
     grid.style.setProperty("--ddu-rows", String(this.layout.rows));
     this.gridRows = this.layout.rows;
-    if ( this.tab === "default" ) {
-      CONTAINERS.forEach((c, i) => {
-        if ( i > 0 ) {
+    const activeTab = tabById(this.barConfig, this.tab);
+    if ( activeTab?.view ) {
+      activeTab.zones.forEach((zone, i) => {
+        const c = zone.cellKey;
+        if ( i > 0 && CONTAINERS.includes(c) ) {
           const sep = document.createElement("div");
           sep.className = "ddu-bar__separator";
-          sep.dataset.left = CONTAINERS[i - 1];
+          sep.dataset.left = activeTab.zones[i - 1].cellKey;
           sep.dataset.right = c;
           sep.dataset.tooltip = loc("Bar.Separator");
           grid.append(sep);
         }
-        grid.append(this.#container(c, this.layout.cells[c], columnsOf(this.layout, c), ctx, this.layout.rows));
+        grid.append(this.#zoneContainer(zone, this.#zoneRefs(zone), zone.columns ?? columnsOf(this.layout, c), ctx, this.layout.rows));
       });
     } else {
-      // Personnalisé et les onglets : toute la largeur ; un onglet s'allonge avec ce qu'il contient, en gardant
-      // toujours une case libre au bout pour y déposer.
-      const key = this.tab === "custom" ? "custom" : tabContainer(this.tab);
-      const refs = this.layout.cells[key] ?? [];
-      const cols = columnsOf(this.layout, key);
-      let last = refs.length - 1;
-      while ( last >= 0 && !refs[last] ) last--;
-      const rows = Math.max(this.layout.rows, Math.ceil((last + 2) / cols));
-      grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
-      this.gridRows = Math.min(rows, 4);
-      grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
-      grid.append(this.#container(key, refs, cols, ctx, rows));
+      for ( const zone of activeTab?.zones ?? [] ) {
+        const refs = this.#zoneRefs(zone);
+        const cols = zone.columns ?? columnsOf(this.layout, zone.cellKey);
+        const rows = Math.max(this.layout.rows, Math.ceil((refs.length + 1) / cols));
+        grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
+        this.gridRows = Math.min(rows, 4);
+        grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
+        grid.append(this.#zoneContainer(zone, refs, cols, ctx, rows));
+      }
     }
     return grid;
   }
 
+  #zoneContainer(zone, refs, cols, ctx, rows) {
+    const container = this.#container(zone, refs, cols, ctx, rows);
+    if ( !zone.label ) return container;
+    const section = document.createElement("section");
+    section.className = "ddu-bar__zone";
+    section.innerHTML = `<div class="ddu-bar__zone-label">${esc(zone.label)}</div>`;
+    section.append(container);
+    return section;
+  }
+
+  #zoneRefs(zone) {
+    const entries = barEntries(this.actor, { withCosts: zone.costs.length > 0 });
+    const refs = this.layout.cells[zone.cellKey] ?? [];
+    if ( zone.mode === "auto" ) {
+      const selected = zoneEntries(entries, zone);
+      const selectedRefs = new Set(selected.map(entry => entry.ref));
+      const remembered = this.layout.zoneOrder?.[zone.cellKey] ?? [];
+      const ordered = [...remembered.filter(ref => selectedRefs.has(ref)),
+        ...selected.filter(entry => !remembered.includes(entry.ref)).map(entry => entry.ref)];
+      return orderedRefs(ordered, selected, zone.sort, game.i18n.lang);
+    }
+    if ( !zone.sort ) return refs;
+    const occupied = refs.filter(Boolean);
+    const ordered = orderedRefs(occupied, entries, true, game.i18n.lang);
+    return [...ordered, ...Array(Math.max(0, refs.length - ordered.length)).fill(null)];
+  }
+
+  #groupLabel(group, entries) {
+    if ( group.id === "features" ) return loc("BarConfig.Group.features");
+    if ( group.id === "spells" ) return loc("BarConfig.Group.spells");
+    if ( group.id.startsWith("level-") ) {
+      const level = Number(group.id.slice(6));
+      return level === 0 ? loc("Bar.Cantrip") : loc("Bar.SpellLevel", { level });
+    }
+    return loc(`BarConfig.Category.${group.id}`);
+  }
+
   /**
-   * @param {string} container   Nom du conteneur ("common", "custom", "tab_class"…).
+   * @param {object} zone Configuration de la zone.
    * @param {(string|null)[]} refs
    * @param {number} cols
    */
-  #container(container, refs, cols, ctx, rows) {
+  #container(zone, refs, cols, ctx, rows) {
+    const container = zone.cellKey;
     // Un nombre de rangées entier, sinon celui de la disposition (0.7.0 passait `true` : une seule rangée affichée).
     if ( !Number.isInteger(rows) || rows < 1 ) rows = this.layout.rows;
     const box = document.createElement("div");
     box.className = "ddu-bar__container";
     box.dataset.container = container;
+    box.dataset.zoneMode = zone.mode;
     box.style.setProperty("--ddu-cols", String(cols));
-    const html = [];
-    for ( let i = 0; i < cols * rows; i++ ) {
-      const ref = refs[i] ?? null;
-      const view = ref ? cellView(this.actor, ref, ctx) : null;
-      if ( view ) this.#views.set(`${container}:${i}`, { container, index: i, view });
-      html.push(this.#cell(container, i, view));
+    const entries = barEntries(this.actor, { withCosts: zone.costs.length > 0 });
+    const groups = groupedRefs(refs.filter(Boolean), entries, zone.group);
+    let index = 0;
+    const renderCells = (groupRefs, limit) => {
+      let html = "";
+      for ( let i = 0; i < limit; i++, index++ ) {
+        const ref = groupRefs[i] ?? null;
+        const view = ref ? cellView(this.actor, ref, ctx) : null;
+        if ( view ) this.#views.set(`${container}:${index}`, { container, index, view });
+        html += this.#cell(container, index, view, zone);
+      }
+      return html;
+    };
+    if ( zone.mode !== "auto" && !zone.sort && zone.group === "none" ) {
+      box.innerHTML = renderCells(refs, Math.max(refs.length, 1));
+    } else if ( groups.length > 1 ) {
+      for ( const [groupIndex, group] of groups.entries() ) {
+        const section = document.createElement("section");
+        section.className = "ddu-bar__group";
+        section.innerHTML = `<div class="ddu-bar__group-label">${esc(this.#groupLabel(group, entries))}</div>`;
+        const cells = document.createElement("div");
+        cells.className = "ddu-bar__group-cells";
+        cells.style.setProperty("--ddu-cols", String(cols));
+        cells.innerHTML = renderCells(group.refs, Math.max(group.refs.length, groupIndex === groups.length - 1 ? 1 : 0));
+        section.append(cells);
+        box.append(section);
+      }
+    } else {
+      box.innerHTML = renderCells(groups[0]?.refs ?? [], Math.max(refs.length, 1));
     }
-    box.innerHTML = html.join("");
     return box;
   }
 
-  #cell(container, index, view) {
-    const attrs = `data-container="${container}" data-index="${index}"`;
+  #cell(container, index, view, zone) {
+    const stored = this.layout.cells[container] ?? [];
+    const storedIndex = view && zone.mode !== "auto" ? stored.indexOf(view.ref) : -1;
+    const attrs = `data-container="${container}" data-index="${index}" data-layout-index="${storedIndex}"
+      data-zone="${esc(zone.id)}" data-zone-mode="${zone.mode}" data-zone-sort="${zone.sort ? "true" : "false"}"`;
     if ( !view ) return `<div class="ddu-cell ddu-cell--empty" ${attrs}></div>`;
     const cls = ["ddu-cell"];
     if ( view.reasons.length || view.issues.length ) cls.push("ddu-cell--disabled");
@@ -689,7 +772,7 @@ export class Bar {
     // A spell with a real choice of slot level (a click opens the level drawer): violet halo and chip, easy to spot in play.
     const levelChoice = view.canUpcast && view.upcast?.length > 1;
     if ( levelChoice ) cls.push("ddu-cell--upcast");
-    const draggable = this.canArrange;
+    const draggable = this.canArrange && !(zone.mode === "auto" && zone.sort);
     const badges = [];
     if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
     else if ( view.quantity !== null && view.quantity !== undefined && view.quantity !== 1 ) {
@@ -722,13 +805,17 @@ export class Bar {
   #tabs() {
     const box = document.createElement("div");
     box.className = "ddu-bar__tabs";
-    const tab = (id, label) => `<button type="button" class="ddu-tab${this.tab === id ? " ddu-tab--active" : ""}"
-      data-action="tab" data-tab="${id}">${esc(label)}</button>`;
-    const classes = classLabel(this.actor) || loc("Bar.Tab.class");
-    box.innerHTML = `<button type="button" class="ddu-tab ddu-tab--default${this.tab === "default" ? " ddu-tab--active" : ""}"
-        data-action="tab" data-tab="default" data-tooltip="${esc(loc("Bar.Tab.default"))}"><i class="fa-solid fa-angles-right"></i></button>`
-      + tab("common", loc("Bar.Tab.common")) + tab("class", classes) + tab("items", loc("Bar.Tab.items"))
-      + tab("passives", loc("Bar.Tab.passives")) + tab("custom", loc("Bar.Tab.custom"));
+    const labelOf = tab => tab.label?.startsWith("BarConfig.") ? loc(tab.label) : tab.label || (tab.id === "class"
+      ? classLabel(this.actor) || loc("Bar.Tab.class")
+      : ["default", "common", "items", "passives", "custom"].includes(tab.id)
+        ? loc(`Bar.Tab.${tab.id}`) : loc("BarConfig.NewTab"));
+    box.innerHTML = visibleTabs(this.barConfig).map(tab => {
+      const label = labelOf(tab);
+      const isDefault = tab.id === "default";
+      return `<button type="button" class="ddu-tab${isDefault ? " ddu-tab--default" : ""}${this.tab === tab.id ? " ddu-tab--active" : ""}"
+        data-action="tab" data-tab="${esc(tab.id)}" data-tooltip="${esc(label)}">${isDefault ? '<i class="fa-solid fa-angles-right"></i>' : esc(label)}</button>`;
+    }).join("") + `<button type="button" class="ddu-tab ddu-tab--config" data-action="barConfig"
+      data-tooltip="${esc(loc("BarConfig.Open"))}" aria-label="${esc(loc("BarConfig.Open"))}"><i class="fa-solid fa-gear"></i></button>`;
     return box;
   }
 
@@ -857,6 +944,7 @@ export class Bar {
         this.tab = target.dataset.tab;
         this.#saveTab();
         return this.render({ keepLayout: true });
+      case "barConfig": return this.openBarConfig();
       case "lock": return this.#update({ ...this.layout, locked: !this.layout.locked });
       case "addRow": return this.#update(setRows(this.layout, this.layout.rows + 1));
       case "removeRow": return this.#update(setRows(this.layout, this.layout.rows - 1));
@@ -923,8 +1011,9 @@ export class Bar {
 
   #restoreTab() {
     const key = this.#tabKey();
-    const { tab, stale } = rememberedTab(setting("barTabs"), key, !!setting("barRememberTab"));
-    if ( stale ) game.settings.set(MODULE_ID, "barTabs", rememberTab(setting("barTabs"), key, "default"));
+    const tabs = visibleTabs(this.barConfig).map(tab => tab.id);
+    const { tab, stale } = rememberedTab(setting("barTabs"), key, !!setting("barRememberTab"), tabs);
+    if ( stale ) game.settings.set(MODULE_ID, "barTabs", rememberTab(setting("barTabs"), key, "default", tabs));
     return tab;
   }
 
@@ -933,7 +1022,8 @@ export class Bar {
     const key = this.#tabKey();
     const memory = setting("barTabs") ?? {};
     if ( (memory[key] ?? "default") === this.tab ) return;
-    game.settings.set(MODULE_ID, "barTabs", rememberTab(memory, key, this.tab));
+    game.settings.set(MODULE_ID, "barTabs", rememberTab(memory, key, this.tab,
+      visibleTabs(this.barConfig).map(tab => tab.id)));
   }
 
   #toggleFilter(button) {
@@ -1078,12 +1168,14 @@ export class Bar {
       },
       {
         label: "DDU.Bar.Menu.Remove", icon: '<i class="fa-solid fa-trash"></i>',
-        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && !t.classList.contains("ddu-weapon--summoned"),
+        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && t.dataset.zoneMode !== "auto"
+          && !t.classList.contains("ddu-weapon--summoned"),
         onClick: (_e, t) => {
           if ( this.locked ) return;
           if ( t.classList.contains("ddu-weapon") ) {
             return this.#updateWeapons(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
           }
+          if ( t.dataset.zoneMode === "auto" ) return;
           this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.index)));
         }
       }
@@ -1218,6 +1310,12 @@ export class Bar {
     return new WeaponSetsConfig(this).render({ force: true });
   }
 
+  openBarConfig(actor=this.actor) {
+    const app = new BarConfig(actor);
+    app.bar = this;
+    return app.render({ force: true });
+  }
+
   /**
    * §52: puts an object (`Item.<id>`) in a slot, or empties it (null) — same rules as drag and drop. 2026-12-01: `from` (`{set, hand}`),
    * the slot it was dragged from — a move: that slot is emptied; without it, a copy (an object may sit in several sets).
@@ -1322,11 +1420,11 @@ export class Bar {
       if ( !item || (hand === 1 && !offhandMode(item)) ) return null;
       return cell(held[hand], { hand });
     }));
-    add("default", loc("Bar.Tab.default"), CONTAINERS.flatMap(c => this.layout.cells[c] ?? []).map(ref => cell(ref)));
-    add("custom", loc("Bar.Tab.custom"), (this.layout.cells.custom ?? []).map(ref => cell(ref)));
-    for ( const tab of ["common", "class", "items"] ) {
-      const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
-      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => cell(ref)));
+    for ( const tab of visibleTabs(this.barConfig) ) {
+      const label = tab.id === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class"))
+        : tab.label?.startsWith("BarConfig.") ? loc(tab.label) : tab.label || (["default", "common", "items", "passives", "custom"].includes(tab.id)
+          ? loc(`Bar.Tab.${tab.id}`) : loc("BarConfig.NewTab"));
+      add(tab.id, label, tab.zones.flatMap(zone => this.#zoneRefs(zone)).map(ref => cell(ref)));
     }
     return out;
   }
@@ -1408,7 +1506,11 @@ export class Bar {
     this.drag = null;
     if ( !this.canArrange ) return;
     if ( cell ) {
-      this.drag = { kind: "cell", container: cell.dataset.container, index: Number(cell.dataset.index), ref: cell.dataset.ref };
+      if ( cell.dataset.zoneMode === "auto" && cell.dataset.zoneSort === "true" ) return event.preventDefault();
+      this.drag = {
+        kind: "cell", container: cell.dataset.container, index: Number(cell.dataset.layoutIndex),
+        zone: cell.dataset.zone, zoneMode: cell.dataset.zoneMode, zoneSort: cell.dataset.zoneSort === "true", ref: cell.dataset.ref
+      };
     } else if ( weapon ) {
       // §76: nothing leaves the summoned set.
       if ( weapon.classList.contains("ddu-weapon--summoned") ) return event.preventDefault();
@@ -1429,7 +1531,11 @@ export class Bar {
     const ammo = event.target.closest?.(".ddu-ammo");
     if ( ammo ) return { kind: "ammo", el: ammo, hand: Number(ammo.dataset.weaponHand) };
     const cell = event.target.closest?.(".ddu-cell");
-    if ( cell ) return { kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.index) };
+    if ( cell ) return {
+      kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.layoutIndex),
+      displayIndex: Number(cell.dataset.index), zone: cell.dataset.zone, zoneMode: cell.dataset.zoneMode,
+      zoneSort: cell.dataset.zoneSort === "true", ref: cell.dataset.ref || null
+    };
     const weapon = event.target.closest?.(".ddu-weapon");
     if ( weapon ) {
       return { kind: "weapon", el: weapon, set: this.#weaponKey(weapon.dataset.weaponSet), hand: Number(weapon.dataset.weaponHand) };
@@ -1468,20 +1574,46 @@ export class Bar {
         return this.#placeWeapon(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
       }
       if ( this.#handsOnly(drag.ref) ) return;
+      if ( target.zoneMode === "auto" ) {
+        const zone = this.barConfig.tabs.flatMap(tab => tab.zones).find(entry => entry.cellKey === target.container);
+        if ( !zone || zone.sort ) return ui.notifications.warn(loc("BarConfig.DisableSortToReorder"));
+        const entries = zoneEntries(barEntries(this.actor, { withCosts: zone.costs.length > 0 }), zone);
+        if ( !entries.some(entry => entry.ref === drag.ref) ) return ui.notifications.warn(loc("BarConfig.AutoDropRejected"));
+        const refs = this.#zoneRefs(zone).filter(Boolean);
+        const previous = refs.indexOf(drag.ref);
+        if ( previous >= 0 ) refs.splice(previous, 1);
+        const index = Math.max(0, Math.min(target.displayIndex - (previous >= 0 && previous < target.displayIndex ? 1 : 0), refs.length));
+        refs.splice(index, 0, drag.ref);
+        return this.#update(setZoneOrder(this.layout, zone.cellKey, refs));
+      }
+      if ( drag.zoneMode === "auto" ) {
+        const list = this.layout.cells[target.container] ?? [];
+        const index = (target.ref ? list.indexOf(target.ref) : -1) >= 0
+          ? list.indexOf(target.ref) : Math.max(0, list.findIndex(ref => !ref));
+        return this.#update(place(this.layout, target.container, index < 0 ? list.length : index, drag.ref));
+      }
+      const targetList = this.layout.cells[target.container] ?? [];
+      const targetIndex = target.index < 0 ? Math.max(0, targetList.findIndex(ref => !ref)) : target.index;
+      const targetSlot = { ...target, index: targetIndex < 0 ? targetList.length : targetIndex };
       // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
       // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
       if ( drag.kind === "cell" && isMove(drag.container, target.container) ) {
-        return this.#update(move(this.layout, drag, target));
+        if ( drag.zoneSort && drag.container === target.container ) return;
+        return this.#update(move(this.layout, drag, targetSlot));
       }
-      return this.#update(place(this.layout, target.container, target.index, drag.ref));
+      return this.#update(place(this.layout, target.container, targetSlot.index, drag.ref));
     }
 
     // Depuis une fiche, un compendium, la barre de macros.
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const doc = data?.uuid ? await fromUuid(data.uuid) : null;
     if ( !doc ) return;
+    if ( target.zoneMode === "auto" ) return ui.notifications.warn(loc("BarConfig.AutoDropRejected"));
+    const targetList = this.layout.cells[target.container] ?? [];
+    const firstEmpty = targetList.findIndex(ref => !ref);
+    const targetIndex = target.index < 0 ? (firstEmpty < 0 ? targetList.length : firstEmpty) : target.index;
     if ( doc.documentName === "Macro" ) {
-      if ( target.kind === "cell" ) this.#update(place(this.layout, target.container, target.index, `Macro.${doc.id}`));
+      if ( target.kind === "cell" ) this.#update(place(this.layout, target.container, targetIndex, `Macro.${doc.id}`));
       return;
     }
     const item = doc.documentName === "Item" ? doc : doc.item;
@@ -1496,7 +1628,7 @@ export class Bar {
       return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
     }
     if ( this.#handsOnly(ref) ) return;
-    this.#update(place(this.layout, target.container, target.index, ref));
+    this.#update(place(this.layout, target.container, targetIndex, ref));
   }
 
   /**
@@ -1547,7 +1679,7 @@ export class Bar {
     const drag = this.drag;
     this.drag = null;
     this.#clearDrop();
-    if ( !drag || this.dropped || !this.canEdit ) return;
+    if ( !drag || this.dropped || !this.canEdit || drag.zoneMode === "auto" ) return;
     const inside = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("#ddu-bar");
     if ( inside || this.locked ) return;
     if ( drag.kind === "weapon" ) return this.#updateWeapons(setWeapon(this.layout, drag.set, drag.hand, null));

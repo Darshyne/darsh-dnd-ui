@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows,
-  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, VERSION
+  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
 
 describe("version 2 : passifs retirés", () => {
@@ -23,6 +23,13 @@ describe("version 2 : passifs retirés", () => {
 });
 
 describe("onglets conteneurs", () => {
+  it("mémorise l'ordre manuel d'une zone automatique sans doublons", () => {
+    const layout = setZoneOrder(emptyLayout(), "zone_spells", ["Item.b", "Item.a", "Item.b"]);
+    expect(layout.zoneOrder.zone_spells).toEqual(["Item.b", "Item.a"]);
+    expect(setZoneOrder(layout, "zone_spells", ["Item.b", "Item.a"])).toBe(layout);
+    expect(setZoneOrder(layout, "unsafe.key", ["Item.c"])).toBe(layout);
+    expect(cleanup(layout, new Set(["Item.a"])).layout.zoneOrder.zone_spells).toEqual(["Item.a"]);
+  });
   it("remplis au départ, dans l'ordre, et prolongés au besoin", () => {
     const { layout, changed } = populateTab(emptyLayout(), "class", ["Item.a", "Item.b", "Item.c"]);
     expect(changed).toBe(true);

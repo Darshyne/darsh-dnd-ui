@@ -7,12 +7,20 @@
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
+import { BarConfig } from "../apps/bar-config.mjs";
 import { TABS } from "../core/settings-tabs.mjs";
 
-const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true) });
+const OPEN = Object.freeze({
+  theme: () => new ThemeEditor().render(true),
+  barConfig: () => new BarConfig().render(true)
+});
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
+    game.settings.registerMenu(MODULE_ID, "barConfigMenu", {
+      name: "DDU.SettingsWindow.Tool.barConfig.Name", label: "DDU.SettingsWindow.Tool.barConfig.Button",
+      hint: "DDU.SettingsWindow.Tool.barConfig.Hint", icon: "fa-solid fa-table-cells", type: BarConfig, restricted: false
+    });
     const register = game.modules.get("dnd5e-combat")?.api?.settings?.registerWindow;
     if ( typeof register !== "function" ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
     register({
@@ -24,5 +32,6 @@ export function registerSettingsWindow() {
     });
     // Le bouton des couleurs passe dans la fenêtre (onglet Apparence) : il quitte la liste de Foundry.
     game.settings.menus.delete(`${MODULE_ID}.themeMenu`);
+    game.settings.menus.delete(`${MODULE_ID}.barConfigMenu`);
   });
 }

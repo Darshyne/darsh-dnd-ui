@@ -14,11 +14,11 @@ export const BAR_TABS = Object.freeze(["default", ...TABS, "custom"]);
  * @param {boolean} enabled   Le réglage « Se souvenir de l'onglet choisi ».
  * @returns {{tab: string, stale: boolean}}  stale : la valeur retenue n'est plus un onglet (à oublier).
  */
-export function rememberedTab(memory, key, enabled) {
+export function rememberedTab(memory, key, enabled, tabs=BAR_TABS) {
   if ( !enabled || !key ) return { tab: "default", stale: false };
   const saved = memory?.[key];
   if ( saved === undefined || saved === null ) return { tab: "default", stale: false };
-  if ( !BAR_TABS.includes(saved) ) return { tab: "default", stale: true };
+  if ( !tabs.includes(saved) ) return { tab: "default", stale: true };
   return { tab: saved, stale: false };
 }
 
@@ -26,10 +26,10 @@ export function rememberedTab(memory, key, enabled) {
  * La mémoire après un choix d'onglet. La vue par défaut n'est pas écrite (elle est l'absence de choix) : la clé est retirée.
  * @returns {object}  Un nouvel objet ; la mémoire reçue n'est pas modifiée.
  */
-export function rememberTab(memory, key, tab) {
+export function rememberTab(memory, key, tab, tabs=BAR_TABS) {
   const next = { ...(memory ?? {}) };
   if ( !key ) return next;
-  if ( (tab === "default") || !BAR_TABS.includes(tab) ) delete next[key];
+  if ( (tab === "default") || !tabs.includes(tab) ) delete next[key];
   else next[key] = tab;
   return next;
 }

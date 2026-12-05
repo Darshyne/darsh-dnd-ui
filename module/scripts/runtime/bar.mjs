@@ -31,6 +31,26 @@ const onlyMoved = changes => Object.keys(changes ?? {}).every(k => MOVE_KEYS.has
 export function registerBar() {
   const redraw = () => bar?.scheduleRender();
   const mine = actor => !!bar?.actor && (actor?.id === bar.actor.id);
+  route("renderBaseActorSheet", "bar configuration", app => {
+    const actor = app?.document ?? app?.actor;
+    if ( !actor || !(game.user.isGM || actor.isOwner) ) return;
+    const root = app.element instanceof HTMLElement ? app.element : app.element?.[0];
+    const header = root?.querySelector(".window-header");
+    if ( !header || header.querySelector("[data-action='openBarConfig']") ) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "header-control icon";
+    button.dataset.action = "openBarConfig";
+    button.dataset.tooltip = "DDU.BarConfig.Open";
+    button.setAttribute("aria-label", game.i18n.localize("DDU.BarConfig.Open"));
+    button.innerHTML = '<i class="fa-solid fa-table-cells"></i>';
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      bar?.openBarConfig(actor);
+    });
+    header.prepend(button);
+  });
   // 0.25.1 : tant que le token de la Barre marche, elle ne se redessine pas ; une seule fois, immobile depuis un demi-seconde. Une
   // marche au clic du moteur enchaîne des déplacements du cœur ; sur The Forge chaque morceau attend le serveur, et l'ancien délai fixe
   // (0,4 s) expirait en pleine marche — un redessin complet par morceau, l'animation figée. En marche : déplacement du cœur en attente ou

@@ -18,9 +18,9 @@ describe("fenêtre de réglages", () => {
     expect(new Set(placed).size).toBe(placed.length);
     expect([...placed].sort()).toEqual(visibleKeys().sort());
   });
-  it("chaque outil a un id ; l'éditeur de couleurs est ouvert à tous", () => {
+  it("chaque outil a un id et les éditeurs sont ouverts à tous", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
-    expect(tools.map(t => t.id)).toEqual(["theme"]);
-    expect(tools[0].everyone).toBe(true);
+    expect(tools.map(t => t.id)).toEqual(["theme", "barConfig"]);
+    expect(tools.every(tool => tool.everyone)).toBe(true);
   });
 });

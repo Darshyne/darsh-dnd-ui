@@ -41,6 +41,7 @@ export function emptyLayout() {
     },
     known: [],
     tabKnown: Object.fromEntries(TABS.map(t => [tabContainer(t), []])),
+    zoneOrder: {},
     weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [], temp: [], wield: null }
   };
 }
@@ -108,6 +109,9 @@ export function normalize(raw) {
     weapons: normalizeSummoned(normalizeWeapons(raw.weapons), raw.weapons),
     v: Number(raw.v) || 1,
     known: Array.isArray(raw.known) ? [...raw.known] : [],
+    zoneOrder: Object.fromEntries(Object.entries(raw.zoneOrder ?? {})
+      .filter(([key, refs]) => /^[A-Za-z0-9_-]{1,48}$/.test(key) && Array.isArray(refs))
+      .map(([key, refs]) => [key, [...new Set(refs.filter(ref => typeof ref === "string"))]])),
     tabKnown: Object.fromEntries(TABS.map(t => {
       const k = tabContainer(t);
       return [k, Array.isArray(raw.tabKnown?.[k]) ? [...raw.tabKnown[k]] : []];
@@ -121,7 +125,7 @@ export function normalize(raw) {
 
 /** Colonnes d'un conteneur (Personnalisé et les onglets prennent toute la largeur). */
 export function columnsOf(layout, container) {
-  if ( container === "custom" || isTabContainer(container) ) return totalColumns(layout);
+  if ( container === "custom" || isTabContainer(container) || (typeof container === "string" && container.startsWith("zone_")) ) return totalColumns(layout);
   return layout.widths[container] ?? 1;
 }
 
@@ -142,9 +146,9 @@ export function isMove(from, to) {
  * @param {(ref: string) => string|null} tabFor  L'onglet où l'objet se range aujourd'hui (null : aucun, ou objet disparu — laissé).
  * @returns {{layout: object, changed: boolean}}
  */
-export function retab(layout, tabFor) {
+export function retab(layout, tabFor, tabs=TABS) {
   let out = null;
-  for ( const tab of TABS ) {
+  for ( const tab of tabs ) {
     const key = tabContainer(tab);
     (layout.cells[key] ?? []).forEach((ref, i) => {
       if ( !ref ) return;
@@ -203,6 +207,17 @@ export function place(layout, container, index, ref) {
   const list = out.cells[container] ??= [];
   while ( list.length <= index ) list.push(null);
   list[index] = ref;
+  return out;
+}
+
+/** Persists the order of an automatically selected zone without changing its live membership. */
+export function setZoneOrder(layout, key, refs) {
+  if ( !/^[A-Za-z0-9_-]{1,48}$/.test(key) || !Array.isArray(refs) ) return layout;
+  const order = [...new Set(refs.filter(ref => typeof ref === "string"))];
+  if ( JSON.stringify(layout.zoneOrder?.[key] ?? []) === JSON.stringify(order) ) return layout;
+  const out = clone(layout);
+  out.zoneOrder ??= {};
+  out.zoneOrder[key] = order;
   return out;
 }
 
@@ -273,6 +288,10 @@ export function cleanup(layout, valid) {
   for ( const [k, list] of Object.entries(out.tabKnown ?? {}) ) {
     const kept = list.filter(ref => valid.has(ref));
     if ( kept.length !== list.length ) { out.tabKnown[k] = kept; changed = true; }
+  }
+  for ( const [key, refs] of Object.entries(out.zoneOrder ?? {}) ) {
+    const kept = refs.filter(ref => valid.has(ref));
+    if ( kept.length !== refs.length ) { out.zoneOrder[key] = kept; changed = true; }
   }
   // 0.19.0 : une arme qui quitte la fiche (lâchée, lancée, posée) laisse sa place — retenue (`weapons.lost`) pour l'y remettre
   // quand elle revient (restoreLost). Les plus anciennes s'oublient au-delà de LOST_MAX.
