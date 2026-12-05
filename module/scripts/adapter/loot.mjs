@@ -9,19 +9,24 @@ export const LOOT_ID = "darsh-loot";
 /** Hook de Loot & Trade quand le MJ change la fusion de Chercher et de la fouille, ou la fouille en combat. */
 export const LOOT_SEARCH_MODE_HOOK = `${LOOT_ID}.searchMode`;
 
-function lootApi() {
-  const loot = game.modules.get(LOOT_ID);
-  return loot?.active ? loot.api ?? null : null;
-}
-
 /** L'item « Fouiller les environs » de Loot & Trade (une action de base, rangée avec « Chercher ») ? */
 export const isLootSearch = item => item?.flags?.[LOOT_ID]?.searchAction === true;
 
 /** L'item « Fouiller les environs » de Loot & Trade est-il à cacher de la Barre (action non proposée maintenant) ? */
 export function lootSearchHidden(item) {
   if ( !isLootSearch(item) ) return false;
-  const available = lootApi()?.searchAvailable;
-  if ( typeof available !== "function" ) return true;
+  const loot = game.modules.get(LOOT_ID);
+  if ( !loot?.active ) return true;
+  const available = loot.api?.searchAvailable;
+  // Loot & Trade publie son API à son `ready`, après celui de la Barre : ses réglages (enregistrés à l'`init`) décident d'ici là.
+  if ( typeof available !== "function" ) return !settingsAvailable();
   try { return available() !== true; }
   catch { return true; }
+}
+
+function settingsAvailable() {
+  try {
+    if ( game.settings.get(LOOT_ID, "searchMerge") === true ) return false;
+    return (game.combat?.started !== true) || (game.settings.get(LOOT_ID, "searchInCombat") === true);
+  } catch { return false; }
 }

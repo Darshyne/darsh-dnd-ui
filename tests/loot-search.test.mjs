@@ -16,6 +16,18 @@ describe("« Fouiller les environs » dans la Barre", () => {
     expect(tabOf(searchItem)).toBeNull();
   });
 
+  it("avant l'API de Loot & Trade (son `ready` passe après celui de la Barre), ses réglages décident", () => {
+    const settings = { searchMerge: false, searchInCombat: false };
+    globalThis.game = { modules: { get: () => ({ active: true }) }, settings: { get: (_m, k) => settings[k] }, combat: null };
+    expect(tabOf(searchItem)).toBe("common");
+    game.combat = { started: true };
+    expect(tabOf(searchItem)).toBeNull();
+    settings.searchInCombat = true;
+    expect(tabOf(searchItem)).toBe("common");
+    settings.searchMerge = true;
+    expect(tabOf(searchItem)).toBeNull();
+  });
+
   it("rangée avec les actions de base (« Chercher ») quand Loot & Trade la propose", () => {
     withLoot({ searchAvailable: () => true });
     expect(tabOf(searchItem)).toBe("common");
