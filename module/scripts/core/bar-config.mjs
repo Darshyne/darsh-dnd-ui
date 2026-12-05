@@ -9,8 +9,8 @@ export const BAR_GROUPS = Object.freeze(["none", "category", "class", "level"]);
 const copy = value => JSON.parse(JSON.stringify(value));
 const safeId = value => (typeof value === "string") && /^[A-Za-z0-9_-]{1,48}$/.test(value);
 
-function zone(id, cellKey, mode, categories, { sort=true, group="none", levels=[], costs=[] }={}) {
-  return { id, cellKey, label: "", mode, categories, levels, costs, sort, group, columns: null };
+function zone(id, cellKey, mode, categories, { sort=true, group="none", levels=[], costs=mode === "auto" ? [...BAR_COSTS] : [], limit=null }={}) {
+  return { id, cellKey, label: "", mode, categories, levels, costs, sort, group, columns: null, limit };
 }
 
 function builtin(id, { enabled=true, zones=[], view=false }={}) {
@@ -18,18 +18,19 @@ function builtin(id, { enabled=true, zones=[], view=false }={}) {
 }
 
 export function defaultBarConfig() {
+  // Zones automatiques, comme la Barre d'origine : chaque onglet montre ce qui s'y range, sans case vide ; tous les coûts cochés.
   return {
     version: 1,
     tabs: [
       builtin("default", { view: true, zones: [
-        zone("common", "common", "legacy", ["common", "weapons"], { sort: false }),
-        zone("class", "class", "legacy", ["features", "spells"], { group: "class" }),
-        zone("items", "items", "legacy", ["items"])
+        zone("common", "common", "auto", ["common", "weapons"], { sort: false }),
+        zone("class", "class", "auto", ["features", "spells"], { group: "class" }),
+        zone("items", "items", "auto", ["items"], { limit: 4 })
       ] }),
-      builtin("common", { zones: [zone("common", "tab_common", "legacy", ["common", "weapons"], { sort: false })] }),
-      builtin("class", { zones: [zone("class", "tab_class", "legacy", ["features", "spells"], { group: "class" })] }),
-      builtin("items", { zones: [zone("items", "tab_items", "legacy", ["items"])] }),
-      builtin("passives", { zones: [zone("passives", "tab_passives", "legacy", ["passives"])] }),
+      builtin("common", { zones: [zone("common", "tab_common", "auto", ["common", "weapons"], { sort: false })] }),
+      builtin("class", { zones: [zone("class", "tab_class", "auto", ["features", "spells"], { group: "class" })] }),
+      builtin("items", { zones: [zone("items", "tab_items", "auto", ["items"])] }),
+      builtin("passives", { zones: [zone("passives", "tab_passives", "auto", ["passives"])] }),
       builtin("custom", { zones: [zone("custom", "custom", "manual", [], { sort: false })] })
     ]
   };
@@ -52,8 +53,20 @@ function normalizeZone(raw, fallbackId) {
     costs,
     sort: raw.sort !== false,
     group: BAR_GROUPS.includes(raw.group) ? raw.group : "none",
-    columns: Number.isInteger(raw.columns) ? Math.max(1, Math.min(24, raw.columns)) : null
+    columns: Number.isInteger(raw.columns) ? Math.max(1, Math.min(24, raw.columns)) : null,
+    limit: normalizeLimit(raw.limit)
   };
+}
+
+/** Nombre maximal d'objets affichés dans une zone : entier de 1 à 99, ou null (sans limite). */
+export function normalizeLimit(value) {
+  return Number.isInteger(value) ? Math.max(1, Math.min(99, value)) : null;
+}
+
+/** Les références que la zone affiche, coupées à sa limite. */
+export function limitedRefs(refs, zoneConfig) {
+  const limit = normalizeLimit(zoneConfig?.limit);
+  return limit ? refs.slice(0, limit) : refs;
 }
 
 /**
@@ -70,7 +83,11 @@ export function normalizeBarConfig(raw) {
     const zones = Array.isArray(saved.zones) ? saved.zones.map((candidate, index) => {
       const baseZone = base.zones.find(zone => zone.id === candidate?.id);
       const normalized = normalizeZone(candidate, baseZone?.id ?? `zone${index + 1}`);
-      if ( normalized && baseZone ) normalized.cellKey = baseZone.cellKey;
+      if ( normalized && baseZone ) {
+        normalized.cellKey = baseZone.cellKey;
+        // Configuration enregistrée avant la limite : la zone intégrée reprend la sienne par défaut.
+        if ( !("limit" in candidate) ) normalized.limit = baseZone.limit;
+      }
       return normalized;
     }).filter(Boolean) : copy(base.zones);
     if ( !zones.length ) zones.push(copy(base.zones[0]));
@@ -111,12 +128,19 @@ export function tabById(config, id) {
   return normalizeBarConfig(config).tabs.find(tab => tab.id === id) ?? null;
 }
 
+/** Filtre de coût effectif : tous les coûts cochés (ou aucun) ne filtrent rien — une incantation d'une minute reste. */
+export function costFilter(zoneConfig) {
+  const costs = zoneConfig?.costs ?? [];
+  return BAR_COSTS.every(cost => costs.includes(cost)) ? [] : costs;
+}
+
 export function zoneEntries(entries, zoneConfig) {
   if ( zoneConfig.mode !== "auto" ) return [];
+  const costs = costFilter(zoneConfig);
   return entries.filter(entry => {
     if ( !zoneConfig.categories.includes(entry.category) ) return false;
     if ( entry.category === "spells" && zoneConfig.levels.length && !zoneConfig.levels.includes(entry.level) ) return false;
-    if ( zoneConfig.costs.length && !zoneConfig.costs.includes(entry.cost) ) return false;
+    if ( costs.length && !costs.includes(entry.cost) ) return false;
     return true;
   });
 }

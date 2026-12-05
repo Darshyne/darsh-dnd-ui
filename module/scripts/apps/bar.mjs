@@ -13,10 +13,10 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
-import { groupedRefs, normalizeBarConfig, orderedRefs, tabById, visibleTabs, zoneEntries } from "../core/bar-config.mjs";
+import { groupedRefs, limitedRefs, normalizeBarConfig, orderedRefs, tabById, visibleTabs, zoneEntries } from "../core/bar-config.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
@@ -38,6 +38,21 @@ import { BarConfig } from "./bar-config.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+
+/**
+ * Molette sur une section qui déborde : défilement horizontal (les rangées restent fixes). Sans débordement dans le sens
+ * voulu, la molette garde son effet ordinaire.
+ */
+function scrollSideways(event) {
+  if ( event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) ) return;
+  const box = event.target.closest?.(".ddu-bar__container");
+  if ( !box || box.scrollWidth <= box.clientWidth ) return;
+  const max = box.scrollWidth - box.clientWidth;
+  const next = Math.min(max, Math.max(0, box.scrollLeft + event.deltaY));
+  if ( next === box.scrollLeft ) return;
+  event.preventDefault();
+  box.scrollLeft = next;
+}
 
 /**
  * Issue #31 du moteur : la règle maison des potions de soins (action Bonus : soin lancé ; action : soin maximal) — `api.ui.potion` du
@@ -662,13 +677,10 @@ export class Bar {
       for ( const zone of activeTab?.zones ?? [] ) {
         const refs = this.#zoneRefs(zone);
         const cols = zone.columns ?? columnsOf(this.layout, zone.cellKey);
-        const rows = Math.max(this.layout.rows, Math.ceil((refs.length + 1) / cols));
-        grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
-        this.gridRows = Math.min(rows, 4);
-        grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
-        grid.append(this.#zoneContainer(zone, refs, cols, ctx, rows));
+        grid.append(this.#zoneContainer(zone, refs, cols, ctx, this.layout.rows));
       }
     }
+    grid.addEventListener("wheel", scrollSideways, { passive: false });
     return grid;
   }
 
@@ -683,6 +695,10 @@ export class Bar {
   }
 
   #zoneRefs(zone) {
+    return limitedRefs(this.#allZoneRefs(zone), zone);
+  }
+
+  #allZoneRefs(zone) {
     const entries = barEntries(this.actor, { withCosts: zone.costs.length > 0 });
     const refs = this.layout.cells[zone.cellKey] ?? [];
     if ( zone.mode === "auto" ) {
@@ -722,9 +738,10 @@ export class Bar {
     box.className = "ddu-bar__container";
     box.dataset.container = container;
     box.dataset.zoneMode = zone.mode;
-    box.style.setProperty("--ddu-cols", String(cols));
+    box.style.setProperty("--ddu-view-cols", String(cols));
     const entries = barEntries(this.actor, { withCosts: zone.costs.length > 0 });
     const groups = groupedRefs(refs.filter(Boolean), entries, zone.group);
+    const cap = n => (zone.limit ? Math.min(n, zone.limit) : n);
     let index = 0;
     const renderCells = (groupRefs, limit) => {
       let html = "";
@@ -737,7 +754,9 @@ export class Bar {
       return html;
     };
     if ( zone.mode !== "auto" && !zone.sort && zone.group === "none" ) {
-      box.innerHTML = renderCells(refs, Math.max(refs.length, cols * rows));
+      const limit = cap(Math.max(refs.length, cols * rows));
+      box.style.setProperty("--ddu-cols", String(scrollColumns(limit, cols, rows)));
+      box.innerHTML = renderCells(refs, limit);
     } else if ( groups.length > 1 ) {
       for ( const [groupIndex, group] of groups.entries() ) {
         const section = document.createElement("section");
@@ -745,15 +764,18 @@ export class Bar {
         section.innerHTML = `<div class="ddu-bar__group-label">${esc(this.#groupLabel(group, entries))}</div>`;
         const cells = document.createElement("div");
         cells.className = "ddu-bar__group-cells";
-        cells.style.setProperty("--ddu-cols", String(cols));
         const extra = zone.mode !== "auto" && groupIndex === groups.length - 1 ? 1 : 0;
-        cells.innerHTML = renderCells(group.refs, group.refs.length + extra);
+        const limit = cap(group.refs.length + extra);
+        cells.style.setProperty("--ddu-cols", String(scrollColumns(limit, 1, rows)));
+        cells.innerHTML = renderCells(group.refs, limit);
         section.append(cells);
         box.append(section);
       }
     } else {
       const capacity = zone.mode === "auto" ? 1 : Math.max(cols * rows, refs.length + 1);
-      box.innerHTML = renderCells(groups[0]?.refs ?? [], Math.max(refs.length, capacity));
+      const limit = cap(Math.max(refs.length, capacity));
+      box.style.setProperty("--ddu-cols", String(scrollColumns(limit, cols, rows)));
+      box.innerHTML = renderCells(groups[0]?.refs ?? [], limit);
     }
     return box;
   }

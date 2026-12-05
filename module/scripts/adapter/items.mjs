@@ -204,8 +204,10 @@ export function barEntries(actor, { withCosts=false }={}) {
           : (tab === "passives") ? "passives" : "items";
     const activity = item.system.activities?.contents?.[0] ?? null;
     const type = activity?.activation?.type ?? null;
-    const engineCost = withCosts ? cellStateOf(activity).cost : null;
-    const cost = TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : null;
+    const forcedCost = item.getFlag?.("darsh-dnd-ui", "barCost");
+    const engineCost = withCosts && !TIMED.includes(forcedCost) ? cellStateOf(activity).cost : null;
+    const cost = TIMED.includes(forcedCost) ? forcedCost
+      : TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : null;
     out.push({
       ref: `Item.${item.id}`,
       name: item.name ?? "",

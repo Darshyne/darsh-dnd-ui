@@ -4,7 +4,7 @@
  * et sur la racine pour le reste, sans réglage) et `--ddu-fade-opacity`
  * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
  */
-import { scaleFor, fadeOpacity } from "../core/scale.mjs";
+import { scaleFor, fadeOpacity, cellRatio } from "../core/scale.mjs";
 import { MODULE_ID, SCALE_KEYS, setting } from "../shared.mjs";
 import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
@@ -26,6 +26,7 @@ export function applyScale({ auto = setting("scaleAuto") } = {}) {
   changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: setting("scaleFrieze") })) || changed;
   const party = setScale(getParty()?.element, scaleFor({ ...size, percent: setting("scaleParty") }));
   changed = setScale(getBar()?.element, scaleFor({ ...size, percent: setting("scaleBar") })) || changed;
+  changed = setCellRatio(getBar()?.element) || changed;
   if ( party || changed ) getParty()?.place();    // la colonne se centre d'après sa hauteur, qui vient de changer
 }
 
@@ -35,6 +36,15 @@ function setScale(element, scale) {
   const value = String(scale);
   if ( element.style.getPropertyValue("--ddu-scale") === value ) return false;
   element.style.setProperty("--ddu-scale", value);
+  return true;
+}
+
+/** Pose `--ddu-cell-ratio` (réglages « Taille des cases ») sur la Barre ; vrai si la valeur a changé. */
+function setCellRatio(element) {
+  if ( !element ) return false;
+  const value = String(cellRatio({ auto: setting("barCellAuto"), percent: setting("barCellSize") }));
+  if ( element.style.getPropertyValue("--ddu-cell-ratio") === value ) return false;
+  element.style.setProperty("--ddu-cell-ratio", value);
   return true;
 }
 

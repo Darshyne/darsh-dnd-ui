@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows,
+  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns,
   setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
 
@@ -158,9 +158,10 @@ describe("populate", () => {
     expect(again.layout.cells.class[0]).toBe(null);
   });
   it("conteneur plein : l'entrée attend", () => {
-    let l = setRows(emptyLayout(), 1);
+    let l = setRows(emptyLayout(), 2);
     l = resize(l, "items", "class", -1);         // items : 1 colonne
     l = place(l, "items", 0, "Item.full");
+    l = place(l, "items", 1, "Item.full2");
     const { layout, changed } = populate(l, [{ ref: "Item.potion", container: "items" }]);
     expect(changed).toBe(false);
     expect(layout.known).not.toContain("Item.potion");
@@ -189,9 +190,25 @@ describe("resize, rangées", () => {
     const l = emptyLayout();
     expect(resize(l, "class", "items", 2)).toBe(l);
   });
-  it("1 à 4 rangées", () => {
-    expect(setRows(emptyLayout(), 0).rows).toBe(1);
+  it("2 à 4 rangées", () => {
+    expect(setRows(emptyLayout(), 1).rows).toBe(2);
     expect(setRows(emptyLayout(), 7).rows).toBe(4);
+  });
+  it("retirer une rangée garde les cases déjà posées", () => {
+    let l = setRows(emptyLayout(), 3);
+    l = resize(l, "items", "class", -1);
+    for ( let i = 0; i < 3; i++ ) l = place(l, "items", i, `Item.i${i}`);
+    l = setRows(l, 2);
+    expect(l.rows).toBe(2);
+    expect(l.cells.items.filter(Boolean)).toHaveLength(3);
+  });
+});
+
+describe("scrollColumns", () => {
+  it("les rangées restent fixes : le surplus ajoute des colonnes à faire défiler", () => {
+    expect(scrollColumns(4, 3, 2)).toBe(3);
+    expect(scrollColumns(9, 3, 2)).toBe(5);
+    expect(scrollColumns(0, 0, 2)).toBe(1);
   });
 });
 

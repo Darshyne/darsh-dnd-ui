@@ -90,7 +90,7 @@
  * se calcule là où elle est déclarée.
  */
 :root, .ddu-bar, .ddu-party, .ddu-frieze {
-  --ddu-cell: calc(52px * var(--ddu-scale));
+  --ddu-cell: calc(52px * var(--ddu-scale) * var(--ddu-cell-ratio, 1));
   --ddu-portrait-round: calc(160px * var(--ddu-scale));
   --ddu-portrait-party-w: calc(72px * var(--ddu-scale));
   --ddu-portrait-party-h: calc(96px * var(--ddu-scale));
@@ -975,13 +975,18 @@ body.ddu-hide-hotbar #hotbar { display: none; }
   max-width: 100%;
   overflow-x: auto;
 }
-.ddu-bar__grid--scroll { max-height: calc((var(--ddu-cell) + 3px) * 4 + 8px); overflow-y: auto; }
 .ddu-bar__container {
   display: grid;
   grid-template-columns: repeat(var(--ddu-cols), var(--ddu-cell));
   grid-auto-rows: var(--ddu-cell);
   gap: 3px;
+  /* Rangées fixes : ce qui dépasse la largeur visible (`--ddu-view-cols`) défile horizontalement (molette, bar.mjs). */
+  max-width: calc(var(--ddu-view-cols, var(--ddu-cols)) * (var(--ddu-cell) + 3px) - 3px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
+.ddu-bar__container::-webkit-scrollbar { display: none; }
 .ddu-bar__container:has(.ddu-bar__group) { display: flex; align-items: flex-start; gap: 8px; }
 .ddu-bar__zone { display: flex; flex-direction: column; gap: 3px; }
 .ddu-bar__zone-label { color: var(--ddu-gold); font: calc(11px * var(--ddu-scale)) var(--ddu-font-title); }

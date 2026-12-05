@@ -17,7 +17,7 @@ export const CONTAINERS = ["common", "class", "items"];
 /** Largeurs par défaut en colonnes (capture : ≈ 7 / 5 / 2). */
 export const DEFAULT_WIDTHS = { common: 7, class: 5, items: 2 };
 
-export const MIN_ROWS = 1;
+export const MIN_ROWS = 2;
 export const MAX_ROWS = 4;
 
 /**
@@ -194,6 +194,16 @@ export function totalColumns(layout) {
 
 export function capacity(layout, container) {
   return columnsOf(layout, container) * layout.rows;
+}
+
+/**
+ * Colonnes à dessiner pour `count` cases sur `rows` rangées fixes : au moins la largeur visible `cols`, plus ce qu'il
+ * faut pour tout montrer — le surplus défile horizontalement au lieu d'ajouter des rangées.
+ */
+export function scrollColumns(count, cols, rows) {
+  const visible = Math.max(1, Number(cols) || 1);
+  const r = Math.max(1, Number(rows) || 1);
+  return Math.max(visible, Math.ceil((Number(count) || 0) / r));
 }
 
 /** Toutes les références présentes dans la vue par défaut. */

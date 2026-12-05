@@ -174,6 +174,8 @@
       "ZoneName": "Nome da zona",
       "ZoneWidth": "Largura em células",
       "DefaultWidth": "Automática",
+      "Limit": "Objetos exibidos (máx.)",
+      "NoLimit": "Sem limite",
       "Categories": "Categorias (qualquer selecionada)",
       "SpellLevels": "Níveis de magia (nenhum = todos)",
       "Costs": "Custo de ativação (qualquer selecionado)",
@@ -308,6 +310,14 @@
       "scaleBar": {
         "Name": "Tamanho da barra (%)",
         "Hint": "Aumenta ou diminui a barra de ações (na parte inferior) neste dispositivo. Com o ajuste automático de tamanho ativado, esta porcentagem é aplicada adicionalmente."
+      },
+      "barCellAuto": {
+        "Name": "Tamanho automático das células",
+        "Hint": "As células da barra acompanham o tamanho da barra. Desativado: o tamanho vem do controle deslizante abaixo."
+      },
+      "barCellSize": {
+        "Name": "Tamanho das células (%)",
+        "Hint": "Tamanho das células da barra de ações, em relação ao tamanho da barra. Usado quando o tamanho automático está desativado."
       },
       "ScaleAuto": {
         "Name": "Ajustar tamanho à janela",

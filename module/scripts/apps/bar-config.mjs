@@ -5,7 +5,7 @@ import { barEntries } from "../adapter/items.mjs";
 import { layoutHost, readBarConfig, readLayout, writeBarConfig } from "../adapter/forms.mjs";
 import { normalize } from "../core/layout.mjs";
 import {
-  BAR_CATEGORIES, BAR_COSTS, BAR_GROUPS, defaultBarConfig, normalizeBarConfig, spellPreset, zoneEntries
+  BAR_CATEGORIES, BAR_COSTS, BAR_GROUPS, defaultBarConfig, normalizeBarConfig, normalizeLimit, spellPreset, zoneEntries
 } from "../core/bar-config.mjs";
 import { MODULE_ID, loc } from "../shared.mjs";
 
@@ -89,7 +89,9 @@ export class BarConfig extends ApplicationV2 {
           <label class="ddu-bar-config__check" data-tooltip="${esc(loc("BarConfig.SortHint"))}" title="${esc(loc("BarConfig.SortHint"))}">
             <input type="checkbox" data-part="sort" ${data} ${zone.sort ? "checked" : ""} ${disabled ? "disabled" : ""}>
             ${esc(loc("BarConfig.Sort"))}<i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          </label>`;
+          </label>
+          <label>${esc(loc("BarConfig.Limit"))}<input type="number" min="1" max="99" step="1" data-part="limit"
+            ${data} value="${zone.limit ?? ""}" placeholder="${esc(loc("BarConfig.NoLimit"))}" ${disabled ? "disabled" : ""}></label>`;
     const filters = automatic ? `<fieldset><legend>${esc(loc("BarConfig.Categories"))}</legend>
           <div class="ddu-bar-config__checks ddu-bar-config__checks--categories">${categories}</div></fieldset>
         <fieldset><legend>${esc(loc("BarConfig.Costs"))}</legend><div class="ddu-bar-config__checks">${costs}</div></fieldset>
@@ -213,6 +215,7 @@ export class BarConfig extends ApplicationV2 {
       else if ( part === "group" ) zone.group = target.value;
       else if ( part === "sort" ) zone.sort = target.checked;
       else if ( part === "columns" ) zone.columns = target.value === "" ? null : Math.max(1, Math.min(24, Number(target.value) || 1));
+    else if ( part === "limit" ) zone.limit = target.value === "" ? null : normalizeLimit(Math.trunc(Number(target.value)) || 1);
       else if ( ["category", "level", "cost"].includes(part) ) {
         const key = { category: "categories", level: "levels", cost: "costs" }[part];
         const value = part === "level" ? Number(target.value) : target.value;

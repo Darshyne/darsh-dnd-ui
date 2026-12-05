@@ -4,6 +4,7 @@
  */
 import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
 import { POLICIES } from "./core/health.mjs";
+import { CELL_MIN, CELL_MAX } from "./core/scale.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
 import { Portrait } from "./apps/portrait.mjs";
@@ -50,6 +51,27 @@ export function registerSettings(rescale, refade) {
       onChange: () => rescale()
     });
   }
+
+  // Taille des cases de la Barre : automatique (elles suivent la taille de la Barre) ou ratio du curseur.
+  game.settings.register(MODULE_ID, "barCellAuto", {
+    name: "DDU.Settings.barCellAuto.Name",
+    hint: "DDU.Settings.barCellAuto.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => rescale()
+  });
+  game.settings.register(MODULE_ID, "barCellSize", {
+    name: "DDU.Settings.barCellSize.Name",
+    hint: "DDU.Settings.barCellSize.Hint",
+    scope: "client",
+    config: true,
+    type: Number,
+    range: { min: CELL_MIN, max: CELL_MAX, step: 5 },
+    default: 100,
+    onChange: () => rescale()
+  });
 
   game.settings.register(MODULE_ID, "scaleAuto", {
     name: "DDU.Settings.ScaleAuto.Name",

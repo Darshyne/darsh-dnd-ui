@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  defaultBarConfig, normalizeBarConfig, visibleTabs, zoneEntries, orderedRefs, groupedRefs, spellPreset
+  defaultBarConfig, normalizeBarConfig, visibleTabs, zoneEntries, orderedRefs, groupedRefs, spellPreset, limitedRefs
 } from "../module/scripts/core/bar-config.mjs";
 
 const entries = [
@@ -16,7 +16,7 @@ describe("configuration des onglets et zones de la Barre", () => {
     const config = normalizeBarConfig();
     expect(config).toEqual(defaultBarConfig());
     expect(config.tabs.find(tab => tab.id === "class").zones[0]).toMatchObject({
-      mode: "legacy", sort: true, group: "class", cellKey: "tab_class"
+      mode: "auto", sort: true, group: "class", cellKey: "tab_class", costs: ["action", "bonus", "reaction"]
     });
     expect(config.tabs.find(tab => tab.id === "custom").zones[0]).toMatchObject({
       mode: "manual", sort: false, cellKey: "custom"
@@ -49,6 +49,19 @@ describe("configuration des onglets et zones de la Barre", () => {
     expect(visibleTabs(config).some(tab => tab.id === "class")).toBe(false);
   });
 
+  it("limite les objets affichés : 4 pour Objets de la vue par défaut, reprise par une ancienne configuration", () => {
+    const items = config => config.tabs.find(tab => tab.id === "default").zones.find(zone => zone.id === "items");
+    expect(items(defaultBarConfig()).limit).toBe(4);
+    const old = defaultBarConfig();
+    delete items(old).limit;
+    expect(items(normalizeBarConfig(old)).limit).toBe(4);
+    const cleared = defaultBarConfig();
+    items(cleared).limit = null;
+    expect(items(normalizeBarConfig(cleared)).limit).toBe(null);
+    expect(limitedRefs(["a", "b", "c", "d", "e"], { limit: 4 })).toEqual(["a", "b", "c", "d"]);
+    expect(limitedRefs(["a", "b"], { limit: null })).toEqual(["a", "b"]);
+  });
+
   it("réactive un onglet si une configuration invalide les a tous désactivés et borne la largeur", () => {
     const config = normalizeBarConfig({ tabs: defaultBarConfig().tabs.map(tab => ({
       ...tab, enabled: false, zones: tab.zones.map(zone => ({ ...zone, columns: 99 }))
@@ -73,6 +86,9 @@ describe("configuration des onglets et zones de la Barre", () => {
     ]);
     expect(zoneEntries(entries, { ...zone, categories: ["spells"], levels: [1], costs: ["action"] })
       .map(entry => entry.ref)).toEqual(["Item.cure", "Item.bless"]);
+    // Tous les coûts cochés : aucun filtre (la potion, sans coût, reste).
+    expect(zoneEntries(entries, { ...zone, costs: ["action", "bonus", "reaction"] }).map(entry => entry.ref))
+      .toContain("Item.potion");
   });
 
   it("trie les groupes non-magiques par nom, puis les sorts par niveau et nom localisé", () => {

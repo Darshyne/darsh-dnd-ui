@@ -170,6 +170,8 @@
       "ZoneName": "Nome zona",
       "ZoneWidth": "Larghezza in caselle",
       "DefaultWidth": "Automatica",
+      "Limit": "Oggetti mostrati (max.)",
+      "NoLimit": "Nessun limite",
       "Categories": "Categorie (qualsiasi selezionata)",
       "SpellLevels": "Livelli degli incantesimi (nessuno = tutti)",
       "Costs": "Costo di attivazione (qualsiasi selezionato)",
@@ -304,6 +306,14 @@
       "scaleBar": {
         "Name": "Dimensione della Barra (%)",
         "Hint": "Ingrandisce o riduce la barra delle azioni (in basso) su questo dispositivo. Con l'adattamento alla finestra attivo, questa percentuale si applica in aggiunta."
+      },
+      "barCellAuto": {
+        "Name": "Dimensione automatica delle caselle",
+        "Hint": "Le caselle della Barra seguono la dimensione della Barra. Disattivato: la loro dimensione viene dal cursore qui sotto."
+      },
+      "barCellSize": {
+        "Name": "Dimensione delle caselle (%)",
+        "Hint": "Dimensione delle caselle della barra delle azioni, rispetto alla dimensione della Barra. Usata quando la dimensione automatica è disattivata."
       },
       "ScaleAuto": {
         "Name": "Adatta la dimensione alla finestra",
