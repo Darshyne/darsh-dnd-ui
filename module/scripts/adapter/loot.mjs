@@ -14,9 +14,12 @@ function lootApi() {
   return loot?.active ? loot.api ?? null : null;
 }
 
+/** L'item « Fouiller les environs » de Loot & Trade (une action de base, rangée avec « Chercher ») ? */
+export const isLootSearch = item => item?.flags?.[LOOT_ID]?.searchAction === true;
+
 /** L'item « Fouiller les environs » de Loot & Trade est-il à cacher de la Barre (action non proposée maintenant) ? */
 export function lootSearchHidden(item) {
-  if ( item?.flags?.[LOOT_ID]?.searchAction !== true ) return false;
+  if ( !isLootSearch(item) ) return false;
   const available = lootApi()?.searchAvailable;
   if ( typeof available !== "function" ) return true;
   try { return available() !== true; }

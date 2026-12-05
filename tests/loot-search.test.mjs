@@ -16,8 +16,8 @@ describe("« Fouiller les environs » dans la Barre", () => {
     expect(tabOf(searchItem)).toBeNull();
   });
 
-  it("rangée comme une autre aptitude quand Loot & Trade la propose", () => {
+  it("rangée avec les actions de base (« Chercher ») quand Loot & Trade la propose", () => {
     withLoot({ searchAvailable: () => true });
-    expect(tabOf(searchItem)).toBe("passives");
+    expect(tabOf(searchItem)).toBe("common");
   });
 });

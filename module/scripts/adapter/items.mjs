@@ -13,7 +13,7 @@
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
 import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf } from "./engine.mjs";
-import { lootSearchHidden } from "./loot.mjs";
+import { lootSearchHidden, isLootSearch } from "./loot.mjs";
 
 const TIMED = ["action", "bonus", "reaction"];
 
@@ -124,7 +124,7 @@ export function tabOf(item) {
   if ( item?.getFlag?.("dnd5e", "cachedFor") ) return null;
   // Issue Core#327 : « Fouiller les environs » de Loot & Trade, quand elle n'est pas proposée (en combat, ou fusionnée avec Chercher).
   if ( lootSearchHidden(item) ) return null;
-  if ( isBasicAction(item) ) return "common";
+  if ( isBasicAction(item) || isLootSearch(item) ) return "common";
   if ( !hasActivities(item) ) return ["feat", "spell"].includes(item.type) ? "passives" : null;
   if ( item.type === "weapon" ) return "common";
   if ( item.type === "spell" ) return "class";
