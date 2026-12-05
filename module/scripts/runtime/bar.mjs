@@ -7,6 +7,7 @@ import { setting, log } from "../shared.mjs";
 import { recordDeparture, returnWeapons } from "../adapter/weapon-return.mjs";
 import { syncSpellWeapons, deciderOf } from "../adapter/spell-weapons.mjs";
 import { SPELL_WEAPON_HOOK } from "../adapter/engine.mjs";
+import { LOOT_SEARCH_MODE_HOOK } from "../adapter/loot.mjs";
 
 /** @type {Bar|null} */
 let bar = null;
@@ -62,7 +63,7 @@ export function registerBar() {
 
   for ( const hook of [
     "controlToken", "canvasReady", "createCombat", "updateCombat", "deleteCombat", "combatStart",
-    "combatTurnChange", "createCombatant", "deleteCombatant"
+    "combatTurnChange", "createCombatant", "deleteCombatant", LOOT_SEARCH_MODE_HOOK
   ] ) route(hook, "bar", redraw);
 
   route("updateUser", "bar", (user, changes) => {

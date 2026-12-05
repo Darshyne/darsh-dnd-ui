@@ -74,6 +74,7 @@
       "TurnOf": "Turno de {name}",
       "Movement": "Deslocamento: {left} / {allowed}",
       "Rest": "Descanso",
+      "SearchSurroundings": "Vasculhar os arredores (DAS Loot & Trade): Percepção ou Investigação",
       "SneakOn": "Esconder-se (ação Esconder-se, Alt+C): mostra os cones de visão das criaturas que você consegue ver",
       "SneakOff": "Parar de se esconder (Alt+C)",
       "ShortRest": "Descanso Curto",

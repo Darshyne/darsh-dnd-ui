@@ -87,6 +87,7 @@
       "TurnOf": "Tour de {name}",
       "Movement": "Déplacement : {left} / {allowed}",
       "Rest": "Repos",
+      "SearchSurroundings": "Fouiller les environs (DAS Loot & Trade) : Perception ou Investigation",
       "SneakOn": "Se cacher (action Furtivité, Alt+C) : vous voyez les cônes de vision des créatures que vous voyez",
       "SneakOff": "Ne plus se cacher (Alt+C)",
       "ShortRest": "Repos court",
