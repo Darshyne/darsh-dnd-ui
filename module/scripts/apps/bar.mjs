@@ -32,7 +32,6 @@ import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
 import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
-import { separateSearchAvailable, searchSurroundings } from "../adapter/loot.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
@@ -777,12 +776,9 @@ export class Bar {
       const climb = climbButtonShown(climbing) ? `<button type="button" class="ddu-climb${climbing.climbing ? " ddu-on" : ""}"
         data-action="climb" ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(climbing.climbing ? "Bar.ClimbMenu" : "Bar.Climb"))}">
         <i class="fa-solid ${climbing.onCeiling ? "fa-spider" : "fa-mountain"}"></i></button>` : "";
-      // Issue Core#327 : « Fouiller les environs » de Loot & Trade, hors combat, quand le MJ ne l'a pas fusionnée avec Chercher.
-      const search = (token && separateSearchAvailable()) ? `<button type="button" class="ddu-search" data-action="searchSurroundings"
-        ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc("Bar.SearchSurroundings"))}"><i class="fa-solid fa-magnifying-glass"></i></button>` : "";
       box.innerHTML = `<button type="button" class="ddu-end ddu-end--rest" data-action="rest"
         ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc("Bar.Rest"))}">
-        <i class="fa-solid fa-campground"></i><span>${esc(loc("Bar.Rest"))}</span></button>${sneak}${search}${climb}`;
+        <i class="fa-solid fa-campground"></i><span>${esc(loc("Bar.Rest"))}</span></button>${sneak}${climb}`;
     }
     return box;
   }
@@ -872,7 +868,6 @@ export class Bar {
       }
       case "rest": return this.#openRestMenu(target);
       case "sneak": return toggleSneak(this.#sceneToken());
-      case "searchSurroundings": return this.canEdit ? searchSurroundings(this.#sceneToken()) : undefined;
       case "nonLethal": {
         if ( !this.canEdit ) return;
         await setNonLethalOf(this.actor, !nonLethalOf(this.actor));

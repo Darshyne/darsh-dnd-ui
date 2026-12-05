@@ -1,11 +1,12 @@
 /**
  * DAS Loot & Trade (`darsh-loot`), s'il est actif : seulement son API publique (`game.modules.get("darsh-loot").api`).
- * Issue Core#327 : « Fouiller les environs » en action à part de la Barre, quand le MJ n'a pas fusionné cette fouille avec la
- * « Chercher » du moteur.
+ * Issue Core#327 : Loot & Trade donne à chaque personnage l'action « Fouiller les environs » (un item, `flags.darsh-loot.searchAction`)
+ * quand le MJ ne l'a pas fusionnée avec la « Chercher » du moteur ; elle n'est proposée que hors combat, sauf si le MJ la permet en
+ * combat (`api.searchAvailable()`). La Barre cache l'item quand l'action n'est pas proposée.
  */
 export const LOOT_ID = "darsh-loot";
 
-/** Hook de Loot & Trade quand le MJ change la fusion de Chercher et de la fouille. */
+/** Hook de Loot & Trade quand le MJ change la fusion de Chercher et de la fouille, ou la fouille en combat. */
 export const LOOT_SEARCH_MODE_HOOK = `${LOOT_ID}.searchMode`;
 
 function lootApi() {
@@ -13,16 +14,11 @@ function lootApi() {
   return loot?.active ? loot.api ?? null : null;
 }
 
-/** La Barre propose-t-elle « Fouiller les environs » à part (Loot & Trade actif, mode « separate ») ? */
-export function separateSearchAvailable() {
-  const api = lootApi();
-  if ( typeof api?.search !== "function" ) return false;
-  try { return api.searchMode?.() === "separate"; }
-  catch { return false; }
-}
-
-/** Lance « Fouiller les environs » pour ce token (Loot & Trade demande Perception ou Investigation). */
-export function searchSurroundings(token) {
-  const fn = lootApi()?.search;
-  return (token && (typeof fn === "function")) ? fn(token) : null;
+/** L'item « Fouiller les environs » de Loot & Trade est-il à cacher de la Barre (action non proposée maintenant) ? */
+export function lootSearchHidden(item) {
+  if ( item?.flags?.[LOOT_ID]?.searchAction !== true ) return false;
+  const available = lootApi()?.searchAvailable;
+  if ( typeof available !== "function" ) return true;
+  try { return available() !== true; }
+  catch { return true; }
 }

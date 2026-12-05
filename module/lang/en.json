@@ -87,7 +87,6 @@
       "TurnOf": "{name}'s turn",
       "Movement": "Movement: {left} / {allowed}",
       "Rest": "Rest",
-      "SearchSurroundings": "Search the surroundings (DAS Loot & Trade): Perception or Investigation",
       "SneakOn": "Hide (Hide action, Alt+C): you see the vision cones of the creatures you see",
       "SneakOff": "Stop hiding (Alt+C)",
       "ShortRest": "Short Rest",
