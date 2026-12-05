@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { TABS } from "../module/scripts/core/settings-tabs.mjs";
+import { registerFriezeSettings } from "../module/scripts/settings.mjs";
 
 /** Les réglages visibles déclarés (config: true), relevés dans le code : `name: "DDU.Settings.<clé>.Name"` ou `DDU.Settings.${key}`. */
 function visibleKeys() {
@@ -22,5 +23,18 @@ describe("fenêtre de réglages", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
     expect(tools.map(t => t.id)).toEqual(["theme"]);
     expect(tools[0].everyone).toBe(true);
+  });
+  it("affiche les jets contre la mort à tous par défaut", () => {
+    const previousGame = globalThis.game;
+    const registered = [];
+    globalThis.game = { settings: { register: (...args) => registered.push(args) } };
+    try {
+      registerFriezeSettings(() => {});
+      const setting = registered.find(([, key]) => key === "friezeDeathSavesPublic");
+      expect(setting?.[2]).toMatchObject({ scope: "world", default: true });
+    } finally {
+      if ( previousGame === undefined ) delete globalThis.game;
+      else globalThis.game = previousGame;
+    }
   });
 });

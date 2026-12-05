@@ -23,17 +23,19 @@ export class Portrait {
    * @param {TokenDocument} [options.token]   Prioritaire : un token non lié a son propre acteur.
    * @param {"round"|"card"} [options.shape]
    * @param {boolean} [options.showSide]      Cadre coloré selon la disposition (Frise).
+   * @param {boolean} [options.showDeathSavesToEveryone] Afficher les jets contre la mort aux non-propriétaires.
    * @param {string} [options.policy]         Politique de PV imposée ("exact"…) ; sinon selon les droits.
    * @param {string} [options.label]          Nom à donner à l'image (ex. « ??? » pour une créature au nom
    *                                          masqué) ; sinon celui du token ou de l'acteur.
    * @param {string} [options.img]            Image montrée quand il n'y a ni token ni acteur : un évènement de l'initiative
    *                                          du moteur (un piège, une action d'antre, son §250), qui n'est pas une créature.
    */
-  constructor({ actor, token, shape = "card", showSide = false, policy = null, label = null, img = null } = {}) {
+  constructor({ actor, token, shape = "card", showSide = false, showDeathSavesToEveryone = true, policy = null, label = null, img = null } = {}) {
     this.token = token ?? null;
     this.actor = token?.actor ?? actor ?? null;
     this.shape = shape;
     this.showSide = showSide;
+    this.showDeathSavesToEveryone = showDeathSavesToEveryone;
     this.policy = policy;
     this.label = label;
     this.img = img;
@@ -168,8 +170,9 @@ export class Portrait {
 
   #renderDeath(saves) {
     const box = this.element.querySelector(".ddu-portrait__death");
-    box.hidden = !saves;
-    if ( !saves ) return;
+    const privateToOwner = !this.showDeathSavesToEveryone && !game.user.isGM && !this.subject?.isOwner;
+    box.hidden = !saves || privateToOwner;
+    if ( box.hidden ) return;
     const pips = (n, kind) => Array.from({ length: 3 }, (_, i) =>
       `<span class="ddu-pip ddu-pip--${kind}${i < n ? " ddu-pip--on" : ""}"></span>`).join("");
     box.innerHTML = `<span class="ddu-death ddu-death--success">${pips(saves.success, "success")}</span>`

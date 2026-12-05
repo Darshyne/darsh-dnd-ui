@@ -36,6 +36,12 @@ const actorWith = (id, value) => ({
   system: { attributes: { hp: { value, max: 30, temp: 0 } } }
 });
 
+const characterWithDeathSaves = ({ isOwner = false } = {}) => ({
+  id: "hero", name: "hero", type: "character", img: "hero.webp", isOwner, statuses: new Set(),
+  testUserPermission: () => false,
+  system: { attributes: { hp: { value: 0, max: 30, temp: 0 }, death: { success: 2, failure: 1 } } }
+});
+
 describe("Portrait : suivi des portraits vivants", () => {
   const made = [];
   const portraitOf = actor => {
@@ -103,5 +109,32 @@ describe("Portrait : suivi des portraits vivants", () => {
     hero.system.attributes.hp.value = 10;
     Portrait.refreshFor(hero);
     expect(portrait.health.value).toBe(30);
+  });
+
+  it("masque les jets contre la mort aux non-propriétaires lorsque demandé", () => {
+    game.user.isGM = false;
+    const portrait = new Portrait({ actor: characterWithDeathSaves(), showDeathSavesToEveryone: false });
+    made.push(portrait);
+    expect(portrait.element.querySelector(".ddu-portrait__death").hidden).toBe(true);
+  });
+
+  it("laisse les jets contre la mort visibles au propriétaire même en mode privé", () => {
+    game.user.isGM = false;
+    const portrait = new Portrait({ actor: characterWithDeathSaves({ isOwner: true }), showDeathSavesToEveryone: false });
+    made.push(portrait);
+    expect(portrait.element.querySelector(".ddu-portrait__death").hidden).toBe(false);
+  });
+
+  it("laisse les jets contre la mort visibles au MJ en mode privé", () => {
+    const portrait = new Portrait({ actor: characterWithDeathSaves(), showDeathSavesToEveryone: false });
+    made.push(portrait);
+    expect(portrait.element.querySelector(".ddu-portrait__death").hidden).toBe(false);
+  });
+
+  it("affiche les jets contre la mort à tous lorsque demandé", () => {
+    game.user.isGM = false;
+    const portrait = new Portrait({ actor: characterWithDeathSaves(), showDeathSavesToEveryone: true });
+    made.push(portrait);
+    expect(portrait.element.querySelector(".ddu-portrait__death").hidden).toBe(false);
   });
 });
