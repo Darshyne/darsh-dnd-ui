@@ -1,0 +1,618 @@
+{
+  "DDU": {
+    "Preview": {
+      "Title": "DAS · 战斗界面 — 肖像预览",
+      "Empty": "控制一个或多个指示物以预览肖像。"
+    },
+    "Budget": {
+      "Action": "动作",
+      "Bonus": "附赠动作",
+      "Reaction": "反应",
+      "Attacks": "还可攻击 {n} 次"
+    },
+    "Frieze": {
+      "Round": "第 {round} 轮",
+      "Level": "{level} 级",
+      "CR": "挑战等级 {cr}",
+      "InitiativeValue": "先攻 {value}",
+      "InitiativeText": "先攻 {value}",
+      "RollInitiative": "掷先攻",
+      "RollAll": "为所有参战者掷先攻",
+      "RollNPC": "为 NPC 掷先攻",
+      "Reset": "重置所有先攻",
+      "Start": "开始战斗",
+      "PreviousRound": "上一轮",
+      "PreviousTurn": "上一回合",
+      "NextTurn": "下一回合",
+      "NextRound": "下一轮",
+      "End": "结束战斗",
+      "OpenTracker": "打开战斗追踪器",
+      "EndTurn": "结束回合",
+      "Menu": {
+        "Ping": "标示位置",
+        "Reroll": "重掷先攻",
+        "ClearInitiative": "清除先攻",
+        "SetActive": "设为当前行动者",
+        "ToggleHidden": "隐藏／显示",
+        "ToggleDefeated": "战败",
+        "Remove": "移出战斗"
+      }
+    },
+    "Bar": {
+      "Checks": "属性检定、豁免检定和技能",
+      "AC": "护甲等级",
+      "Speed": "速度",
+      "Concentration": "专注：{name}",
+      "EndConcentration": "结束专注",
+      "GMHeal": "GM：恢复全部生命值",
+      "GMKill": "GM：生命值降至 0",
+      "HP": {
+        "Hint": "右键点击肖像以施加伤害或治疗",
+        "Amount": "数值",
+        "Placeholder": "-7 / +5",
+        "damage": "伤害",
+        "damageTip": "扣除这么多生命值，优先扣除临时生命值，忽略抗性。",
+        "heal": "治疗",
+        "healTip": "恢复这么多生命值，最多恢复至上限。",
+        "temp": "临时生命值",
+        "tempTip": "获得这么多临时生命值，仅在高于当前临时生命值时替换。"
+      },
+      "ConcentrationTag": "专注",
+      "Ritual": "仪式",
+      "RitualCast": "以仪式施法，无需消耗法术位，多花 10 分钟。",
+      "Cantrip": "戏法",
+      "SpellLevel": "{level} 环",
+      "Uses": "次数 {value}/{max}",
+      "UpcastHint": "点击选择法术环阶，Shift+点击打开系统对话框。",
+      "MainHand": "主手",
+      "OffHand": "副手",
+      "WeaponSet": "武器组 {n}",
+      "RemoveEffect": "右键点击移除",
+      "Separator": "拖动以加宽一组格位",
+      "Lock": "锁定行动栏，防止移动、添加或移除图标",
+      "Unlock": "解锁行动栏",
+      "Menu": {
+        "Details": "详情",
+        "Sheet": "打开角色卡",
+        "Remove": "从行动栏中移除",
+        "Light": "点燃／熄灭",
+        "WithoutDas": "绕过 DAS 使用",
+        "Correction": "GM 修正"
+      },
+      "AddRow": "添加一行",
+      "RemoveRow": "移除一行",
+      "Collapse": "隐藏行动栏",
+      "Expand": "显示行动栏",
+      "EndTurn": "结束回合",
+      "TurnOf": "{name}的回合",
+      "Movement": "移动：{left} / {allowed}",
+      "Rest": "休息",
+      "SneakOn": "躲藏（躲藏动作，Alt+C）：显示你所能看见的生物的视野锥",
+      "SneakOff": "停止躲藏（Alt+C）",
+      "ShortRest": "短休",
+      "LongRest": "长休",
+      "NotOwnedItem": "DAS · 战斗界面：请先将此物品添加到角色卡。",
+      "TooltipHint": "Alt 查看详情，T 或鼠标中键固定提示。",
+      "Enchanted": "已附魔：{names}",
+      "Form": "形态：{name}",
+      "Target": "目标",
+      "Duration": "持续时间",
+      "Filter": {
+        "action": "动作",
+        "bonus": "附赠动作",
+        "reaction": "反应",
+        "cantrip": "戏法",
+        "level": "{level} 环法术位：{value}/{max}",
+        "pact": "契约魔法法术位（{level} 环）：{value}/{max}"
+      },
+      "Tab": {
+        "default": "默认视图",
+        "common": "通用",
+        "class": "职业",
+        "items": "物品",
+        "passives": "被动",
+        "custom": "自定义"
+      },
+      "Light": {
+        "Lit": "已点燃",
+        "Out": "已熄灭",
+        "Left": " — 剩余 {h} 小时 {m} 分钟",
+        "Empty": "油已耗尽，需要添油"
+      },
+      "MovementClimb": "攀爬：{left} / {allowed}，每格消耗 {cost}",
+      "Climb": "攀爬墙面。如有天花板且允许攀爬，也可爬上天花板。",
+      "ClimbMenu": "攀爬：上升、下降或松手",
+      "NonLethalOn": "非致命攻击：近战命中将生物的生命值打到 0 时，使其以 1 点生命值陷入昏迷。点击关闭。",
+      "NonLethalOff": "致命攻击。点击切换为非致命攻击，使目标昏迷。",
+      "TwoHandedOff": "{name} 为双手武器，占用副手",
+      "VersatileBothHands": "正双手持握{name}。将盾牌或武器放到此处即可改为单手持握。",
+      "TwoHandsBadge": "双手",
+      "Ammo": "弹药：{name}（剩余 {quantity}）。点击更换，或将弹药拖到武器上。",
+      "AmmoNone": "没有适用的弹药",
+      "AmmoWrong": "{weapon}无法发射{ammo}。",
+      "AmmoNoWeapon": "请将{ammo}拖到能使用它的武器上（弓、弩、投石索等）。",
+      "OffHandBlocked": "{name}为双手武器，副手须空置。",
+      "PrevWeapons": "上一武器组",
+      "NextWeapons": "下一武器组",
+      "WeaponConfig": "配置武器组",
+      "Potion": {
+        "Bonus": "附赠动作 — 掷 {formula}",
+        "Action": "动作 — 恢复 {max} 点生命值（最大治疗量）"
+      },
+      "SpellWeaponHandsOnly": "{name}只能放在手中，法术结束时会消失。",
+      "WeaponSetSummoned": "召唤武器组（{name}）：已锁定，法术结束时消失。",
+      "SummonedLocked": "这组武器由法术召唤，无法调整组内物品，法术结束时消失。",
+      "SummonedOnlyInHand": "{name}被召唤到手中，只能留在所属的武器组内。"
+    },
+    "Reason": {
+      "NoUses": "使用次数已耗尽",
+      "NoQuantity": "数量已耗尽",
+      "Unprepared": "未准备此法术",
+      "NoSlot": "没有可用的法术位"
+    },
+    "Keys": {
+      "CustomSlot1": "行动栏：自定义格位 1",
+      "CustomSlot2": "行动栏：自定义格位 2",
+      "CustomSlot3": "行动栏：自定义格位 3",
+      "CustomSlot4": "行动栏：自定义格位 4",
+      "CustomSlot5": "行动栏：自定义格位 5",
+      "CustomSlot6": "行动栏：自定义格位 6",
+      "CustomSlot7": "行动栏：自定义格位 7",
+      "CustomSlot8": "行动栏：自定义格位 8",
+      "CustomSlot9": "行动栏：自定义格位 9",
+      "CustomSlot10": "行动栏：自定义格位 10",
+      "CustomSlot11": "行动栏：自定义格位 11",
+      "CustomSlot12": "行动栏：自定义格位 12",
+      "CustomSlotHint": "使用「自定义」页的对应格位。格位为空时，按键仍由宏栏处理。",
+      "PinTooltip": "行动栏：固定提示",
+      "PinTooltipHint": "固定鼠标所指格位的详细提示。在行动栏以外，按键仍用于选定目标。",
+      "SwapWeapons": "行动栏：下一武器组",
+      "SwapWeaponsHint": "切换到下一组武器。进行测距时，此键用于添加路径点。",
+      "ToggleBar": "行动栏：隐藏／显示",
+      "ToggleBarHint": "隐藏或重新显示行动栏。隐藏时仍保留一个可恢复行动栏的小标签，数字键仍可使用「自定义」页的格位。",
+      "BasicHint": "让行动栏显示的角色执行战斗引擎中的此项基本动作。",
+      "Basic": {
+        "dash": "动作：疾走",
+        "disengage": "动作：撤离",
+        "dodge": "动作：回避",
+        "hide": "动作：躲藏",
+        "search": "动作：搜索",
+        "help": "动作：协助",
+        "ready": "动作：预备",
+        "escape": "动作：挣脱"
+      },
+      "PrevWeapons": "行动栏：上一武器组",
+      "PrevWeaponsHint": "切换到上一组武器。"
+    },
+    "D20": {
+      "Checks": "属性检定",
+      "Saves": "豁免检定",
+      "Skills": "技能",
+      "Other": "其他",
+      "Initiative": "先攻",
+      "Concentration": "专注",
+      "SpellDC": "法术豁免 DC",
+      "Passive": "被动值：{value}"
+    },
+    "Party": {
+      "HandRaised": "已举手",
+      "Inspiration": "英雄激励",
+      "Hide": "隐藏队伍",
+      "Show": "显示队伍",
+      "Menu": {
+        "Sheet": "打开角色卡",
+        "Target": "选为目标",
+        "RaiseHand": "举手",
+        "LowerHand": "放下手",
+        "Ping": "标示位置",
+        "GiveHeroic": "给予英雄激励",
+        "RemoveHeroic": "移除英雄激励"
+      },
+      "InspirationGive": "英雄激励：点击给予",
+      "InspirationRemove": "英雄激励：点击移除"
+    },
+    "Portrait": {
+      "Ward": "{name}：{value}/{max}",
+      "Tier": {
+        "unhurt": "无伤",
+        "hurt": "受伤",
+        "bloodied": "浴血",
+        "critical": "重伤",
+        "down": "倒下",
+        "dead": "死亡"
+      },
+      "HP": "生命值 {value}/{max}"
+    },
+    "Settings": {
+      "PortraitImage": {
+        "Name": "肖像图像",
+        "Hint": "选择角色图像或指示物图像。角色没有独立图像时使用指示物图像。",
+        "Actor": "角色图像",
+        "Token": "指示物图像"
+      },
+      "scaleFrieze": {
+        "Name": "先攻条大小（%）",
+        "Hint": "在当前设备上缩放屏幕顶部的先攻条。若启用了窗口自适应，会在自适应的基础上再应用此比例。"
+      },
+      "scaleParty": {
+        "Name": "队伍肖像大小（%）",
+        "Hint": "在当前设备上缩放屏幕侧边的队伍肖像。若启用了窗口自适应，会在自适应的基础上再应用此比例。"
+      },
+      "scaleBar": {
+        "Name": "行动栏大小（%）",
+        "Hint": "在当前设备上缩放屏幕底部的行动栏。若启用了窗口自适应，会在自适应的基础上再应用此比例。"
+      },
+      "ScaleAuto": {
+        "Name": "随窗口大小调整",
+        "Hint": "界面随 Foundry 窗口大小缩放。1920 × 1080 时为标准大小，更小或更大的窗口会相应缩放（60% 至 200%）。"
+      },
+      "FadeOpacity": {
+        "Name": "鼠标移开时的不透明度（%）",
+        "Hint": "鼠标移出行动栏、队伍肖像或先攻条后，对应元素会淡化至此不透明度，鼠标悬停时恢复。轮到你的角色行动时，行动栏保持不透明。100% 表示始终不淡化。速度和延迟沿用 Foundry「配置界面」中的淡化设置。"
+      },
+      "EnemyHealth": {
+        "Name": "向玩家显示生物生命值",
+        "Hint": "控制玩家在 DAS 肖像（先攻条、队伍肖像、行动栏）及先攻条提示中，能看到多少其无权查看角色卡的生物生命值。GM 和角色拥有者始终可查看精确数值。Foundry 自带的指示物生命条由指示物配置控制。",
+        "exact": "精确值：遮罩与损失的生命值成比例，并显示数值",
+        "tiers": "按伤势分级：显示红色遮罩和文字状态（无伤、受伤、浴血、重伤），隐藏数值",
+        "none": "隐藏（仅显示倒下或死亡）"
+      },
+      "frieze": {
+        "Name": "先攻条",
+        "Hint": "战斗期间在屏幕顶部显示行动顺序。"
+      },
+      "friezeRound": {
+        "Name": "先攻条：轮次",
+        "Hint": "在先攻条左侧显示当前轮次。"
+      },
+      "friezeInitiativeText": {
+        "Name": "在指示物头顶显示先攻",
+        "Hint": "战斗开始时，每个指示物会短暂显示先攻值。"
+      },
+      "friezePrepToPlayers": {
+        "Name": "先攻条：向玩家显示准备阶段",
+        "Hint": "创建战斗时即向玩家显示先攻条，以便他们掷先攻。"
+      },
+      "friezeEnemyInitiative": {
+        "Name": "先攻条：显示其他生物的先攻",
+        "Hint": "玩家可以查看自己不拥有的生物的先攻值。"
+      },
+      "friezeAutoSelect": {
+        "Name": "先攻条：选中你的当前参战者",
+        "Hint": "轮到你的参战者时，选中其指示物并将视角移到指示物上。GM 可通过「GM 自动选中」单独设置。"
+      },
+      "friezeAutoSelectGM": {
+        "Name": "先攻条：GM 自动选中",
+        "Hint": "设置是否在 GM 的屏幕上选中当前回合的指示物，并将视角移到它身上。可选从不、仅 NPC（没有玩家拥有者的参战者），或所有参战者。",
+        "none": "从不",
+        "npc": "仅 NPC",
+        "all": "全部"
+      },
+      "friezeHideDefeated": {
+        "Name": "先攻条：隐藏战败者",
+        "Hint": "从玩家的先攻条中隐藏战败生物。"
+      },
+      "party": {
+        "Name": "队伍肖像",
+        "Hint": "在屏幕侧边竖排显示队伍成员的肖像。"
+      },
+      "partyPosition": {
+        "Name": "队伍肖像：屏幕侧边",
+        "Hint": "选择肖像列的位置。",
+        "left": "左侧",
+        "right": "右侧",
+        "hidden": "隐藏"
+      },
+      "partyPlacement": {
+        "Name": "队伍肖像：位于左侧时的摆放方式",
+        "Hint": "自动：默认贴靠屏幕边缘，若会挡住场景控制栏，则移至控制栏旁边。",
+        "auto": "自动",
+        "edge": "始终贴靠屏幕边缘",
+        "beside": "始终紧邻场景控制栏"
+      },
+      "partyHideInCombat": {
+        "Name": "队伍肖像：战斗中隐藏",
+        "Hint": "战斗期间隐藏肖像列，只显示先攻条。"
+      },
+      "partyMembers": {
+        "Name": "队伍肖像：成员范围",
+        "Hint": "可仅显示分配给玩家的角色，或显示所有由玩家拥有的角色。",
+        "owned": "玩家拥有的所有角色",
+        "assigned": "仅分配给玩家的角色"
+      },
+      "partyConnectedOnly": {
+        "Name": "队伍肖像：仅显示在线玩家",
+        "Hint": "仅显示对应玩家已连接的角色。"
+      },
+      "partyCompanions": {
+        "Name": "队伍肖像：同伴和召唤物",
+        "Hint": "在角色肖像下以小肖像显示其召唤物，以及该玩家在当前场景拥有的其他生物。"
+      },
+      "partyHealthExact": {
+        "Name": "队伍肖像：队友间显示精确生命值",
+        "Hint": "向每位玩家显示全体队员的精确生命值。"
+      },
+      "bar": {
+        "Name": "行动栏",
+        "Hint": "在屏幕底部为受控角色显示《博德之门 3》风格的行动栏。"
+      },
+      "barHideHotbar": {
+        "Name": "行动栏：折叠宏栏",
+        "Hint": "显示行动栏时隐藏 Foundry 的宏栏。"
+      },
+      "barGMHotbar": {
+        "Name": "行动栏：为 GM 保留宏栏",
+        "Hint": "在 GM 的屏幕上，Foundry 宏栏保持显示，行动栏位于宏栏上方。玩家沿用自己的设置。"
+      },
+      "barFullTooltips": {
+        "Name": "行动栏：详细提示",
+        "Hint": "鼠标悬停在格位上时始终显示完整说明。关闭后需按住 Alt 查看。"
+      },
+      "barLockPlayers": {
+        "Name": "行动栏：为玩家锁定",
+        "Hint": "玩家无法移动、添加或移除格位。"
+      },
+      "barRememberTab": {
+        "Name": "行动栏：记住所选标签页",
+        "Hint": "在此电脑上重新打开行动栏时，恢复每个角色上次选择的标签页。筛选条件仍会重置。"
+      },
+      "softPath": {
+        "Name": "地图：移动路径样式",
+        "Hint": "选择移动路径格子的显示方式：纯色（D&D 5e）、柔边色块或宽度为一格三分之一的小圆点。各种样式均按速度使用绿、黄、红三种颜色。",
+        "flat": "纯色",
+        "soft": "柔边色块",
+        "dots": "小圆点"
+      },
+      "rulerOutOfCombat": {
+        "Name": "地图：战斗外也显示路径",
+        "Hint": "战斗之外也显示指示物的移动路径和标尺。关闭后仅在战斗时显示。独立的测距工具不受影响。"
+      },
+      "smoothMovement": {
+        "Name": "地图：平滑移动",
+        "Hint": "指示物起步时加速，到达前减速，整段路径平滑过渡。对所有客户端生效。"
+      },
+      "cameraFollow": {
+        "Name": "地图：视角跟随我的指示物",
+        "Hint": "你的指示物移动时，视角会平滑地重新对准它。GM 只会跟随自己控制并移动的指示物。"
+      },
+      "weaponSets": {
+        "Name": "武器组",
+        "Hint": "设置此电脑可循环切换的武器组数量。可用武器组旁的箭头或切换快捷键。每组左侧为主手，右侧为副手。"
+      },
+      "rollWindow": {
+        "Name": "《博德之门 3》风格掷骰窗口",
+        "Hint": "GM 请求掷骰时，打开《博德之门 3》风格的窗口，显示难度等级、可点击的 d20、加值卡片和协助选项。取消勾选后使用 D&D 5e 系统的掷骰窗口。"
+      }
+    },
+    "Theme": {
+      "Title": "界面配色",
+      "Menu": {
+        "Name": "界面配色",
+        "Label": "编辑配色",
+        "Hint": "为快捷栏、队伍肖像和行动顺序选用内置、个人或跑团配色。支持保存、导出和导入。"
+      },
+      "Hint": "修改即时预览，关闭且未应用则恢复原样。各个 DAS 窗口的底层主题（D&D 5e 浅色、深色、自动或《博德之门 3》）在 DAS 设置的「常规」页选择。此处配色仅覆盖抬头界面。",
+      "FollowTable": "跑团主题（由 GM 选择）",
+      "Builtin": "内置",
+      "Mine": "我的主题",
+      "Table": "跑团主题",
+      "Advanced": "高级（所有配色）",
+      "Opacity": "不透明度",
+      "ResetColor": "恢复主题配色",
+      "Apply": "应用",
+      "SaveAs": "另存为…",
+      "Save": "保存",
+      "Delete": "删除",
+      "Export": "导出",
+      "Import": "导入",
+      "Reset": "重置",
+      "SetTable": "设为跑团主题",
+      "CopyOf": "{name}（副本）",
+      "Applied": "已应用主题：{name}",
+      "Saved": "已保存主题：{name}",
+      "DeleteConfirm": "要删除主题「{name}」吗？",
+      "Imported": "已导入主题：{name}",
+      "ImportInvalid": "此文件不是 DAS · 战斗界面的主题文件。",
+      "ImportRejected": "部分色值无效或无法识别，已跳过：{keys}",
+      "TableSet": "跑团主题：{name}",
+      "TableSuite": "跑团：恢复 DAS 主题",
+      "TableFollowsSuite": "跑团的抬头界面已恢复使用 DAS 主题，可在 DAS 设置的「常规」页调整。",
+      "Token": {
+        "bg": "背景",
+        "panel-top": "面板（上方）",
+        "panel-bottom": "面板（下方）",
+        "grid": "快捷栏背景",
+        "gold": "边框及高亮",
+        "gold-dim": "边框（暗）",
+        "well": "格位和凹槽",
+        "shade": "阴影",
+        "glint": "亮色叠层",
+        "chip": "效果标签",
+        "toggle": "队伍显隐开关",
+        "text": "文字",
+        "text-strong": "图标上的数字",
+        "icon": "小图标",
+        "reason": "警告文字",
+        "magic-text": "魔法文字",
+        "action": "动作",
+        "bonus": "附赠动作",
+        "reaction": "反应",
+        "slot": "法术位",
+        "pact": "契约魔法法术位",
+        "slot-pip": "法术位小方格",
+        "pact-pip": "契约魔法法术位小方格",
+        "cantrip": "戏法",
+        "movement": "移动圆环",
+        "hurt": "伤害遮罩",
+        "heal": "治疗闪光",
+        "temp": "临时生命值",
+        "flash-damage": "伤害闪光",
+        "hostile-bg": "敌对肖像背景",
+        "ward-edge": "护盾（边缘）",
+        "ward-hi": "护盾（亮部）",
+        "ward-lo": "护盾（暗部）",
+        "ward-glow": "护盾（辉光）",
+        "side-friendly": "友善",
+        "side-neutral": "中立",
+        "side-hostile": "敌对",
+        "side-secret": "隐秘",
+        "active": "当前回合",
+        "hand": "玩家举手",
+        "awaiting": "等待回应（沙漏）",
+        "button": "按钮",
+        "button-hover": "按钮（悬停）",
+        "button-danger": "按钮（危险操作）",
+        "separator": "分隔线",
+        "separator-dark": "分隔线（暗）",
+        "tab-hi": "标签页（亮）",
+        "tab-lo": "标签页（暗）",
+        "tab-default-hi": "主标签页（亮）",
+        "tab-default-lo": "主标签页（暗）",
+        "end-hi": "结束回合（亮）",
+        "end-lo": "结束回合（暗）",
+        "rest-hi": "休息（亮）",
+        "rest-lo": "休息（暗）",
+        "d20-hi": "d20 按钮（亮）",
+        "d20-lo": "d20 按钮（暗）",
+        "concentration": "专注",
+        "magic": "魔法",
+        "flame": "火焰",
+        "lit-edge": "已点燃光源（边缘）",
+        "lit-glow": "已点燃光源（辉光）",
+        "light-bright": "明亮光照",
+        "light-dim": "微光光照",
+        "light-dark": "黑暗",
+        "gm-heal": "GM：治疗",
+        "gm-kill": "GM：击杀",
+        "text-on-image": "肖像上的文字",
+        "roll-veil": "背景遮罩",
+        "roll-panel-hi": "圆形底座（中央）",
+        "roll-panel-lo": "圆形底座（边缘）",
+        "roll-die": "d20（骰面）",
+        "roll-die-face": "d20（正面）",
+        "roll-die-edge": "d20（棱边）",
+        "roll-die-text": "d20（数字）",
+        "roll-tile-hi": "卡片（上方）",
+        "roll-tile-lo": "卡片（下方）",
+        "roll-success": "成功、优势",
+        "roll-failure": "失败、劣势"
+      },
+      "Group": {
+        "frames": "边框和背景",
+        "text": "文字",
+        "economy": "行动资源",
+        "health": "生命值",
+        "sides": "阵营与回合",
+        "buttons": "按钮、标签页与分隔线",
+        "states": "状态与效果",
+        "roll": "掷骰窗口"
+      },
+      "Preset": {
+        "bg3": "博德之门 3",
+        "gothic": "哥特迷雾",
+        "parchment": "羊皮纸",
+        "parchment-dark": "暗影羊皮纸",
+        "dnd5e-dark": "D&D 5e 深色",
+        "dnd5e-light": "D&D 5e 浅色",
+        "dnd5e-auto": "D&D 5e（跟随 Foundry 主题）"
+      }
+    },
+    "SettingsWindow": {
+      "Title": "DAS · 战斗界面 — 设置",
+      "Menu": {
+        "Name": "战斗界面设置",
+        "Label": "打开设置",
+        "Hint": "按标签页整理跑团设置（GM）与个人设置。也可以在此编辑界面配色。"
+      },
+      "Tab": {
+        "appearance": "外观",
+        "bar": "行动栏",
+        "frieze": "先攻条",
+        "party": "队伍",
+        "board": "地图"
+      },
+      "Tool": {
+        "theme": {
+          "Name": "界面配色",
+          "Hint": "为行动栏、队伍肖像和先攻条选择内置、个人或跑团配色。",
+          "Button": "编辑配色"
+        }
+      }
+    },
+    "Climb": {
+      "OnWall": "正在攀爬，距地面 {height} {units}",
+      "OnCeiling": "在天花板上，距地面 {height} {units}"
+    },
+    "WeaponSets": {
+      "Title": "武器组：{name}",
+      "Count": "此电脑上的武器组数量",
+      "Set": "组",
+      "Main": "主手",
+      "Off": "副手",
+      "Held": "手持",
+      "Hold": "持握",
+      "Clear": "清空",
+      "Hint": "左边为主手，右边为副手。仅当前手持的一组算作已装备。双手武器占用两只手。",
+      "Locked": "行动栏已锁定，无法修改格位。",
+      "Pool": "将武器拖到格位上。同一武器可加入多组。可将格位拖到这里清空。",
+      "InSets": "{name} — 已在第 {sets} 组",
+      "None": "没有武器、盾牌或光源。",
+      "Summoned": "召唤武器：{name}",
+      "SummonedHint": "由{name}召唤，在法术持续期间存在。此组已锁定，无法调整物品。法术结束时它会消失，你会重新握持原本的武器组。"
+    },
+    "Roll": {
+      "DC": "难度等级",
+      "Click": "点击骰子掷骰",
+      "Waiting": "正在等待协助…",
+      "Rolling": "正在掷骰…",
+      "Advantage": "优势",
+      "Disadvantage": "劣势",
+      "Total": "总加值",
+      "Cancel": "取消",
+      "Success": "成功",
+      "Failure": "失败",
+      "CheckOf": "{ability}检定",
+      "Check": "属性检定",
+      "Save": "豁免检定",
+      "Proficiency": "熟练：{name}",
+      "GMModifier": "GM 调整值",
+      "Aid": {
+        "Guidance": "{name}的神导术",
+        "Inspiration": "{name}的激励",
+        "Help": "{name}的协助"
+      },
+      "AidHint": {
+        "guidance": "请求此角色对你施放神导术，使此次检定获得 +1d4。",
+        "inspiration": "请求吟游诗人激励。若检定失败，可加上激励骰。",
+        "help": "请求协助，使此次检定获得优势。"
+      },
+      "AidState": {
+        "pending": "已发出请求…",
+        "granted": "已同意",
+        "refused": "已拒绝",
+        "taken": "此次掷骰已请求过这一类协助。"
+      },
+      "Source": {
+        "gm": "由 GM 请求",
+        "help": "协助",
+        "system": "状态、专长或法术",
+        "forced": "强制"
+      },
+      "Force": {
+        "advantage": "强制优势",
+        "disadvantage": "强制劣势"
+      },
+      "ForceHint": {
+        "advantage": "无论 GM 和角色卡如何设置，均以优势掷骰。再次点击可取消。",
+        "disadvantage": "无论 GM 和角色卡如何设置，均以劣势掷骰。再次点击可取消。"
+      },
+      "Inspired": "{name}的激励",
+      "Reserve": "失败时可用",
+      "ReserveHint": "已获得此骰。失败后可选择加上此骰。",
+      "Close": "关闭"
+    },
+    "Awaiting": {
+      "Someone": "正在等待回应"
+    }
+  }
+}
