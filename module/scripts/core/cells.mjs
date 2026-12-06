@@ -12,6 +12,20 @@ export function roman(n) {
 }
 
 /**
+ * Compteur d'une case : les utilisations, ou la quantité d'un objet à usage unique par exemplaire (10 flasques d'huile à 1
+ * utilisation chacune affichaient « 1/1 »). Une quantité de 1 garde l'affichage des utilisations.
+ * @param {{uses?: {value: number, max: number}|null, quantity?: number|null}} cell
+ * @returns {string|null}
+ */
+export function countBadge(cell) {
+  const { uses, quantity } = cell;
+  const counted = (quantity !== null) && (quantity !== undefined);
+  if ( uses && (!counted || (uses.max > 1) || (quantity === 1)) ) return `${uses.value}/${uses.max}`;
+  if ( counted && (quantity !== 1) ) return String(quantity);
+  return null;
+}
+
+/**
  * La case passe-t-elle le filtre choisi ?
  * @param {{cost?: string, spellLevel?: number|null}} cell
  * @param {null|"action"|"bonus"|"reaction"|"cantrip"|{level: number}} filter
