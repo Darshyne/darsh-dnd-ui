@@ -1,8 +1,27 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows,
-  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, VERSION
+  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns, zoneCellCount, groupCellCounts,
+  setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, releaseRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
+
+describe("objets masqués de la Barre", () => {
+  it("libèrent leur case pleine pour la nouveauté suivante, et reviennent si démasqués", () => {
+    let layout = normalize({ v: VERSION, widths: { common: 2, class: 1, items: 1 },
+      cells: { common: ["Item.i", "Item.a"], tab_common: ["Item.i"], custom: ["Item.i"] },
+      known: ["Item.i", "Item.a"], tabKnown: { tab_common: ["Item.i"] } });
+    const r = releaseRefs(layout, new Set(["Item.i"]));
+    expect(r.changed).toBe(true);
+    layout = r.layout;
+    expect(layout.cells.common[0]).toBeNull();
+    expect(layout.cells.common[1]).toBe("Item.a");
+    expect(layout.cells.tab_common[0]).toBeNull();
+    expect(layout.cells.custom[0]).toBe("Item.i");
+    expect(layout.known).toEqual(["Item.a"]);
+    expect(layout.tabKnown.tab_common).toEqual([]);
+    expect(populate(layout, [{ ref: "Item.f", container: "common" }]).layout.cells.common[0]).toBe("Item.f");
+    expect(releaseRefs(layout, new Set(["Item.i"])).changed).toBe(false);
+  });
+});
 
 describe("version 2 : passifs retirés", () => {
   it("retire des conteneurs automatiques, garde Personnalisé et Passifs, reste connu", () => {
@@ -23,6 +42,13 @@ describe("version 2 : passifs retirés", () => {
 });
 
 describe("onglets conteneurs", () => {
+  it("mémorise l'ordre manuel d'une zone automatique sans doublons", () => {
+    const layout = setZoneOrder(emptyLayout(), "zone_spells", ["Item.b", "Item.a", "Item.b"]);
+    expect(layout.zoneOrder.zone_spells).toEqual(["Item.b", "Item.a"]);
+    expect(setZoneOrder(layout, "zone_spells", ["Item.b", "Item.a"])).toBe(layout);
+    expect(setZoneOrder(layout, "unsafe.key", ["Item.c"])).toBe(layout);
+    expect(cleanup(layout, new Set(["Item.a"])).layout.zoneOrder.zone_spells).toEqual(["Item.a"]);
+  });
   it("remplis au départ, dans l'ordre, et prolongés au besoin", () => {
     const { layout, changed } = populateTab(emptyLayout(), "class", ["Item.a", "Item.b", "Item.c"]);
     expect(changed).toBe(true);
@@ -151,9 +177,10 @@ describe("populate", () => {
     expect(again.layout.cells.class[0]).toBe(null);
   });
   it("conteneur plein : l'entrée attend", () => {
-    let l = setRows(emptyLayout(), 1);
+    let l = setRows(emptyLayout(), 2);
     l = resize(l, "items", "class", -1);         // items : 1 colonne
     l = place(l, "items", 0, "Item.full");
+    l = place(l, "items", 1, "Item.full2");
     const { layout, changed } = populate(l, [{ ref: "Item.potion", container: "items" }]);
     expect(changed).toBe(false);
     expect(layout.known).not.toContain("Item.potion");
@@ -182,9 +209,45 @@ describe("resize, rangées", () => {
     const l = emptyLayout();
     expect(resize(l, "class", "items", 2)).toBe(l);
   });
-  it("1 à 4 rangées", () => {
-    expect(setRows(emptyLayout(), 0).rows).toBe(1);
+  it("2 à 4 rangées", () => {
+    expect(setRows(emptyLayout(), 1).rows).toBe(2);
     expect(setRows(emptyLayout(), 7).rows).toBe(4);
+  });
+  it("retirer une rangée garde les cases déjà posées", () => {
+    let l = setRows(emptyLayout(), 3);
+    l = resize(l, "items", "class", -1);
+    for ( let i = 0; i < 3; i++ ) l = place(l, "items", i, `Item.i${i}`);
+    l = setRows(l, 2);
+    expect(l.rows).toBe(2);
+    expect(l.cells.items.filter(Boolean)).toHaveLength(3);
+  });
+});
+
+describe("zoneCellCount", () => {
+  it("fills every visible row, even for an auto zone with few entries", () => {
+    expect(zoneCellCount(3, 10, 2)).toBe(20);
+    expect(zoneCellCount(3, 10, 3)).toBe(30);
+  });
+  it("keeps overflow entries and a spare drop cell for manual zones", () => {
+    expect(zoneCellCount(25, 10, 2)).toBe(25);
+    expect(zoneCellCount(25, 10, 2, { spare: true })).toBe(26);
+  });
+});
+
+describe("groupCellCounts", () => {
+  it("pads the last group so a sparse grouped zone keeps its visible width", () => {
+    expect(groupCellCounts([1, 7], 10, 2)).toEqual([1, 18]);
+  });
+  it("leaves groups that already overflow the visible width untouched", () => {
+    expect(groupCellCounts([12, 13], 10, 2)).toEqual([12, 14]);
+  });
+});
+
+describe("scrollColumns", () => {
+  it("les rangées restent fixes : le surplus ajoute des colonnes à faire défiler", () => {
+    expect(scrollColumns(4, 3, 2)).toBe(3);
+    expect(scrollColumns(9, 3, 2)).toBe(5);
+    expect(scrollColumns(0, 0, 2)).toBe(1);
   });
 });
 

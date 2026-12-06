@@ -18,9 +18,16 @@ describe("fenêtre de réglages", () => {
     expect(new Set(placed).size).toBe(placed.length);
     expect([...placed].sort()).toEqual(visibleKeys().sort());
   });
-  it("chaque outil a un id ; l'éditeur de couleurs est ouvert à tous", () => {
+  it("chaque outil a un id et les éditeurs sont ouverts à tous", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
-    expect(tools.map(t => t.id)).toEqual(["theme"]);
-    expect(tools[0].everyone).toBe(true);
+    expect(tools.map(t => t.id)).toEqual(["theme", "barConfig"]);
+    expect(tools.every(tool => tool.everyone)).toBe(true);
+  });
+  it("la taille des cases est grisée tant que la taille automatique des cases est cochée", () => {
+    const appearance = TABS.find(t => t.id === "appearance");
+    expect(appearance.groups.flatMap(g => g.keys).sort()).toEqual([...appearance.keys].sort());
+    const size = appearance.groups.find(g => g.id === "size");
+    expect(size.sub.barCellSize).toEqual({ parent: "barCellAuto", off: [true] });
+    expect(size.keys.indexOf("barCellAuto")).toBeLessThan(size.keys.indexOf("barCellSize"));
   });
 });

@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { autoFactor, scaleFor, fadeOpacity, AUTO_MIN, AUTO_MAX } from "../module/scripts/core/scale.mjs";
+import { autoFactor, scaleFor, fadeOpacity, cellRatio, AUTO_MIN, AUTO_MAX } from "../module/scripts/core/scale.mjs";
+
+describe("cellRatio", () => {
+  it("automatique : les cases suivent la barre ; sinon le curseur, borné", () => {
+    expect(cellRatio({ auto: true, percent: 150 })).toBe(1);
+    expect(cellRatio({ auto: false, percent: 150 })).toBe(1.5);
+    expect(cellRatio({ auto: false, percent: 10 })).toBe(0.5);
+    expect(cellRatio({ auto: false, percent: 999 })).toBe(2);
+  });
+});
 
 describe("autoFactor", () => {
   it("vaut 1 dans la fenêtre de référence", () => {

@@ -4,7 +4,7 @@
  * et sur la racine pour le reste, sans réglage) et `--ddu-fade-opacity`
  * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
  */
-import { scaleFor, fadeOpacity } from "../core/scale.mjs";
+import { scaleFor, fadeOpacity, cellRatio } from "../core/scale.mjs";
 import { MODULE_ID, SCALE_KEYS, setting } from "../shared.mjs";
 import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
@@ -19,13 +19,17 @@ const AWAKE = "ddu-awake";
  * qu'elles suivent sa propre échelle. La valeur passée prime sur le réglage (appel depuis son `onChange`).
  * @param {object} [options]
  * @param {boolean} [options.auto]
+ * @param {object} [options.preview]  Valeurs pas encore enregistrées (curseur en mouvement dans la fenêtre de réglages), par clé.
  */
-export function applyScale({ auto = setting("scaleAuto") } = {}) {
+export function applyScale({ auto, preview = {} } = {}) {
+  const value = key => (key in preview ? preview[key] : setting(key));
+  auto ??= value("scaleAuto");
   const size = { auto, width: window.innerWidth, height: window.innerHeight };
   let changed = setScale(document.documentElement, scaleFor(size));
-  changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: setting("scaleFrieze") })) || changed;
-  const party = setScale(getParty()?.element, scaleFor({ ...size, percent: setting("scaleParty") }));
-  changed = setScale(getBar()?.element, scaleFor({ ...size, percent: setting("scaleBar") })) || changed;
+  changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: value("scaleFrieze") })) || changed;
+  const party = setScale(getParty()?.element, scaleFor({ ...size, percent: value("scaleParty") }));
+  changed = setScale(getBar()?.element, scaleFor({ ...size, percent: value("scaleBar") })) || changed;
+  changed = setCellRatio(getBar()?.element, value) || changed;
   if ( party || changed ) getParty()?.place();    // la colonne se centre d'après sa hauteur, qui vient de changer
 }
 
@@ -35,6 +39,15 @@ function setScale(element, scale) {
   const value = String(scale);
   if ( element.style.getPropertyValue("--ddu-scale") === value ) return false;
   element.style.setProperty("--ddu-scale", value);
+  return true;
+}
+
+/** Pose `--ddu-cell-ratio` (réglages « Taille des cases ») sur la Barre ; vrai si la valeur a changé. */
+function setCellRatio(element, valueOf) {
+  if ( !element ) return false;
+  const ratio = String(cellRatio({ auto: valueOf("barCellAuto"), percent: valueOf("barCellSize") }));
+  if ( element.style.getPropertyValue("--ddu-cell-ratio") === ratio ) return false;
+  element.style.setProperty("--ddu-cell-ratio", ratio);
   return true;
 }
 

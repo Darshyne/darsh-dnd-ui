@@ -1,4 +1,12 @@
 {
+  "darsh-dnd-ui": {
+    "Reglages": {
+      "Groupe": {
+        "size": "Sizes",
+        "look": "Look"
+      }
+    }
+  },
   "DDU": {
     "Preview": {
       "Title": "DAS · Combat UI — portrait preview",
@@ -144,6 +152,75 @@
       "SummonedLocked": "This set is summoned by a spell: nothing can be put in it or taken out. It goes when the spell ends.",
       "SummonedOnlyInHand": "{name} is summoned into the hands: it stays in its own set and cannot go anywhere else."
     },
+    "BarConfig": {
+      "Title": "Action bar: {name}",
+      "Open": "Configure action bar tabs",
+      "SelectActor": "Choose a character whose shared action bar you can configure.",
+      "NewTab": "New tab",
+      "SpellsPreset": "Spells",
+      "ManualPreview": "Manual shortcuts",
+      "NoMatches": "No matching entries. Select at least one category.",
+      "More": "and {n} more",
+      "Preview": "{n} entries: {names}{rest}",
+      "Tab": "Tab",
+      "TabName": "Name",
+      "Enabled": "Show tab",
+      "MoveUp": "Move up",
+      "MoveDown": "Move down",
+      "AddTab": "Add empty tab",
+      "AddSpellsPreset": "Add Spells tab",
+      "ResetTab": "Restore defaults",
+      "ResetTabConfirm": "Restore the default settings for {name}? Existing shortcuts will stay in their layout.",
+      "RemoveTab": "Remove tab",
+      "RemoveTabConfirm": "Remove this tab?",
+      "RemoveTabConfirmContent": "This tab contains shortcuts. Remove the tab? Its shortcuts will remain in the actor layout.",
+      "Hint": "Changes are shared on the actor. Automatic zones update from the actor's items; sorting and grouping affect display only.",
+      "AddZone": "Add zone",
+      "RemoveZone": "Remove zone",
+      "RemoveZoneConfirm": "Remove this zone?",
+      "RemoveZoneConfirmContent": "This zone contains shortcuts. Remove the zone? Its shortcuts remain saved.",
+      "ZoneName": "Zone name",
+      "ZoneWidth": "Width in cells",
+      "DefaultWidth": "Automatic",
+      "Limit": "Maximum objects",
+      "NoLimit": "No limit",
+      "Categories": "Categories (any selected)",
+      "SpellLevels": "Spell levels (none means all)",
+      "Costs": "Activation cost (any selected)",
+      "Grouping": "Group by",
+      "Manual": "Manual",
+      "Automatic": "Automatic",
+      "Sort": "Sort automatically",
+      "SortHint": "Within each group: other entries alphabetically, then spells by ascending level (cantrips first) and alphabetically. Turn off to keep manual order.",
+      "Mode": "Content",
+      "CollapseZone": "Collapse zone",
+      "ExpandZone": "Expand zone",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "ReadOnly": "You cannot edit this actor's action bar.",
+      "LastTab": "At least one tab must remain visible.",
+      "Changed": "This configuration changed elsewhere. Reopen the editor before saving.",
+      "Saved": "Action bar configuration saved.",
+      "DisableSortToReorder": "Turn off automatic sorting to arrange an automatic zone.",
+      "AutoDropRejected": "This item is not controlled by the zone's automatic filters; change its filters or use a manual zone.",
+      "Group": {
+        "none": "No groups",
+        "category": "Category",
+        "class": "Class features and spells",
+        "level": "Category and spell level",
+        "features": "Features and feats",
+        "spells": "Spells"
+      },
+      "Category": {
+        "common": "Common actions",
+        "weapons": "Weapons",
+        "features": "Features and feats",
+        "passives": "Passives",
+        "items": "Items and consumables",
+        "spells": "Spells",
+        "other": "Other"
+      }
+    },
     "Reason": {
       "NoUses": "No uses left",
       "NoQuantity": "None remaining",
@@ -241,6 +318,14 @@
       "scaleBar": {
         "Name": "Bar size (%)",
         "Hint": "Enlarges or shrinks the action bar (bottom) on this device. With window adaptation on, this percentage applies on top of it."
+      },
+      "barCellAuto": {
+        "Name": "Automatic cell size",
+        "Hint": "Bar cells follow the bar size. Turn off to set their size with the slider below."
+      },
+      "barCellSize": {
+        "Name": "Cell size (%)",
+        "Hint": "Size of the action bar cells, relative to the bar size. Used when automatic cell size is off."
       },
       "ScaleAuto": {
         "Name": "Fit size to the window",
@@ -536,6 +621,11 @@
           "Name": "Interface colours",
           "Hint": "Choose the colours of the Bar, the Party and the Strip: built-in themes, your own, or the table's.",
           "Button": "Edit colours"
+        },
+        "barConfig": {
+          "Name": "Action bar tabs",
+          "Hint": "Choose the shared tabs and automatic or manual zones for a character.",
+          "Button": "Configure tabs"
         }
       }
     },

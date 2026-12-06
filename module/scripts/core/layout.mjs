@@ -17,7 +17,7 @@ export const CONTAINERS = ["common", "class", "items"];
 /** Largeurs par défaut en colonnes (capture : ≈ 7 / 5 / 2). */
 export const DEFAULT_WIDTHS = { common: 7, class: 5, items: 2 };
 
-export const MIN_ROWS = 1;
+export const MIN_ROWS = 2;
 export const MAX_ROWS = 4;
 
 /**
@@ -41,6 +41,7 @@ export function emptyLayout() {
     },
     known: [],
     tabKnown: Object.fromEntries(TABS.map(t => [tabContainer(t), []])),
+    zoneOrder: {},
     weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [], temp: [], wield: null }
   };
 }
@@ -108,6 +109,9 @@ export function normalize(raw) {
     weapons: normalizeSummoned(normalizeWeapons(raw.weapons), raw.weapons),
     v: Number(raw.v) || 1,
     known: Array.isArray(raw.known) ? [...raw.known] : [],
+    zoneOrder: Object.fromEntries(Object.entries(raw.zoneOrder ?? {})
+      .filter(([key, refs]) => /^[A-Za-z0-9_-]{1,48}$/.test(key) && Array.isArray(refs))
+      .map(([key, refs]) => [key, [...new Set(refs.filter(ref => typeof ref === "string"))]])),
     tabKnown: Object.fromEntries(TABS.map(t => {
       const k = tabContainer(t);
       return [k, Array.isArray(raw.tabKnown?.[k]) ? [...raw.tabKnown[k]] : []];
@@ -121,7 +125,7 @@ export function normalize(raw) {
 
 /** Colonnes d'un conteneur (Personnalisé et les onglets prennent toute la largeur). */
 export function columnsOf(layout, container) {
-  if ( container === "custom" || isTabContainer(container) ) return totalColumns(layout);
+  if ( container === "custom" || isTabContainer(container) || (typeof container === "string" && container.startsWith("zone_")) ) return totalColumns(layout);
   return layout.widths[container] ?? 1;
 }
 
@@ -142,9 +146,9 @@ export function isMove(from, to) {
  * @param {(ref: string) => string|null} tabFor  L'onglet où l'objet se range aujourd'hui (null : aucun, ou objet disparu — laissé).
  * @returns {{layout: object, changed: boolean}}
  */
-export function retab(layout, tabFor) {
+export function retab(layout, tabFor, tabs=TABS) {
   let out = null;
-  for ( const tab of TABS ) {
+  for ( const tab of tabs ) {
     const key = tabContainer(tab);
     (layout.cells[key] ?? []).forEach((ref, i) => {
       if ( !ref ) return;
@@ -192,6 +196,41 @@ export function capacity(layout, container) {
   return columnsOf(layout, container) * layout.rows;
 }
 
+/**
+ * Colonnes à dessiner pour `count` cases sur `rows` rangées fixes : au moins la largeur visible `cols`, plus ce qu'il
+ * faut pour tout montrer — le surplus défile horizontalement au lieu d'ajouter des rangées.
+ */
+export function scrollColumns(count, cols, rows) {
+  const visible = Math.max(1, Number(cols) || 1);
+  const r = Math.max(1, Number(rows) || 1);
+  return Math.max(visible, Math.ceil((Number(count) || 0) / r));
+}
+
+/**
+ * Cases à dessiner pour une zone : toutes ses rangées sur la largeur visible, même vides (automatique compris : sinon une zone
+ * pleine largeur tenait sur une rangée et les rangées ajoutées n'apparaissaient pas), plus une case libre pour déposer (`spare`).
+ */
+export function zoneCellCount(count, cols, rows, { spare = false } = {}) {
+  const visible = Math.max(1, Number(cols) || 1) * Math.max(1, Number(rows) || 1);
+  return Math.max((Number(count) || 0) + (spare ? 1 : 0), visible);
+}
+
+/**
+ * Cases à dessiner pour chaque groupe d'une zone groupée : chacun sur ses colonnes, et le dernier complété de cases vides pour
+ * que la zone garde au moins sa largeur visible (sinon une zone groupée peu remplie rétrécissait la Barre).
+ * @param {number[]} counts  Cases de chaque groupe (objets montrés, case libre comprise).
+ * @returns {number[]}
+ */
+export function groupCellCounts(counts, cols, rows) {
+  const r = Math.max(1, Number(rows) || 1);
+  const out = counts.map(n => Math.max(1, Number(n) || 0));
+  if ( !out.length ) return out;
+  const used = out.reduce((sum, n) => sum + Math.ceil(n / r), 0);
+  const missing = Math.max(0, Math.max(1, Number(cols) || 1) - used);
+  out[out.length - 1] = (Math.ceil(out.at(-1) / r) + missing) * r;
+  return out;
+}
+
 /** Toutes les références présentes dans la vue par défaut. */
 export function placedRefs(layout) {
   return new Set(CONTAINERS.flatMap(c => layout.cells[c]).filter(Boolean));
@@ -203,6 +242,17 @@ export function place(layout, container, index, ref) {
   const list = out.cells[container] ??= [];
   while ( list.length <= index ) list.push(null);
   list[index] = ref;
+  return out;
+}
+
+/** Persists the order of an automatically selected zone without changing its live membership. */
+export function setZoneOrder(layout, key, refs) {
+  if ( !/^[A-Za-z0-9_-]{1,48}$/.test(key) || !Array.isArray(refs) ) return layout;
+  const order = [...new Set(refs.filter(ref => typeof ref === "string"))];
+  if ( JSON.stringify(layout.zoneOrder?.[key] ?? []) === JSON.stringify(order) ) return layout;
+  const out = clone(layout);
+  out.zoneOrder ??= {};
+  out.zoneOrder[key] = order;
   return out;
 }
 
@@ -273,6 +323,10 @@ export function cleanup(layout, valid) {
   for ( const [k, list] of Object.entries(out.tabKnown ?? {}) ) {
     const kept = list.filter(ref => valid.has(ref));
     if ( kept.length !== list.length ) { out.tabKnown[k] = kept; changed = true; }
+  }
+  for ( const [key, refs] of Object.entries(out.zoneOrder ?? {}) ) {
+    const kept = refs.filter(ref => valid.has(ref));
+    if ( kept.length !== refs.length ) { out.zoneOrder[key] = kept; changed = true; }
   }
   // 0.19.0 : une arme qui quitte la fiche (lâchée, lancée, posée) laisse sa place — retenue (`weapons.lost`) pour l'y remettre
   // quand elle revient (restoreLost). Les plus anciennes s'oublient au-delà de LOST_MAX.
@@ -490,6 +544,28 @@ export function withdrawRefs(layout, refs) {
   }
   out.v = VERSION;
   return out;
+}
+
+/**
+ * Libère la place des références masquées (`hideInBar`) dans les conteneurs remplis automatiquement, et les oublie :
+ * la case ne reste pas vide, le remplissage la donne à la nouveauté suivante, et l'objet revient s'il est démasqué.
+ * @param {Set<string>} refs
+ * @returns {{layout: object, changed: boolean}}
+ */
+export function releaseRefs(layout, refs) {
+  if ( !refs.size ) return { layout, changed: false };
+  const containers = [...CONTAINERS, ...["common", "class", "items"].map(tabContainer)];
+  const held = containers.some(k => (layout.cells[k] ?? []).some(ref => ref && refs.has(ref)))
+    || layout.known.some(ref => refs.has(ref))
+    || Object.values(layout.tabKnown ?? {}).some(list => list.some(ref => refs.has(ref)));
+  if ( !held ) return { layout, changed: false };
+  const out = clone(layout);
+  for ( const k of containers ) {
+    if ( out.cells[k] ) out.cells[k] = out.cells[k].map(ref => (ref && refs.has(ref) ? null : ref));
+  }
+  out.known = out.known.filter(ref => !refs.has(ref));
+  for ( const k of Object.keys(out.tabKnown ?? {}) ) out.tabKnown[k] = out.tabKnown[k].filter(ref => !refs.has(ref));
+  return { layout: out, changed: true };
 }
 
 /** Tire la barre rouge entre deux conteneurs voisins : l'un gagne ce que l'autre perd (1 colonne au moins). */

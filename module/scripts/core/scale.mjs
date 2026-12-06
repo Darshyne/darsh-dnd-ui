@@ -42,6 +42,23 @@ export function scaleFor({ percent = 100, auto = false, width, height } = {}) {
   return Math.round(scale * 100) / 100;
 }
 
+/** Bornes du réglage « Taille des cases » (%). */
+export const CELL_MIN = 50;
+export const CELL_MAX = 200;
+
+/**
+ * Valeur de `--ddu-cell-ratio` : en automatique les cases suivent la taille de la barre (1), sinon le curseur.
+ * @param {object} options
+ * @param {boolean} [options.auto=true]
+ * @param {number} [options.percent=100]
+ * @returns {number}
+ */
+export function cellRatio({ auto = true, percent = 100 } = {}) {
+  const p = Number(percent);
+  if ( auto || !Number.isFinite(p) ) return 1;
+  return Math.min(CELL_MAX, Math.max(CELL_MIN, p)) / 100;
+}
+
 /**
  * Valeur de `--ddu-fade-opacity` pour le réglage « Opacité hors survol » (%).
  * @param {number} percent   10 à 100 ; 100 = pas de fondu.

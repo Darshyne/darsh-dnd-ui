@@ -37,3 +37,11 @@ export function readLayout({ host, key }) {
 export function writeLayout({ host, key }, layout) {
   return key ? host.setFlag(MODULE_ID, `forms.${key}`, layout) : host.setFlag(MODULE_ID, "layout", layout);
 }
+
+export function readBarConfig({ host, key }) {
+  return key ? host?.getFlag(MODULE_ID, `forms.${key}.barConfig`) : host?.getFlag(MODULE_ID, "barConfig");
+}
+
+export function writeBarConfig({ host, key }, config) {
+  return key ? host.setFlag(MODULE_ID, `forms.${key}.barConfig`, config) : host.setFlag(MODULE_ID, "barConfig", config);
+}
