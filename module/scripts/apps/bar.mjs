@@ -13,7 +13,7 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, releaseRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns, zoneCellCount,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns, zoneCellCount, groupCellCounts,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
 import { groupedRefs, limitedRefs, normalizeBarConfig, orderedRefs, tabById, visibleTabs, zoneEntries } from "../core/bar-config.mjs";
@@ -761,6 +761,10 @@ export class Bar {
       box.style.setProperty("--ddu-cols", String(scrollColumns(total, cols, rows)));
       box.innerHTML = renderCells(refs.slice(0, shown), total);
     } else if ( groups.length > 1 ) {
+      const shownOf = group => cap(group.refs.length);
+      const totals = groupCellCounts(groups.map((group, groupIndex) => shownOf(group)
+        + (zone.mode !== "auto" && groupIndex === groups.length - 1 && !(zone.limit && shownOf(group) >= zone.limit) ? 1 : 0)), cols, rows);
+      box.style.setProperty("--ddu-group-count", String(groups.length));
       for ( const [groupIndex, group] of groups.entries() ) {
         const section = document.createElement("section");
         section.className = "ddu-bar__group";
@@ -768,10 +772,9 @@ export class Bar {
         if ( zone.label ) section.innerHTML = `<div class="ddu-bar__group-label">${esc(this.#groupLabel(group, entries))}</div>`;
         const cells = document.createElement("div");
         cells.className = "ddu-bar__group-cells";
-        const extra = zone.mode !== "auto" && groupIndex === groups.length - 1 ? 1 : 0;
-        const limit = cap(group.refs.length + extra);
-        cells.style.setProperty("--ddu-cols", String(scrollColumns(limit, 1, rows)));
-        cells.innerHTML = renderCells(group.refs, limit);
+        const total = totals[groupIndex];
+        cells.style.setProperty("--ddu-cols", String(scrollColumns(total, 1, rows)));
+        cells.innerHTML = renderCells(group.refs.slice(0, shownOf(group)), total);
         section.append(cells);
         box.append(section);
       }

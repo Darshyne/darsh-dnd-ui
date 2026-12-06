@@ -215,6 +215,22 @@ export function zoneCellCount(count, cols, rows, { spare = false } = {}) {
   return Math.max((Number(count) || 0) + (spare ? 1 : 0), visible);
 }
 
+/**
+ * Cases à dessiner pour chaque groupe d'une zone groupée : chacun sur ses colonnes, et le dernier complété de cases vides pour
+ * que la zone garde au moins sa largeur visible (sinon une zone groupée peu remplie rétrécissait la Barre).
+ * @param {number[]} counts  Cases de chaque groupe (objets montrés, case libre comprise).
+ * @returns {number[]}
+ */
+export function groupCellCounts(counts, cols, rows) {
+  const r = Math.max(1, Number(rows) || 1);
+  const out = counts.map(n => Math.max(1, Number(n) || 0));
+  if ( !out.length ) return out;
+  const used = out.reduce((sum, n) => sum + Math.ceil(n / r), 0);
+  const missing = Math.max(0, Math.max(1, Number(cols) || 1) - used);
+  out[out.length - 1] = (Math.ceil(out.at(-1) / r) + missing) * r;
+  return out;
+}
+
 /** Toutes les références présentes dans la vue par défaut. */
 export function placedRefs(layout) {
   return new Set(CONTAINERS.flatMap(c => layout.cells[c]).filter(Boolean));

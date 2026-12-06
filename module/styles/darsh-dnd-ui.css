@@ -987,7 +987,13 @@ body.ddu-hide-hotbar #hotbar { display: none; }
   scrollbar-width: none;
 }
 .ddu-bar__container::-webkit-scrollbar { display: none; }
-.ddu-bar__container:has(.ddu-bar__group) { display: flex; align-items: flex-start; gap: 8px; }
+.ddu-bar__container:has(.ddu-bar__group) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  /* Largeur visible + l'écart entre groupes (gap 8px, padding 8px, bordure 1px). */
+  max-width: calc(var(--ddu-view-cols) * (var(--ddu-cell) + 3px) - 3px + (var(--ddu-group-count, 1) - 1) * 17px);
+}
 .ddu-bar__zone { display: flex; flex-direction: column; gap: 3px; }
 .ddu-bar__zone-label { color: var(--ddu-gold); font: calc(11px * var(--ddu-scale)) var(--ddu-font-title); }
 .ddu-bar__group { display: flex; flex-direction: column; gap: 3px; }

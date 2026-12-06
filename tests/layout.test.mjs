@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns, zoneCellCount,
+  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns, zoneCellCount, groupCellCounts,
   setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, releaseRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
 
@@ -231,6 +231,15 @@ describe("zoneCellCount", () => {
   it("keeps overflow entries and a spare drop cell for manual zones", () => {
     expect(zoneCellCount(25, 10, 2)).toBe(25);
     expect(zoneCellCount(25, 10, 2, { spare: true })).toBe(26);
+  });
+});
+
+describe("groupCellCounts", () => {
+  it("pads the last group so a sparse grouped zone keeps its visible width", () => {
+    expect(groupCellCounts([1, 7], 10, 2)).toEqual([1, 18]);
+  });
+  it("leaves groups that already overflow the visible width untouched", () => {
+    expect(groupCellCounts([12, 13], 10, 2)).toEqual([12, 14]);
   });
 });
 
