@@ -3,6 +3,7 @@
  */
 import { Portrait } from "../apps/portrait.mjs";
 import { route } from "./router.mjs";
+import { HP_CHANGE_HOOK } from "../adapter/engine.mjs";
 
 /** Acteur porteur d'un effet (l'effet peut vivre sur un item de l'acteur). */
 function actorOfEffect(effect) {
@@ -12,6 +13,8 @@ function actorOfEffect(effect) {
 
 export function registerPortraits() {
   route("updateActor", "portraits", actor => Portrait.refreshFor(actor));
+  // The engine's verdict on a hit point change: a flash held for a player plays, unless the GM's change is silent (apps/portrait.mjs).
+  route(HP_CHANGE_HOOK, "portraits", change => Portrait.verdict(change?.actor, !!change?.silent));
   route("updateToken", "portraits", (token, changes) => {
     // Un token non lié garde ses PV dans son delta : c'est une vraie variation de PV.
     if ( "delta" in changes ) Portrait.refreshFor(token.actor);

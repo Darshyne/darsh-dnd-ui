@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { Portrait } from "../module/scripts/apps/portrait.mjs";
+import { Portrait, flashTiming, VERDICT_WAIT } from "../module/scripts/apps/portrait.mjs";
 
 /**
  * Un portrait gardé par sa zone mais sorti de la page (Groupe replié, Barre repliée) doit rester suivi : remis dans la page, il
@@ -103,5 +103,103 @@ describe("Portrait : suivi des portraits vivants", () => {
     hero.system.attributes.hp.value = 10;
     Portrait.refreshFor(hero);
     expect(portrait.health.value).toBe(30);
+  });
+});
+
+describe("Portrait: the flash waits for the engine's verdict (GM's silent changes)", () => {
+  const made = [];
+  let verdicts;
+  const portraitOf = actor => {
+    const p = new Portrait({ actor, shape: "card", showSide: false });
+    p.element.isConnected = true;
+    made.push(p);
+    return p;
+  };
+  const flashed = p => p.element.classList.contains("ddu-flash--damage") || p.element.classList.contains("ddu-flash--heal");
+  const npc = (id, value) => ({ ...actorWith(id, value), uuid: `Actor.${id}`, testUserPermission: () => false });
+
+  beforeEach(() => {
+    verdicts = true;
+    globalThis.document = { createElement: fakeElement };
+    globalThis.CONST = { DEFAULT_TOKEN: "icons/svg/mystery-man.svg", VIDEO_FILE_EXTENSIONS: { webm: "video/webm" } };
+    globalThis.CONFIG = { specialStatusEffects: { DEFEATED: "dead" } };
+    globalThis.canvas = { scene: null, tokens: { controlled: [] } };
+    globalThis.game = {
+      user: { isGM: false },
+      settings: { get: key => (key === "enemyHealth" ? "none" : "actor") },
+      modules: { get: id => (id === "dnd5e-combat" && verdicts ? { active: true, api: { floats: { hpChangeSilent: () => false } } } : undefined) },
+      i18n: { localize: k => k, format: k => k }
+    };
+  });
+  afterEach(() => {
+    for ( const p of made.splice(0) ) p.destroy();
+    for ( const k of ["document", "CONST", "CONFIG", "canvas", "game"] ) delete globalThis[k];
+  });
+
+  it("flashTiming: the sheet's viewers, or an engine without verdicts, flash at once", () => {
+    expect(flashTiming({ seesSheet: true, verdicts: true })).toBe("now");
+    expect(flashTiming({ seesSheet: false, verdicts: false })).toBe("now");
+    expect(flashTiming({ seesSheet: false, verdicts: true })).toBe("hold");
+    expect(flashTiming()).toBe("now");
+  });
+
+  it("a player: the GM's silent change never flashes the NPC's card", () => {
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    expect(flashed(card)).toBe(false);
+    expect(card.held?.kind).toBe("damage");
+    Portrait.verdict(goblin, true);
+    expect(flashed(card)).toBe(false);
+    expect(card.held).toBe(null);
+  });
+
+  it("a player: damage that is not silent flashes once the verdict comes", () => {
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    Portrait.verdict(goblin, false);
+    expect(card.element.classList.contains("ddu-flash--damage")).toBe(true);
+  });
+
+  it("the verdict about another actor leaves the held flash alone", () => {
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    Portrait.verdict(npc("orc", 30), false);
+    expect(flashed(card)).toBe(false);
+    expect(card.held?.kind).toBe("damage");
+  });
+
+  it("a verdict that comes too late plays nothing", () => {
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    card.held.at -= VERDICT_WAIT + 1;
+    Portrait.verdict(goblin, false);
+    expect(flashed(card)).toBe(false);
+  });
+
+  it("the GM's client flashes at once, silent or not", () => {
+    game.user.isGM = true;
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    expect(card.element.classList.contains("ddu-flash--damage")).toBe(true);
+    expect(card.held).toBe(null);
+  });
+
+  it("an engine without verdicts: the player's card flashes at once, as before", () => {
+    verdicts = false;
+    const goblin = npc("goblin", 30);
+    const card = portraitOf(goblin);
+    goblin.system.attributes.hp.value = 20;
+    Portrait.refreshFor(goblin);
+    expect(card.element.classList.contains("ddu-flash--damage")).toBe(true);
   });
 });

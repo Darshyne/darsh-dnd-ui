@@ -20,6 +20,19 @@ export function engineReason() {
   return game.modules.get(ENGINE_ID)?.api?.reason ?? null;
 }
 
+/**
+ * The engine's verdict on each hit point change (Core with `api.floats.hpChangeSilent`, 2026-12-06): it then publishes, on every
+ * client, the hook `dnd5e-combat.hpChange` `({ actor, kind, value, source, byGM, silent })` a short moment after the change, `silent`
+ * when the GM changed the hit points by hand and the world keeps such changes silent (Core setting `floatHpGmSilent`).
+ */
+export function engineHpVerdicts() {
+  const mod = game.modules.get(ENGINE_ID);
+  return !!(mod?.active && (typeof mod.api?.floats?.hpChangeSilent === "function"));
+}
+
+/** The engine's hook carrying that verdict. */
+export const HP_CHANGE_HOOK = "dnd5e-combat.hpChange";
+
 /** Une lecture de `api.ui` ; null si le moteur est en veille, trop ancien, ou si la lecture échoue. */
 function read(name, ...args) {
   if ( !engineActive() ) return null;

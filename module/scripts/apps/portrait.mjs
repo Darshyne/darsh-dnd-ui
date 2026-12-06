@@ -8,13 +8,32 @@
  */
 import { veilFor, changeOf } from "../core/health.mjs";
 import { healthOf, deathSavesOf, isDead, portraitImage, healthPolicyFor, sideOf } from "../adapter/actor.mjs";
-import { wardsOf, climbOf } from "../adapter/engine.mjs";
+import { wardsOf, climbOf, engineHpVerdicts } from "../adapter/engine.mjs";
 import { setStill } from "../adapter/media.mjs";
 import { climbBadge } from "../core/climb.mjs";
 import { loc, setting } from "../shared.mjs";
 
 /** @type {Set<Portrait>} */
 const live = new Set();
+
+/**
+ * How long a flash held for the engine's verdict waits (ms): the engine answers about 250 ms after the change; past this, the change
+ * is dropped without a flash (no verdict: better quiet than a leak).
+ */
+export const VERDICT_WAIT = 2000;
+
+/**
+ * Whether this client flashes a hit point change at once, or holds it until the engine tells whether the change is silent
+ * (2026-12-06, Discord report: the initiative cards flashed on the GM's silent changes, so the players knew the GM had touched an
+ * NPC's hit points). Pure.
+ * @param {object} viewer
+ * @param {boolean} viewer.seesSheet  This user sees the actor's sheet (GM, owner, observer): they see every change anyway.
+ * @param {boolean} viewer.verdicts   The engine publishes its verdict (`engineHpVerdicts`); without it, the flash is immediate as before.
+ * @returns {"now"|"hold"}
+ */
+export function flashTiming({ seesSheet = false, verdicts = false } = {}) {
+  return (seesSheet || !verdicts) ? "now" : "hold";
+}
 
 export class Portrait {
   /**
@@ -39,6 +58,8 @@ export class Portrait {
     this.img = img;
     this.element = this.#build();
     this.health = null;
+    /** A flash waiting for the engine's verdict (`Portrait.verdict`): `{ kind, at }`, or null. */
+    this.held = null;
     this.refresh({ flash: false });
     live.add(this);
   }
@@ -132,7 +153,11 @@ export class Portrait {
 
     if ( flash && health ) {
       const change = changeOf(this.health, health);
-      if ( change ) this.#flash(change);
+      if ( change ) {
+        const seesSheet = game.user.isGM || !!actor.testUserPermission?.(game.user, "OBSERVER");
+        if ( flashTiming({ seesSheet, verdicts: engineHpVerdicts() }) === "now" ) this.#flash(change);
+        else this.held = { kind: change, at: Date.now() };
+      }
     }
     this.health = health;
   }
@@ -186,6 +211,23 @@ export class Portrait {
   destroy() {
     live.delete(this);
     this.element.remove();
+  }
+
+  /**
+   * The engine's verdict on a hit point change of `actor` (hook `dnd5e-combat.hpChange`): each of its portraits holding a flash plays
+   * it, unless the change is silent; the held flash is dropped either way.
+   * @param {Actor} actor
+   * @param {boolean} silent
+   */
+  static verdict(actor, silent) {
+    const now = Date.now();
+    for ( const p of live ) {
+      if ( !p.held ) continue;
+      if ( !((p.subject === actor) || (actor?.uuid && (p.subject?.uuid === actor.uuid))) ) continue;
+      const { kind, at } = p.held;
+      p.held = null;
+      if ( !silent && ((now - at) <= VERDICT_WAIT) && p.element.isConnected ) p.#flash(kind);
+    }
   }
 
   /** Rafraîchit les portraits d'un acteur (ou de tous). Appelé par les hooks (runtime/portraits). */
