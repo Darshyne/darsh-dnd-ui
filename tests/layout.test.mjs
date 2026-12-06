@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns,
+  emptyLayout, normalize, capacity, place, remove, move, populate, cleanup, resize, setRows, scrollColumns, zoneCellCount,
   setWeapon, seedWeapons, totalColumns, formKey, populateTab, columnsOf, isMove, withdrawRefs, releaseRefs, setZoneOrder, VERSION
 } from "../module/scripts/core/layout.mjs";
 
@@ -220,6 +220,17 @@ describe("resize, rangées", () => {
     l = setRows(l, 2);
     expect(l.rows).toBe(2);
     expect(l.cells.items.filter(Boolean)).toHaveLength(3);
+  });
+});
+
+describe("zoneCellCount", () => {
+  it("fills every visible row, even for an auto zone with few entries", () => {
+    expect(zoneCellCount(3, 10, 2)).toBe(20);
+    expect(zoneCellCount(3, 10, 3)).toBe(30);
+  });
+  it("keeps overflow entries and a spare drop cell for manual zones", () => {
+    expect(zoneCellCount(25, 10, 2)).toBe(25);
+    expect(zoneCellCount(25, 10, 2, { spare: true })).toBe(26);
   });
 });
 

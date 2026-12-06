@@ -206,6 +206,15 @@ export function scrollColumns(count, cols, rows) {
   return Math.max(visible, Math.ceil((Number(count) || 0) / r));
 }
 
+/**
+ * Cases à dessiner pour une zone : toutes ses rangées sur la largeur visible, même vides (automatique compris : sinon une zone
+ * pleine largeur tenait sur une rangée et les rangées ajoutées n'apparaissaient pas), plus une case libre pour déposer (`spare`).
+ */
+export function zoneCellCount(count, cols, rows, { spare = false } = {}) {
+  const visible = Math.max(1, Number(cols) || 1) * Math.max(1, Number(rows) || 1);
+  return Math.max((Number(count) || 0) + (spare ? 1 : 0), visible);
+}
+
 /** Toutes les références présentes dans la vue par défaut. */
 export function placedRefs(layout) {
   return new Set(CONTAINERS.flatMap(c => layout.cells[c]).filter(Boolean));

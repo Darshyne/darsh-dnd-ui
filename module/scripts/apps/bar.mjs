@@ -13,7 +13,7 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, releaseRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns,
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs, setZoneOrder, scrollColumns, zoneCellCount,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
 import { groupedRefs, limitedRefs, normalizeBarConfig, orderedRefs, tabById, visibleTabs, zoneEntries } from "../core/bar-config.mjs";
@@ -756,14 +756,16 @@ export class Bar {
       return html;
     };
     if ( zone.mode !== "auto" && !zone.sort && zone.group === "none" ) {
-      const limit = cap(Math.max(refs.length, cols * rows));
-      box.style.setProperty("--ddu-cols", String(scrollColumns(limit, cols, rows)));
-      box.innerHTML = renderCells(refs, limit);
+      const shown = cap(refs.length);
+      const total = zoneCellCount(shown, cols, rows);
+      box.style.setProperty("--ddu-cols", String(scrollColumns(total, cols, rows)));
+      box.innerHTML = renderCells(refs.slice(0, shown), total);
     } else if ( groups.length > 1 ) {
       for ( const [groupIndex, group] of groups.entries() ) {
         const section = document.createElement("section");
         section.className = "ddu-bar__group";
-        section.innerHTML = `<div class="ddu-bar__group-label">${esc(this.#groupLabel(group, entries))}</div>`;
+        // Libellés de groupe seulement dans une zone titrée (demande de l'utilisateur).
+        if ( zone.label ) section.innerHTML = `<div class="ddu-bar__group-label">${esc(this.#groupLabel(group, entries))}</div>`;
         const cells = document.createElement("div");
         cells.className = "ddu-bar__group-cells";
         const extra = zone.mode !== "auto" && groupIndex === groups.length - 1 ? 1 : 0;
@@ -774,10 +776,13 @@ export class Bar {
         box.append(section);
       }
     } else {
-      const capacity = zone.mode === "auto" ? 1 : Math.max(cols * rows, refs.length + 1);
-      const limit = cap(Math.max(refs.length, capacity));
-      box.style.setProperty("--ddu-cols", String(scrollColumns(limit, cols, rows)));
-      box.innerHTML = renderCells(groups[0]?.refs ?? [], limit);
+      // La limite borne les objets affichés, pas les cases vides qui remplissent les rangées (sinon la barre rapetisse).
+      const list = groups[0]?.refs ?? [];
+      const shown = cap(list.length);
+      const spare = zone.mode !== "auto" && !(zone.limit && shown >= zone.limit);
+      const total = zoneCellCount(shown, cols, rows, { spare });
+      box.style.setProperty("--ddu-cols", String(scrollColumns(total, cols, rows)));
+      box.innerHTML = renderCells(list.slice(0, shown), total);
     }
     return box;
   }
