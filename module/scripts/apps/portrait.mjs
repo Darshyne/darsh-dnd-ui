@@ -11,6 +11,9 @@ import { healthOf, deathSavesOf, isDead, portraitImage, healthPolicyFor, sideOf 
 import { wardsOf, climbOf, engineHpVerdicts } from "../adapter/engine.mjs";
 import { setStill } from "../adapter/media.mjs";
 import { climbBadge } from "../core/climb.mjs";
+import { hasPortraitDecorators, decoratePortrait } from "../adapter/extensions.mjs";
+import { PORTRAIT_PARTS } from "../core/extensions.mjs";
+import { applyDecoration } from "./ext-dom.mjs";
 import { loc, setting } from "../shared.mjs";
 
 /** @type {Set<Portrait>} */
@@ -47,8 +50,11 @@ export class Portrait {
    *                                          masqué) ; sinon celui du token ou de l'acteur.
    * @param {string} [options.img]            Image montrée quand il n'y a ni token ni acteur : un évènement de l'initiative
    *                                          du moteur (un piège, une action d'antre, son §250), qui n'est pas une créature.
+   * @param {string} [options.where]          The component showing it ("bar", "party", "frieze", "preview"), told to the decorators
+   *                                          of other modules (api.ext.portrait.registerDecorator).
    */
-  constructor({ actor, token, shape = "card", showSide = false, policy = null, label = null, img = null } = {}) {
+  constructor({ actor, token, shape = "card", showSide = false, policy = null, label = null, img = null, where = null } = {}) {
+    this.where = where;
     this.token = token ?? null;
     this.actor = token?.actor ?? actor ?? null;
     this.shape = shape;
@@ -150,6 +156,7 @@ export class Portrait {
 
     this.#renderClimb(actor);
     this.#renderDeath(deathSavesOf(actor));
+    this.#decorate(actor);
 
     if ( flash && health ) {
       const change = changeOf(this.health, health);
@@ -189,6 +196,28 @@ export class Portrait {
     el.style.setProperty("--ddu-veil", "0");
     for ( const part of el.querySelectorAll(".ddu-portrait__hp, .ddu-portrait__ward, .ddu-portrait__climb, .ddu-portrait__death") ) part.hidden = true;
     this.health = null;
+  }
+
+  /** Whether the last refresh carried a decoration (to clear it once the last decorator is gone). */
+  #decorated = false;
+
+  /**
+   * Decorations of other modules (api.ext.portrait.registerDecorator, docs/EXTENSION-API.md): classes, badges, a colour, and parts
+   * hidden (`hide`: hp, ward, climb, death) — after the portrait's own drawing, which showed or hid them by its own rules.
+   */
+  #decorate(actor) {
+    const el = this.element;
+    for ( const part of PORTRAIT_PARTS ) el.classList.remove(`ddu-portrait--no-${part}`);
+    if ( !hasPortraitDecorators() ) {
+      if ( this.#decorated ) applyDecoration(el, null);
+      this.#decorated = false;
+      return;
+    }
+    const detail = { actor, token: this.token, shape: this.shape, where: this.where };
+    const deco = decoratePortrait(detail);
+    applyDecoration(el, deco, { detail });
+    this.#decorated = true;
+    for ( const part of deco?.hide ?? [] ) if ( PORTRAIT_PARTS.includes(part) ) el.classList.add(`ddu-portrait--no-${part}`);
   }
 
   #renderDeath(saves) {

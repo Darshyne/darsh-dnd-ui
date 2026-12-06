@@ -38,9 +38,9 @@ export class PortraitPreview extends ApplicationV2 {
     for ( const subject of subjects ) {
       const row = document.createElement("div");
       row.className = "ddu-preview__row";
-      const round = new Portrait({ ...subject, shape: "round" });
-      const party = new Portrait({ ...subject, shape: "card" });
-      const frieze = new Portrait({ ...subject, shape: "card", showSide: true });
+      const round = new Portrait({ ...subject, where: "preview", shape: "round" });
+      const party = new Portrait({ ...subject, where: "preview", shape: "card" });
+      const frieze = new Portrait({ ...subject, where: "preview", shape: "card", showSide: true });
       party.element.classList.add("ddu-portrait--party");
       frieze.element.classList.add("ddu-portrait--frieze");
       this.#portraits.push(round, party, frieze);

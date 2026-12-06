@@ -14,6 +14,8 @@ import {
 } from "../adapter/party.mjs";
 import { viewedCombat } from "../adapter/combat.mjs";
 import { budgetOf, setHeroicOf, tokenMenuOf } from "../adapter/engine.mjs";
+import { extMembers, extCompanions, decorateMember, partyMenu } from "../adapter/extensions.mjs";
+import { applyDecoration } from "./ext-dom.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -91,7 +93,9 @@ export class Party {
     const combat = viewedCombat();
     const show = setting("party") && setting("partyPosition") !== "hidden"
       && !(setting("partyHideInCombat") && combat?.started);
-    const actors = show ? partyActors({ mode: setting("partyMembers"), connectedOnly: setting("partyConnectedOnly") }) : [];
+    // Other modules may change who is in the party (api.ext.party.registerMembers).
+    const actors = show ? extMembers(partyActors({ mode: setting("partyMembers"), connectedOnly: setting("partyConnectedOnly") }),
+      { mode: setting("partyMembers"), connectedOnly: !!setting("partyConnectedOnly") }) : [];
     this.element.hidden = !actors.length;
 
     const members = new Set(actors);
@@ -105,7 +109,8 @@ export class Party {
     for ( const { actor } of ordered ) {
       entries.push({ key: `a:${actor.id}`, actor, token: null, companion: false });
       if ( setting("partyCompanions") ) {
-        for ( const token of companionsOf(actor, members) ) {
+        // … and add companions to a member (api.ext.party.registerCompanions).
+        for ( const token of extCompanions(actor, members, companionsOf(actor, members)) ) {
           entries.push({ key: `t:${token.id}`, actor: token.actor, token, companion: true, of: actor });
         }
       }
@@ -197,7 +202,7 @@ export class Party {
     if ( portrait ) portrait.refresh();
     else {
       portrait = new Portrait({
-        actor, token, shape: "card", policy: setting("partyHealthExact") ? "exact" : null
+        actor, token, shape: "card", policy: setting("partyHealthExact") ? "exact" : null, where: "party"
       });
       portrait.element.classList.add("ddu-portrait--party");
       this.portraits.set(key, portrait);
@@ -247,6 +252,17 @@ export class Party {
 
     li.dataset.tooltip = token?.name ?? actor.name;
     li.dataset.tooltipDirection = setting("partyPosition") === "right" ? "LEFT" : "RIGHT";
+    // Decorations of other modules (api.ext.party.registerDecorator): classes and colour on the member, badges on its frame,
+    // lines after the name in the tooltip.
+    const detail = { actor, token: token ?? null, companion: !!companion, combatant: combatant ?? null };
+    const deco = decorateMember(detail);
+    if ( deco ) {
+      applyDecoration(li, deco, { badgeHost: frame, detail });
+      if ( deco.tooltip.length ) {
+        li.dataset.tooltipHtml = `<div class="ddu-tooltip">${[li.dataset.tooltip, ...deco.tooltip.map(t => game.i18n.localize(t))].map(esc).join("<br>")}</div>`;
+        delete li.dataset.tooltip;
+      }
+    }
     return li;
   }
 
@@ -424,7 +440,10 @@ export class Party {
         label: entry.label, icon: `<i class="${foundry.utils.escapeHTML(entry.icon ?? "")}"></i>`, group: "engine",
         onClick: event => entry.run(event)
       }));
-      menu.menuItems = [...base, ...extra];
+      // Entries of other modules for this portrait (api.ext.party.registerMenu).
+      const r = resolve(target);
+      const more = r ? partyMenu({ actor: r.actor, token: r.token ?? null, companion: r.li.classList.contains("ddu-party__member--companion") }) : [];
+      menu.menuItems = [...base, ...extra, ...more];
     };
     return menu;
   }

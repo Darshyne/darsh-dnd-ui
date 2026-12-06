@@ -16,6 +16,8 @@ import {
 import { budgetOf } from "../adapter/engine.mjs";
 import { iconEffectsOf, healthOf, healthPolicyFor, isDead } from "../adapter/actor.mjs";
 import { veilFor } from "../core/health.mjs";
+import { extFriezeEntries, decorateSlot, extControlsOf, clickControl, friezeMenu } from "../adapter/extensions.mjs";
+import { applyDecoration } from "./ext-dom.mjs";
 import { loc, setting } from "../shared.mjs";
 
 /** États montrés en pastille sur le portrait, du plus important au moins important. */
@@ -62,7 +64,8 @@ export class Frieze {
     const combat = this.combat;
     const show = setting("frieze") && friezeWanted(combat, { prepToPlayers: setting("friezePrepToPlayers") });
     this.element.hidden = !show;
-    const entries = show ? entriesOf(combat, { hideDefeated: setting("friezeHideDefeated") }) : [];
+    // Other modules may hide entries on this client (api.ext.frieze.registerFilter): display only, the combat is untouched.
+    const entries = show ? extFriezeEntries(entriesOf(combat, { hideDefeated: setting("friezeHideDefeated") }), combat) : [];
 
     // Portraits des combattants partis : détruits ; les autres sont réutilisés par #slot.
     const keep = new Set(entries.map(e => e.combatant.id));
@@ -161,7 +164,7 @@ export class Frieze {
       portrait = new Portrait({
         token: combatant.token, actor: combatant.actor, shape: "card", showSide: true, label: nameFor(combatant),
         // 2026-11-06 : un évènement de l'initiative du moteur (piège, action d'antre) n'a ni token ni acteur : son image.
-        img: combatant.img || null
+        img: combatant.img || null, where: "frieze"
       });
       portrait.element.classList.add("ddu-portrait--frieze");
       this.portraits.set(combatant.id, portrait);
@@ -200,7 +203,12 @@ export class Frieze {
     marker.className = "ddu-frieze__marker";
     li.append(marker);
 
-    li.dataset.tooltipHtml = this.#tooltip(combatant);
+    // Decorations of other modules (api.ext.frieze.registerDecorator): classes, a border colour (`--ddu-ext-color`), badges,
+    // lines at the end of the tooltip.
+    const detail = { combatant, combat, active: !!active, played: !!played };
+    const deco = decorateSlot(detail);
+    if ( deco ) applyDecoration(li, deco, { detail });
+    li.dataset.tooltipHtml = this.#tooltip(combatant, deco?.tooltip ?? []);
     li.dataset.tooltipDirection = "DOWN";
     return li;
   }
@@ -219,7 +227,7 @@ export class Frieze {
     return null;
   }
 
-  #tooltip(combatant) {
+  #tooltip(combatant, more = []) {
     const lines = [`<strong>${esc(nameFor(combatant))}</strong>`];
     const sub = subtitleFor(combatant);
     if ( sub ) lines.push(esc(sub));
@@ -248,6 +256,7 @@ export class Frieze {
       const names = iconEffectsOf(actor).map(e => esc(e.name));
       if ( names.length ) lines.push(`<em>${names.join(", ")}</em>`);
     }
+    for ( const line of more ) lines.push(`<span class="ddu-ext-line">${esc(game.i18n.localize(line))}</span>`);
     return `<div class="ddu-tooltip">${lines.join("<br>")}</div>`;
   }
 
@@ -274,6 +283,11 @@ export class Frieze {
       html.push(button("openTracker", "fa-list", "Frieze.OpenTracker"));
     } else if ( combat.started && combat.combatant?.isOwner ) {
       html.push(button("endTurn", "fa-hourglass-end", "Frieze.EndTurn"));
+    }
+    // Controls of other modules (api.ext.frieze.registerControl), after the built-in ones.
+    for ( const c of extControlsOf(combat) ) {
+      html.push(`<button type="button" class="ddu-ext-control" data-action="extControl" data-ext-id="${esc(c.id)}" data-tooltip="${esc(c.tooltip)}">`
+        + `<i class="${esc(c.icon)}"></i></button>`);
     }
     box.innerHTML = html.join("");
     box.hidden = !html.length;
@@ -365,6 +379,7 @@ export class Frieze {
       case "endCombat": return combat.endCombat();
       case "endTurn": return combat.combatant?.isOwner && combat.nextTurn();
       case "openTracker": return ui.combat.renderPopout();
+      case "extControl": return clickControl(actionEl.dataset.extId, combat, event);
     }
 
     // Clic sur un portrait : prendre le contrôle de son token si on le possède, puis centrer la vue.
@@ -469,7 +484,7 @@ export class Frieze {
   #contextMenu() {
     const combatantOf = target => this.#combatantOf(target);
     const gm = () => game.user.isGM;
-    new foundry.applications.ux.ContextMenu(this.element, ".ddu-frieze__slot", [
+    const base = [
       {
         label: "DDU.Frieze.Menu.Ping", icon: '<i class="fa-solid fa-bullseye"></i>',
         visible: target => tokenVisible(combatantOf(target) ?? {}),
@@ -520,7 +535,14 @@ export class Frieze {
         visible: gm,
         onClick: (_event, target) => combatantOf(target)?.delete()
       }
-    ], { jQuery: false, fixed: true });
+    ];
+    const menu = new foundry.applications.ux.ContextMenu(this.element, ".ddu-frieze__slot", base, { jQuery: false, fixed: true });
+    // Entries of other modules for this combatant (api.ext.frieze.registerMenu), read at each opening (`onOpen` runs before the
+    // menu is drawn, as in the Party column).
+    menu.onOpen = target => {
+      const combatant = combatantOf(target);
+      menu.menuItems = [...base, ...(combatant ? friezeMenu({ combatant, combat: this.combat }) : [])];
+    };
   }
 
   /** À l'entrée en combat : la valeur d'initiative au-dessus de chaque tête (BG3), sur ce client. */

@@ -1,0 +1,14 @@
+{
+  "id": "das-ui-extension-example",
+  "title": "DAS · Combat UI — extension example",
+  "description": "A small example of the DAS · Combat UI extension API (docs/EXTENSION-API.md): a Spells tab, an action, a button, badges, a choice drawer, party and initiative strip decorations.",
+  "version": "1.0.0",
+  "compatibility": { "minimum": "14", "verified": "14" },
+  "authors": [{ "name": "Darshyne" }],
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system" }],
+    "requires": [{ "id": "darsh-dnd-ui", "type": "module" }]
+  },
+  "esmodules": ["scripts/example.mjs"],
+  "license": "MIT"
+}

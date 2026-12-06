@@ -33,6 +33,12 @@ import { combatantOf, currentActor } from "../adapter/party.mjs";
 import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
+import {
+  extTabsOf, extZonesOf, actionView, useAction, extButtonsOf, clickButton, hasCellDecorators, decorateCell, hasUseHandlers,
+  runUseHandlers, isActionRef
+} from "../adapter/extensions.mjs";
+import { isExtTab, zoneColumns, normalizeOptions } from "../core/extensions.mjs";
+import { badgeHTML } from "./ext-dom.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -216,6 +222,10 @@ export class Bar {
     if ( !keepLayout || !this.layout ) this.layout = this.#loadLayout(actor);
     const ctx = this.#context();
     this.ctx = ctx;
+    // Extension tabs (api.ext.bar.registerTab) shown for this actor; one that is gone (module off, `visible` now false) gives the
+    // default view back, for this draw only — the tab chosen is kept, it may come back.
+    this.extTabs = extTabsOf(actor);
+    this.shownTab = (isExtTab(this.tab) && !this.extTabs.some(t => t.key === this.tab)) ? "default" : this.tab;
 
     // §51 : repliée, seul le bouton pour la déplier reste. L'acteur et la disposition restent chargés : les touches 1 – 0 et la manette
     // (`pages()`, `use()`) continuent de servir. Repliée, `#views` est vide : `refreshPosition` repasse par ici.
@@ -229,7 +239,7 @@ export class Bar {
       return;
     }
 
-    this.portrait ??= new Portrait({ actor, shape: "round", policy: "exact" });
+    this.portrait ??= new Portrait({ actor, shape: "round", policy: "exact", where: "bar" });
     this.portrait.refresh({ flash: false });
 
     this.element.classList.toggle("ddu-bar--locked", this.locked);
@@ -286,8 +296,8 @@ export class Bar {
       if ( JSON.stringify(issues) === JSON.stringify(entry.view.issues ?? []) ) continue;
       const view = { ...entry.view, issues };
       this.#views.set(key, { ...entry, view });
-      const el = this.element.querySelector(`.ddu-cell[data-container="${entry.container}"][data-index="${entry.index}"]`);
-      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view);
+      const el = this.element.querySelector(`.ddu-cell[data-${entry.ext ? "ext-zone" : "container"}="${entry.container}"][data-index="${entry.index}"]`);
+      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view, { ext: !!entry.ext });
     }
     this.element.classList.toggle("ddu-bar--turn", ctx.myTurn && this.canEdit);
     this.element.querySelector(".ddu-bar__end")?.replaceWith(this.#endButton(ctx));
@@ -323,7 +333,21 @@ export class Bar {
     this.#fillLight(light);
     if ( game.user.isGM ) portraitBox.append(...this.#gmButtons());
 
-    box.append(d20, portraitBox, this.#weapons());
+    box.append(d20, portraitBox, this.#extButtons("portrait"), this.#weapons());
+    return box;
+  }
+
+  /**
+   * Buttons registered by other modules (api.ext.bar.registerButton) for a slot: a small column beside the portrait, or beside the
+   * Rest / End turn circle. Hidden when there is none.
+   */
+  #extButtons(slot) {
+    const box = document.createElement("div");
+    box.className = `ddu-bar__ext ddu-bar__ext--${slot}`;
+    const buttons = extButtonsOf(slot, this.actor);
+    box.hidden = !buttons.length;
+    box.innerHTML = buttons.map(b => `<button type="button" class="ddu-ext-button${b.active ? " ddu-on" : ""}" data-action="extButton"
+      data-ext-id="${esc(b.id)}" data-tooltip="${esc(b.tooltip)}"><i class="${esc(b.icon)}"></i></button>`).join("");
     return box;
   }
 
@@ -624,7 +648,17 @@ export class Bar {
     grid.className = "ddu-bar__grid";
     grid.style.setProperty("--ddu-rows", String(this.layout.rows));
     this.gridRows = this.layout.rows;
-    if ( this.tab === "default" ) {
+    const zones = isExtTab(this.shownTab) ? extZonesOf(this.shownTab, this.actor, refOf) : null;
+    if ( zones ) {
+      // A tab registered by another module: its zones side by side, computed at each draw, nothing stored in the layout —
+      // so nothing is dragged in or out, and no red bar between them.
+      const rows = this.layout.rows;
+      zones.forEach((zone, i) => {
+        if ( i > 0 ) grid.insertAdjacentHTML("beforeend", '<div class="ddu-bar__zonegap"></div>');
+        grid.append(this.#extZone(zone, ctx, rows));
+      });
+      grid.classList.add("ddu-bar__grid--ext");
+    } else if ( this.shownTab === "default" ) {
       CONTAINERS.forEach((c, i) => {
         if ( i > 0 ) {
           const sep = document.createElement("div");
@@ -639,7 +673,7 @@ export class Bar {
     } else {
       // Personnalisé et les onglets : toute la largeur ; un onglet s'allonge avec ce qu'il contient, en gardant
       // toujours une case libre au bout pour y déposer.
-      const key = this.tab === "custom" ? "custom" : tabContainer(this.tab);
+      const key = this.shownTab === "custom" ? "custom" : tabContainer(this.shownTab);
       const refs = this.layout.cells[key] ?? [];
       const cols = columnsOf(this.layout, key);
       let last = refs.length - 1;
@@ -676,11 +710,59 @@ export class Bar {
     return box;
   }
 
-  #cell(container, index, view) {
-    const attrs = `data-container="${container}" data-index="${index}"`;
+  /** A cell's view: an item, an activity, a macro (`cellView`), or an action registered by another module (`Ext.<id>`). */
+  #viewOf(ref, ctx) {
+    return isActionRef(ref) ? actionView(this.actor, ref) : cellView(this.actor, ref, ctx);
+  }
+
+  /** A zone of an extension tab: its title above when it has one, its cells on the rows of the Bar. */
+  #extZone(zone, ctx, rows) {
+    const box = document.createElement("div");
+    box.className = "ddu-bar__zone";
+    box.dataset.extZone = zone.id;
+    if ( zone.label ) box.insertAdjacentHTML("beforeend", `<div class="ddu-bar__zonelabel">${esc(zone.label)}</div>`);
+    const cells = document.createElement("div");
+    cells.className = "ddu-bar__container";
+    const cols = zoneColumns(zone.cells.length, rows, zone.columns);
+    cells.style.setProperty("--ddu-cols", String(cols));
+    const count = Math.max(cols * rows, zone.cells.length);
+    const html = [];
+    for ( let i = 0; i < count; i++ ) {
+      const ref = zone.cells[i] ?? null;
+      const view = ref ? this.#viewOf(ref, ctx) : null;
+      if ( view ) this.#views.set(`ext:${zone.id}:${i}`, { container: zone.id, index: i, view, ext: true });
+      html.push(this.#cell(zone.id, i, view, { ext: true }));
+    }
+    cells.innerHTML = html.join("");
+    box.append(cells);
+    return box;
+  }
+
+  /**
+   * What a decorator of another module sees of a cell (api.ext.bar.registerDecorator): plain values and the documents, never the
+   * Bar's own view object.
+   */
+  #publicCell(view, container) {
+    return {
+      actor: this.actor, ref: view.ref, kind: view.kind, item: view.item ?? null, activity: view.activity ?? view.primary ?? null,
+      name: view.name, cost: view.cost ?? null, spellLevel: view.spellLevel ?? null,
+      uses: view.uses ? { value: view.uses.value, max: view.uses.max } : null, quantity: view.quantity ?? null,
+      disabled: !!(view.reasons?.length || view.issues?.length || view.disabled), tab: this.shownTab ?? this.tab, container
+    };
+  }
+
+  #cell(container, index, view, { ext = false } = {}) {
+    // A cell of an extension tab is not a place of the layout: no `data-container`, so nothing is dropped on it or removed from it.
+    const attrs = `data-${ext ? "ext-zone" : "container"}="${esc(container)}" data-index="${index}"`;
     if ( !view ) return `<div class="ddu-cell ddu-cell--empty" ${attrs}></div>`;
     const cls = ["ddu-cell"];
-    if ( view.reasons.length || view.issues.length ) cls.push("ddu-cell--disabled");
+    if ( view.reasons.length || view.issues.length || view.disabled ) cls.push("ddu-cell--disabled");
+    if ( view.kind === "extension" ) cls.push("ddu-cell--ext");
+    if ( view.active ) cls.push("ddu-on");
+    // Decorations of other modules (api.ext.bar.registerDecorator): classes, badges, tooltip lines.
+    const deco = hasCellDecorators() ? decorateCell(this.#publicCell(view, container)) : null;
+    if ( deco ) cls.push(...deco.classes);
+    const usesBadge = deco?.badges.find(b => b.replaces === "uses") ?? null;
     if ( view.multi ) cls.push(`ddu-cell--multi-${view.multi}`);
     if ( !matchesFilter(view, this.filter) ) cls.push("ddu-cell--dim");
     if ( view.cost === "bonus" || view.cost === "reaction" ) cls.push(`ddu-cell--${view.cost}`);
@@ -689,9 +771,11 @@ export class Bar {
     // A spell with a real choice of slot level (a click opens the level drawer): violet halo and chip, easy to spot in play.
     const levelChoice = view.canUpcast && view.upcast?.length > 1;
     if ( levelChoice ) cls.push("ddu-cell--upcast");
-    const draggable = this.canArrange;
+    const draggable = this.canArrange && !ext;
     const badges = [];
-    if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
+    if ( usesBadge ) badges.push(`<span class="ddu-cell__uses${usesBadge.cls ? ` ${usesBadge.cls}` : ""}">${esc(usesBadge.text ?? "")}</span>`);
+    else if ( view.badge ) badges.push(`<span class="ddu-cell__uses">${esc(view.badge)}</span>`);
+    else if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
     else if ( view.quantity !== null && view.quantity !== undefined && view.quantity !== 1 ) {
       badges.push(`<span class="ddu-cell__uses">${view.quantity}</span>`);
     }
@@ -701,12 +785,18 @@ export class Bar {
     if ( view.concentration ) badges.push('<span class="ddu-cell__conc">C</span>');
     if ( view.enchantments?.length ) badges.push('<span class="ddu-enchant"></span>');
     if ( view.light?.lit ) badges.push('<span class="ddu-cell__flame"><i class="fa-solid fa-fire"></i></span>');
-    const key = container === "custom" ? this.#keyLabel(index) : null;
+    const key = (container === "custom") && !ext ? this.#keyLabel(index) : null;
     if ( key ) badges.push(`<span class="ddu-cell__key">${esc(key)}</span>`);
+    for ( const badge of deco?.badges ?? [] ) if ( badge !== usesBadge ) badges.push(badgeHTML(badge));
+    const style = deco?.color ? ` style="--ddu-ext-color: ${esc(deco.color)}"` : "";
+    const tip = shortTooltip(deco?.tooltip.length ? { ...view, extLines: deco.tooltip } : view);
+    // A registered action may show a Font Awesome icon instead of an image.
+    const face = (view.kind === "extension") && view.icon ? `<i class="ddu-cell__icon ${esc(view.icon)}"></i>`
+      : `<img src="${esc(view.img)}" alt="" draggable="false">`;
     return `<div class="${cls.join(" ")}" ${attrs} data-ref="${esc(view.ref)}" data-cost="${view.cost ?? ""}"
-      data-level="${view.spellLevel ?? ""}" ${draggable ? 'draggable="true"' : ""}
-      data-tooltip-html="${esc(shortTooltip(view))}" data-tooltip-direction="UP">
-      <img src="${esc(view.img)}" alt="" draggable="false">${badges.join("")}</div>`;
+      data-level="${view.spellLevel ?? ""}" ${draggable ? 'draggable="true"' : ""}${style}
+      data-tooltip-html="${esc(tip)}" data-tooltip-direction="UP">
+      ${face}${badges.join("")}</div>`;
   }
 
   /** Touche affichée sur une case Personnalisé : celle réellement liée dans les contrôles de Foundry. */
@@ -722,13 +812,16 @@ export class Bar {
   #tabs() {
     const box = document.createElement("div");
     box.className = "ddu-bar__tabs";
-    const tab = (id, label) => `<button type="button" class="ddu-tab${this.tab === id ? " ddu-tab--active" : ""}"
-      data-action="tab" data-tab="${id}">${esc(label)}</button>`;
+    const shown = this.shownTab ?? this.tab;
+    const tab = (id, label, icon = null) => `<button type="button" class="ddu-tab${shown === id ? " ddu-tab--active" : ""}${icon === null ? "" : " ddu-tab--ext"}"
+      data-action="tab" data-tab="${esc(id)}">${icon ? `<i class="${esc(icon)}"></i> ` : ""}${esc(label)}</button>`;
     const classes = classLabel(this.actor) || loc("Bar.Tab.class");
-    box.innerHTML = `<button type="button" class="ddu-tab ddu-tab--default${this.tab === "default" ? " ddu-tab--active" : ""}"
+    box.innerHTML = `<button type="button" class="ddu-tab ddu-tab--default${shown === "default" ? " ddu-tab--active" : ""}"
         data-action="tab" data-tab="default" data-tooltip="${esc(loc("Bar.Tab.default"))}"><i class="fa-solid fa-angles-right"></i></button>`
       + tab("common", loc("Bar.Tab.common")) + tab("class", classes) + tab("items", loc("Bar.Tab.items"))
-      + tab("passives", loc("Bar.Tab.passives")) + tab("custom", loc("Bar.Tab.custom"));
+      + tab("passives", loc("Bar.Tab.passives")) + tab("custom", loc("Bar.Tab.custom"))
+      // Tabs registered by other modules (api.ext.bar.registerTab), after the built-in ones.
+      + (this.extTabs ?? []).map(t => tab(t.key, t.label, t.icon ?? "")).join("");
     return box;
   }
 
@@ -780,6 +873,7 @@ export class Bar {
         ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc("Bar.Rest"))}">
         <i class="fa-solid fa-campground"></i><span>${esc(loc("Bar.Rest"))}</span></button>${sneak}${climb}`;
     }
+    box.append(this.#extButtons("end"));
     return box;
   }
 
@@ -910,6 +1004,8 @@ export class Bar {
         const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
         return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : { "dnd5e-combat": engine }) });
       }
+      case "extButton": return clickButton(target.dataset.extId, this.actor, event);
+      case "extChoice": return this.#settleChoice(target.dataset.choice);
       case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
       case "potion": return this.#useCell(this.popupRef, event, null, target.dataset.mode);
     }
@@ -950,10 +1046,22 @@ export class Bar {
    * Clic sur une case : sort surchargeable → tiroir des niveaux (BG3 P8), sinon utilisation directe. §50 : un sort qui a encore une
    * incantation gratuite se lance par dnd5e (`item.use`), où le moteur la choisit ; Maj + clic garde le plus petit emplacement.
    */
-  #onCellClick(cell, event) {
+  async #onCellClick(cell, event) {
     const ref = cell.dataset.ref;
+    // An action registered by another module (api.ext.bar.registerAction): its own `use`.
+    if ( isActionRef(ref) ) return useAction(this.actor, ref, event);
     const view = cellView(this.actor, ref, this.ctx);
     if ( !view ) return;
+    // Use handlers of other modules (api.ext.bar.registerUseHandler) pass first: one that answers true has taken the click (its own
+    // choice bar, say) and finishes with `api.ext.bar.use(ref, { slot })`, which does not come back here.
+    if ( hasUseHandlers() ) {
+      const actor = this.actor;
+      const handled = await runUseHandlers({
+        ...this.#publicCell(view, cell.dataset.container ?? cell.dataset.extZone ?? null), event,
+        upcast: (view.canUpcast ? view.upcast : []).map(s => ({ key: s.key, level: s.level, pact: !!s.pact, value: s.value, max: s.max }))
+      });
+      if ( handled || (this.actor !== actor) || !cell.isConnected ) return;
+    }
     if ( view.freeCast && !event.shiftKey ) return this.#useCell(ref, event);
     // §63 (moteur §398, issue #31) : la règle maison des potions de soins — action Bonus (jet) ou action (soin maximal), au choix dans un
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
@@ -1029,7 +1137,7 @@ export class Bar {
     return new foundry.applications.ux.ContextMenu(this.element, ".ddu-cell[data-ref], .ddu-weapon", [
       {
         label: "DDU.Bar.Menu.Details", icon: '<i class="fa-solid fa-circle-info"></i>',
-        visible: t => t.classList.contains("ddu-cell"),
+        visible: t => t.classList.contains("ddu-cell") && !isActionRef(t.dataset.ref),
         onClick: (_e, t) => this.#showFull(t, { locked: true })
       },
       {
@@ -1078,7 +1186,7 @@ export class Bar {
       },
       {
         label: "DDU.Bar.Menu.Remove", icon: '<i class="fa-solid fa-trash"></i>',
-        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && !t.classList.contains("ddu-weapon--summoned"),
+        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && !t.classList.contains("ddu-weapon--summoned") && (t.dataset.extZone === undefined),
         onClick: (_e, t) => {
           if ( this.locked ) return;
           if ( t.classList.contains("ddu-weapon") ) {
@@ -1299,14 +1407,14 @@ export class Bar {
     const ctx = this.ctx ?? this.#context();
     const out = [];
     const cell = (ref, extra = {}) => {
-      const view = ref ? cellView(this.actor, ref, ctx) : null;
+      const view = ref ? this.#viewOf(ref, ctx) : null;
       if ( !view ) return null;
       return {
         ref: view.ref, name: view.name, img: view.img, cost: view.cost ?? null, spellLevel: view.spellLevel ?? null,
         uses: view.uses ? { value: view.uses.value, max: view.uses.max } : null, quantity: view.quantity ?? null,
         concentration: !!view.concentration, ritualCast: !!view.ritualCast, multi: view.multi ?? null,
         reasons: [...(view.reasons ?? []).map(r => loc(`Reason.${r}`)), ...(view.issues ?? [])],
-        disabled: !!(view.reasons?.length || view.issues?.length),
+        disabled: !!(view.reasons?.length || view.issues?.length || view.disabled),
         upcast: (view.canUpcast ? view.upcast : []).map(s => ({ key: s.key, level: s.level, pact: !!s.pact, value: s.value, max: s.max })),
         ...extra
       };
@@ -1328,6 +1436,10 @@ export class Bar {
       const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
       add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => cell(ref)));
     }
+    // Tabs registered by other modules, their zones one after the other.
+    for ( const t of extTabsOf(this.actor) ) {
+      add(t.key, t.label, (extZonesOf(t.key, this.actor, refOf) ?? []).flatMap(z => z.cells).map(ref => cell(ref)));
+    }
     return out;
   }
 
@@ -1339,6 +1451,7 @@ export class Bar {
    */
   use(ref, { slot = null, hand = null, event = null } = {}) {
     if ( !this.actor || this.element.hidden || !ref ) return false;
+    if ( isActionRef(ref) ) return useAction(this.actor, ref, event);
     const r = resolveRef(this.actor, ref);
     if ( !r ) return false;
     if ( hand !== null ) {
@@ -1429,6 +1542,7 @@ export class Bar {
     const ammo = event.target.closest?.(".ddu-ammo");
     if ( ammo ) return { kind: "ammo", el: ammo, hand: Number(ammo.dataset.weaponHand) };
     const cell = event.target.closest?.(".ddu-cell");
+    if ( cell && (cell.dataset.extZone !== undefined) ) return null;   // an extension tab is computed: nothing is dropped there
     if ( cell ) return { kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.index) };
     const weapon = event.target.closest?.(".ddu-weapon");
     if ( weapon ) {
@@ -1578,6 +1692,46 @@ export class Bar {
     this.popup?.remove();
     this.popup = null;
     this.popupRef = null;
+    // A choice drawer closed without a choice (click elsewhere, redraw, another drawer): its promise answers null.
+    this.#settleChoice(null, { close: false });
+  }
+
+  /** The choice drawer waiting for an answer (api.ext.bar.choose): `{ options, resolve }`, or null. */
+  #choice = null;
+
+  #settleChoice(id, { close = true } = {}) {
+    const choice = this.#choice;
+    if ( !choice ) return;
+    const option = (id === null) ? null : choice.options.find(o => o.id === id);
+    if ( option?.disabled ) return;
+    this.#choice = null;
+    if ( close ) this.#closePopup();
+    choice.resolve(option ? option.value : null);
+  }
+
+  /**
+   * The Bar's drawer on another module's options (api.ext.bar.choose, docs/EXTENSION-API.md): above the cell `anchor` (a reference)
+   * when it is shown, else above the grid. Resolves to the id of the option chosen; to null when the drawer is closed without a
+   * choice, or cannot open (Bar hidden or collapsed, no option) — the caller then asks its own way.
+   * @param {object} options
+   * @param {string} [options.title]
+   * @param {object[]} options.options   `{ id, label, img, icon, hint, color, disabled }`
+   * @param {string} [options.anchor]    A cell reference.
+   * @returns {Promise<*>}
+   */
+  choose({ title = "", options = [], anchor = null } = {}) {
+    const list = normalizeOptions(options);
+    const grid = this.element.querySelector(".ddu-bar__grid");
+    if ( !this.actor || this.element.hidden || !grid || !list.length ) return Promise.resolve(null);
+    const cells = anchor ? [...this.element.querySelectorAll(".ddu-cell[data-ref]")].filter(c => c.dataset.ref === anchor) : [];
+    const at = cells[0] ?? grid;
+    const html = (title ? `<div class="ddu-bar__choicetitle">${esc(game.i18n.localize(String(title)))}</div>` : "")
+      + `<div class="ddu-bar__choices">${list.map(o => `<button type="button" data-action="extChoice" data-choice="${esc(o.id)}"${o.disabled ? " disabled" : ""}
+        ${o.color ? `style="--ddu-ext-color: ${esc(o.color)}" class="ddu-ext-colored"` : ""}${o.hint ? ` data-tooltip="${esc(game.i18n.localize(o.hint))}"` : ""}>
+        ${o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : o.icon ? `<i class="${esc(o.icon)}"></i>` : ""}
+        <span>${esc(game.i18n.localize(o.label))}</span></button>`).join("")}</div>`;
+    this.#openPopup(at, html, "ddu-bar__upcast ddu-bar__choice");
+    return new Promise(resolve => { this.#choice = { options: list, resolve }; });
   }
 
   /**

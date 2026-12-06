@@ -23,6 +23,7 @@ import { PortraitPreview } from "./apps/preview.mjs";
 import { registerTheme, startTheme } from "./runtime/theme.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerRollWindow } from "./runtime/roll-window.mjs";
+import { registerExtensions } from "./runtime/extensions.mjs";
 import { ThemeEditor } from "./apps/theme-editor.mjs";
 import { currentTheme } from "./adapter/theme.mjs";
 import { layoutHost, readLayout } from "./adapter/forms.mjs";
@@ -81,6 +82,11 @@ Hooks.once("init", () => {
       const id = r => ((typeof r === "string") && r.startsWith("Item.") && !r.includes(".Activity.") ? r.split(".")[1] : null);
       return heldHands(normalize(raw)).map(id);
     },
+    /**
+     * The public extension API (docs/EXTENSION-API.md, version `ext.version`): what another module registers to add to the Bar,
+     * the Party column, the Initiative Strip and the portraits. Here from this module's `init`: register at `setup` or `ready`.
+     */
+    ext: registerExtensions(),
     /** Thèmes de couleurs (SPEC §45) : l'éditeur, et le thème en vigueur `{ id, colors }`. */
     theme: {
       open: () => new ThemeEditor().render({ force: true }),
