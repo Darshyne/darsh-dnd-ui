@@ -16,7 +16,7 @@ import {
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
-import { roman, matchesFilter } from "../core/cells.mjs";
+import { roman, matchesFilter, countBadge } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
@@ -691,10 +691,8 @@ export class Bar {
     if ( levelChoice ) cls.push("ddu-cell--upcast");
     const draggable = this.canArrange;
     const badges = [];
-    if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
-    else if ( view.quantity !== null && view.quantity !== undefined && view.quantity !== 1 ) {
-      badges.push(`<span class="ddu-cell__uses">${view.quantity}</span>`);
-    }
+    const count = countBadge(view);
+    if ( count ) badges.push(`<span class="ddu-cell__uses">${count}</span>`);
     if ( view.spellLevel > 0 ) badges.push(`<span class="ddu-cell__level">${roman(view.spellLevel)}</span>`);
     if ( levelChoice ) badges.push('<span class="ddu-cell__upcast ddu-cell__upcast--choice">+</span>');
     else if ( view.canUpcast ) badges.push('<span class="ddu-cell__upcast">+</span>');

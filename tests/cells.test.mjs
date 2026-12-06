@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { roman, matchesFilter, upcastOptions, reasonsFor } from "../module/scripts/core/cells.mjs";
+import { roman, matchesFilter, upcastOptions, reasonsFor, countBadge } from "../module/scripts/core/cells.mjs";
 
 const slots = [
   { key: "spell1", level: 1, value: 0, max: 4 },
@@ -50,5 +50,19 @@ describe("reasonsFor", () => {
   });
   it("le tour et le budget ne sont pas jugés ici (le moteur le fait)", () => {
     expect(reasonsFor({ cost: "action" })).toEqual([]);
+  });
+});
+
+describe("countBadge", () => {
+  it("shows the quantity of single-use consumables, not 1/1", () => {
+    expect(countBadge({ uses: { value: 1, max: 1 }, quantity: 10 })).toBe("10");
+  });
+  it("keeps uses for multi-use items and for a single unit", () => {
+    expect(countBadge({ uses: { value: 2, max: 3 }, quantity: 4 })).toBe("2/3");
+    expect(countBadge({ uses: { value: 1, max: 1 }, quantity: 1 })).toBe("1/1");
+    expect(countBadge({ uses: { value: 1, max: 2 }, quantity: null })).toBe("1/2");
+  });
+  it("shows nothing for a single unit without uses", () => {
+    expect(countBadge({ uses: null, quantity: 1 })).toBeNull();
   });
 });
