@@ -30,7 +30,7 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, showRangeOf, clearRangeOf, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -209,6 +209,7 @@ export class Bar {
     const hpDraft = (actor && (actor === this.actor) && (this.popupRef === "hp"))
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
+    clearRangeOf();
     this.element.hidden = !actor;
     this.#closePopup();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
@@ -1201,12 +1202,17 @@ export class Bar {
   /** Survol d'une case : les pastilles qu'elle consommerait s'allument (SPEC §5.4). */
   #previewCost(event, on) {
     const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    if ( !cell ) return;
+    if ( !cell ) {
+      if ( !on ) clearRangeOf();
+      return;
+    }
     const related = event.relatedTarget?.closest?.(".ddu-cell");
     if ( related === cell ) return;
     for ( const el of this.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
     this.hoverCell = on ? cell : null;
-    if ( !on ) return;
+    if ( !on ) { clearRangeOf(); return; }
+    const view = this.#views.get(`${cell.dataset.container}:${cell.dataset.index}`)?.view;
+    showRangeOf(this.#sceneToken(), view?.activity ?? view?.primary);
     if ( event.altKey ) this.altHeld = true;     // Alt pressed while the window had no focus: no keydown seen
     if ( setting("barFullTooltips") || event.altKey ) this.#showFull(cell, { now: event.altKey });
     const cost = cell.dataset.cost;
@@ -1215,7 +1221,6 @@ export class Bar {
     }
     const level = Number(cell.dataset.level);
     if ( level > 0 ) {
-      const view = cellView(this.actor, cell.dataset.ref, this.ctx);
       const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50 : l'incantation gratuite ne prend pas d'emplacement
       if ( slot ) this.element.querySelector(`.ddu-filter[data-slot="${slot}"]`)?.classList.add("ddu-filter--preview");
     }
