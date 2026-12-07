@@ -273,12 +273,11 @@ export async function toggleSneak(token) {
 }
 
 /**
- * §54 (issue #6) : les jets demandés par le MJ (moteur ≥ 0.262.0, son SPEC §242). Le moteur ouvre la demande chez le joueur par le
- * hook `dnd5e-combat.groupRollPrompt` : une interface la prend en remplissant `prompt.result` (la promesse de son issue) ; sans
- * preneur, il ouvre la fenêtre de jet de dnd5e. Le point des résultats passe par `dnd5e-combat.groupRoll`.
+ * §54 (issue #6): rolls requested by the GM (engine >= 0.262.0, its SPEC §242). The engine opens the request on the player's side
+ * through the `dnd5e-combat.groupRollPrompt` hook: an interface takes it by filling `prompt.result` (the promise of its outcome);
+ * with no taker, it opens dnd5e's roll window. The engine's results summary (`dnd5e-combat.groupRoll`) is not listened to here.
  */
 export const GROUP_ROLL_PROMPT_HOOK = `${ENGINE_ID}.groupRollPrompt`;
-export const GROUP_ROLL_HOOK = `${ENGINE_ID}.groupRoll`;
 
 /** L'Avantage / le Désavantage que le système donnera à ce jet (`api.rolls.mode`), relu quand un effet change ; null sans moteur assez récent. */
 export function rollMode(actor, request) {
