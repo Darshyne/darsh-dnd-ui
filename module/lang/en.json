@@ -316,9 +316,10 @@
       },
       "partyMembers": {
         "Name": "Party: who belongs",
-        "Hint": "Only characters assigned to players, or any character a player owns.",
+        "Hint": "Characters assigned to players, any character a player owns, or the members of dnd5e's Primary Party in its order (without a Primary Party: any character owned by a player).",
         "owned": "Any character owned by a player",
-        "assigned": "Assigned characters only"
+        "assigned": "Assigned characters only",
+        "primary": "dnd5e's Primary Party"
       },
       "partyConnectedOnly": {
         "Name": "Party: connected players only",

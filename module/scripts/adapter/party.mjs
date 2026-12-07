@@ -8,14 +8,34 @@
 import { iconEffectsOf } from "./actor.mjs";
 
 /**
- * Personnages du groupe.
- * @param {"assigned"|"owned"} mode  assigned : `user.character` des joueurs ; owned : en plus, tout
- *                                   personnage qu'un joueur possède.
- * @param {boolean} connectedOnly    Seulement ceux dont un joueur est connecté.
+ * Issue #25: members of the dnd5e Primary Party (`game.actors.party`, setting `dnd5e.primaryParty`), in order, or null
+ * if there is none.
+ * @returns {Actor[]|null}
+ */
+export function primaryPartyMembers() {
+  const party = game.actors?.party ?? game.settings.get("dnd5e", "primaryParty")?.actor ?? null;
+  const members = party?.system?.members;
+  if ( !members ) return null;
+  return Array.from(members, m => m?.actor).filter(Boolean);
+}
+
+/**
+ * Party characters.
+ * @param {"assigned"|"owned"|"primary"} mode  assigned: the players' `user.character`; owned: also every character a player
+ *                                   owns; primary (issue #25): members of the dnd5e Primary Party (otherwise owned).
+ * @param {boolean} connectedOnly    Only those with a connected player.
  * @returns {Actor[]}
  */
 export function partyActors({ mode = "owned", connectedOnly = false } = {}) {
   const players = game.users.filter(u => !u.isGM && (!connectedOnly || u.active));
+  if ( mode === "primary" ) {
+    const members = primaryPartyMembers();
+    if ( members ) {
+      const shown = connectedOnly ? members.filter(a => players.some(u => a.testUserPermission(u, "OWNER"))) : members;
+      return shown.filter(a => !a.isPolymorphed).map(a => currentFormOf(a) ?? a);
+    }
+    mode = "owned";
+  }
   const set = new Set();
   for ( const user of players ) if ( user.character ) set.add(user.character);
   if ( mode === "owned" ) {

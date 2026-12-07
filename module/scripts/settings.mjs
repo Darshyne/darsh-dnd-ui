@@ -135,7 +135,8 @@ export function registerPartySettings(redraw, reattach) {
   });
   reg("partyHideInCombat", "client", Boolean, false);
   reg("partyMembers", "world", String, "owned", {
-    choices: { owned: "DDU.Settings.partyMembers.owned", assigned: "DDU.Settings.partyMembers.assigned" }
+    choices: { owned: "DDU.Settings.partyMembers.owned", assigned: "DDU.Settings.partyMembers.assigned",
+      primary: "DDU.Settings.partyMembers.primary" }
   });
   reg("partyConnectedOnly", "world", Boolean, false);
   reg("partyCompanions", "world", Boolean, true);
