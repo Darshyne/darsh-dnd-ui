@@ -60,6 +60,16 @@ export function toggleLight(item) {
   return item ? read("toggleLight", item) : null;
 }
 
+/** Show the range of a Core activity around the Bar token on this client. */
+export function showRangeOf(token, activity, options={}) {
+  return (token && activity) ? read("showRange", token, activity, options) : null;
+}
+
+/** Clear the range outline shown by the Core on this client. */
+export function clearRangeOf() {
+  return read("clearRange");
+}
+
 /**
  * Lumière où se tient un token, calculée par le moteur : lumière vive / faible / ténèbres (magiques), et ce que ça
  * change.
