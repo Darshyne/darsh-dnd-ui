@@ -382,6 +382,10 @@
       "barRememberTab": {
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: ocultar magias não preparadas",
+        "Hint": "As abas de classe deixam de mostrar magias não preparadas. Truques, magias sempre preparadas, à vontade ou inatas, e as que você pode conjurar como ritual continuam."
       }
     },
     "Theme": {

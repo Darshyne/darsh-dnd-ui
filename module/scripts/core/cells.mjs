@@ -51,6 +51,18 @@ export function castActivity(activities=[]) {
 }
 
 /**
+ * Issue #24: “Hide Unprepared Spells” setting — a cell in a generated tab (`tab_*`) containing an unprepared spell is hidden.
+ * A ritual-castable spell is not “unprepared” (adapter/items.mjs, `ritualCast`): it remains. Default and Custom views
+ * keep what the player put there.
+ * @param {{unprepared?: boolean}|null} view
+ * @param {string} container
+ * @param {boolean} on
+ */
+export function hidesUnprepared(view, container, on) {
+  return !!on && !!view?.unprepared && String(container ?? "").startsWith("tab_");
+}
+
+/**
  * Raisons propres à la case pour lesquelles elle est grisée (clés de traduction DDU.Reason.*). Celles du tour (pas
  * son tour, action dépensée, Neutralisé…) viennent du moteur, déjà traduites.
  * @param {object} c

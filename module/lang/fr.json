@@ -382,6 +382,10 @@
       "rollWindow": {
         "Name": "Fenêtre de jet à la BG3",
         "Hint": "Quand le MJ demande un jet, il s'ouvre dans une fenêtre à la manière de Baldur's Gate 3 (DD, d20 à cliquer, bonus en tuiles, aides). Décoché : la fenêtre de jet de dnd5e."
+      },
+      "barHideUnprepared": {
+        "Name": "Barre : masquer les sorts non préparés",
+        "Hint": "Les onglets de classe n'affichent plus les sorts non préparés. Les sorts mineurs, toujours préparés, à volonté ou innés, et ceux que vous pouvez lancer en rituel restent."
       }
     },
     "Theme": {

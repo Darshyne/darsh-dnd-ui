@@ -16,7 +16,7 @@ import {
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
   heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
 } from "../core/layout.mjs";
-import { roman, matchesFilter } from "../core/cells.mjs";
+import { roman, matchesFilter, hidesUnprepared } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
@@ -678,7 +678,10 @@ export class Bar {
       const cols = columnsOf(this.layout, key);
       let last = refs.length - 1;
       while ( last >= 0 && !refs[last] ) last--;
-      const rows = Math.max(this.layout.rows, Math.ceil((last + 2) / cols));
+      // Issue #24: hidden unprepared spells do not take a row.
+      const hidden = setting("barHideUnprepared")
+        ? refs.slice(0, last + 1).filter(ref => ref && hidesUnprepared(cellView(this.actor, ref, ctx), key, true)).length : 0;
+      const rows = Math.max(this.layout.rows, Math.ceil((last + 2 - hidden) / cols));
       grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
       this.gridRows = Math.min(rows, 4);
       grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
@@ -700,9 +703,17 @@ export class Bar {
     box.dataset.container = container;
     box.style.setProperty("--ddu-cols", String(cols));
     const html = [];
-    for ( let i = 0; i < cols * rows; i++ ) {
+    const hideUnprepared = setting("barHideUnprepared");
+    // Hidden cells do not count: draw until all rows of visible cells are filled.
+    for ( let i = 0, shown = 0; shown < cols * rows; i++ ) {
       const ref = refs[i] ?? null;
       const view = ref ? cellView(this.actor, ref, ctx) : null;
+      // Issue #24: hidden, not removed — the cell keeps its layout index (drag and drop).
+      if ( hidesUnprepared(view, container, hideUnprepared) ) {
+        html.push(`<div class="ddu-cell ddu-cell--hidden" data-container="${container}" data-index="${i}" hidden></div>`);
+        continue;
+      }
+      shown++;
       if ( view ) this.#views.set(`${container}:${i}`, { container, index: i, view });
       html.push(this.#cell(container, i, view));
     }
@@ -1434,7 +1445,10 @@ export class Bar {
     add("custom", loc("Bar.Tab.custom"), (this.layout.cells.custom ?? []).map(ref => cell(ref)));
     for ( const tab of ["common", "class", "items"] ) {
       const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
-      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => cell(ref)));
+      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => {
+        const c = cell(ref);
+        return (c && setting("barHideUnprepared") && hidesUnprepared(cellView(this.actor, ref, ctx), tabContainer(tab), true)) ? null : c;
+      }));
     }
     // Tabs registered by other modules, their zones one after the other.
     for ( const t of extTabsOf(this.actor) ) {

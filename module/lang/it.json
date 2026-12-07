@@ -378,6 +378,10 @@
       "rollWindow": {
         "Name": "Finestra di tiro in stile BG3",
         "Hint": "Quando il GM richiede un tiro, questo si apre in una finestra in stile Baldur's Gate 3 (CD, d20 cliccabile, bonus sotto forma di tessere, aiuti). Deselezionato: la finestra di tiro di dnd5e."
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: nascondi gli incantesimi non preparati",
+        "Hint": "Le schede di classe non mostrano gli incantesimi non preparati. Trucchetti, incantesimi sempre preparati, a volontà o innati, e quelli lanciabili come rituali restano."
       }
     },
     "Theme": {

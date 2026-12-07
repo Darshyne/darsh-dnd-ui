@@ -1667,3 +1667,6 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__choice button img { width: calc(28px * var(--ddu-scale)); height: calc(28px * var(--ddu-scale)); border: none; border-radius: 4px; }
 .ddu-bar__choice button.ddu-ext-colored { border-color: var(--ddu-ext-color); box-shadow: inset 0 -3px 0 var(--ddu-ext-color); }
 .ddu-bar__choice button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Issue #24: unprepared spell hidden in a generated tab (the cell keeps its index). */
+.ddu-cell.ddu-cell--hidden { display: none !important; }

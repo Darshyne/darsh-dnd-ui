@@ -382,6 +382,10 @@
       "rollWindow": {
         "Name": "BG3-style roll window",
         "Hint": "When the GM requests a roll, it opens in a Baldur's Gate 3-style window (DC, clickable d20, bonuses as tiles, aids). Unchecked: dnd5e's roll window."
+      },
+      "barHideUnprepared": {
+        "Name": "Action bar: hide unprepared spells",
+        "Hint": "Class tabs leave out spells that are not prepared. Cantrips, always-prepared spells, spells cast at will or innately, and spells you can cast as rituals stay."
       }
     },
     "Theme": {
