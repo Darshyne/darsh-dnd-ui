@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { roman, matchesFilter, upcastOptions, reasonsFor, countBadge } from "../module/scripts/core/cells.mjs";
+import { roman, matchesFilter, upcastOptions, reasonsFor, countBadge, hidesUnprepared } from "../module/scripts/core/cells.mjs";
 
 const slots = [
   { key: "spell1", level: 1, value: 0, max: 4 },
@@ -64,5 +64,18 @@ describe("countBadge", () => {
   });
   it("shows nothing for a single unit without uses", () => {
     expect(countBadge({ uses: null, quantity: 1 })).toBeNull();
+  });
+});
+
+describe("hidesUnprepared (issue #24)", () => {
+  it("hides an unprepared spell in a generated tab only when the setting is on", () => {
+    expect(hidesUnprepared({ unprepared: true }, "tab_class", true)).toBe(true);
+    expect(hidesUnprepared({ unprepared: true }, "tab_class", false)).toBe(false);
+  });
+  it("keeps ready spells, empty cells and the default and custom views", () => {
+    expect(hidesUnprepared({ unprepared: false }, "tab_class", true)).toBe(false);
+    expect(hidesUnprepared(null, "tab_class", true)).toBe(false);
+    expect(hidesUnprepared({ unprepared: true }, "class", true)).toBe(false);
+    expect(hidesUnprepared({ unprepared: true }, "custom", true)).toBe(false);
   });
 });

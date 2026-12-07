@@ -385,6 +385,10 @@
         "disposition": "Disposizione (predefinito)",
         "faction": "Fazione",
         "party": "Schieramento rispetto al gruppo"
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: nascondi gli incantesimi non preparati",
+        "Hint": "Le schede di classe non mostrano gli incantesimi non preparati. Trucchetti, incantesimi sempre preparati, a volontà o innati, e quelli lanciabili come rituali restano."
       }
     },
     "Theme": {

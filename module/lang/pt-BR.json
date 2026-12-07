@@ -389,6 +389,10 @@
         "disposition": "Disposição (padrão)",
         "faction": "Facção",
         "party": "Lado em relação ao grupo"
+      },
+      "barHideUnprepared": {
+        "Name": "Barra: ocultar magias não preparadas",
+        "Hint": "As abas de classe deixam de mostrar magias não preparadas. Truques, magias sempre preparadas, à vontade ou inatas, e as que você pode conjurar como ritual continuam."
       }
     },
     "Theme": {

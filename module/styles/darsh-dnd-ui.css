@@ -1690,3 +1690,6 @@ body.ddu-hide-hotbar #hotbar { display: none; }
   border-radius: inherit;
   pointer-events: none;
 }
+
+/* Issue #24: unprepared spell hidden in a generated tab (the cell keeps its index). */
+.ddu-cell.ddu-cell--hidden { display: none !important; }
