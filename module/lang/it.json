@@ -36,7 +36,8 @@
         "ToggleHidden": "Nascondi / mostra",
         "ToggleDefeated": "Sconfitto",
         "Remove": "Rimuovi dal combattimento"
-      }
+      },
+      "RemoveDeadError": "Impossibile rimuovere i combattenti morti: {error}"
     },
     "Bar": {
       "Checks": "Prove di caratteristica, tiri salvezza e abilità",
@@ -284,10 +285,6 @@
         "npc": "Solo PNG",
         "all": "Tutti"
       },
-      "friezeHideDefeated": {
-        "Name": "Striscia: rimuovi gli sconfitti",
-        "Hint": "Le creature sconfitte scompaiono dalla striscia dei giocatori."
-      },
       "party": {
         "Name": "Ritratti del gruppo",
         "Hint": "Mostra i personaggi del gruppo in colonna a lato dello schermo."
@@ -378,6 +375,13 @@
       "rollWindow": {
         "Name": "Finestra di tiro in stile BG3",
         "Hint": "Quando il GM richiede un tiro, questo si apre in una finestra in stile Baldur's Gate 3 (CD, d20 cliccabile, bonus sotto forma di tessere, aiuti). Deselezionato: la finestra di tiro di dnd5e."
+      },
+      "friezeDeadMode": {
+        "Name": "Striscia: combattenti morti",
+        "Hint": "Cosa succede alle creature morte (giudicate da DAS Core) nell'iniziativa. Rimuovi dal combattimento: vengono tolte dal tracker di Foundry senza eliminare token o attori. Salta il turno: restano nel combattimento, ma spariscono dalla Striscia e il loro turno viene saltato automaticamente. Il gruppo dei PG (PG e creature di un giocatore) non viene mai rimosso né nascosto, anche a terra o morto.",
+        "off": "Disattivato",
+        "remove": "Rimuovi dal combattimento",
+        "skip": "Salta il turno"
       }
     },
     "Theme": {

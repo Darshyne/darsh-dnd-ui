@@ -8,6 +8,20 @@
 import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
+/** The Core decides who is dead and removes only those combatants from the given combat. */
+export async function removeDeadCombatants(combat) {
+  const remove = game.modules.get(ENGINE_ID)?.api?.combat?.removeDead;
+  if ( typeof remove !== "function" ) throw new Error("DAS Core must provide api.combat.removeDead.");
+  return remove(combat);
+}
+
+/** A dead combatant to remove from initiative, according to the Core (never the PC party or an event)? Without the Core: no. */
+export function isDeadCombatant(combatant) {
+  const isDead = game.modules.get(ENGINE_ID)?.api?.combat?.isDead;
+  try { return (typeof isDead === "function") && !!isDead(combatant); }
+  catch ( err ) { log.warn("Core isDead failed", err); return false; }
+}
+
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
 export function engineActive() {

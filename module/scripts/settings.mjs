@@ -6,6 +6,7 @@ import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
+import { DEAD_MODES } from "./core/dead-mode.mjs";
 import { Portrait } from "./apps/portrait.mjs";
 
 const refreshAll = () => Portrait.refreshFor(null, { flash: false });
@@ -103,7 +104,11 @@ export function registerFriezeSettings(redraw) {
     choices: Object.fromEntries(GM_SELECT_MODES.map(m => [m, `DDU.Settings.friezeAutoSelectGM.${m}`])) });
   world("friezePrepToPlayers", true);
   world("friezeEnemyInitiative", true);
-  world("friezeHideDefeated", false);
+  // Initiative deaths: none, removed from combat (Core `api.combat.removeDead`), or hidden and their turns skipped. The PC
+  // party is never affected. `friezeHideDefeated` (0.39 checkbox) remains hidden for restoring its value (runtime/frieze.mjs).
+  world("friezeDeadMode", "off", { type: String,
+    choices: Object.fromEntries(DEAD_MODES.map(m => [m, `DDU.Settings.friezeDeadMode.${m}`])) });
+  game.settings.register(MODULE_ID, "friezeHideDefeated", { scope: "world", config: false, type: Boolean, default: false });
 }
 
 /**

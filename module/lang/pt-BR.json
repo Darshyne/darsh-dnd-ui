@@ -36,7 +36,8 @@
         "ToggleHidden": "Ocultar / revelar",
         "ToggleDefeated": "Derrotado",
         "Remove": "Remover do combate"
-      }
+      },
+      "RemoveDeadError": "Nao foi possivel remover os combatentes mortos: {error}"
     },
     "Bar": {
       "Checks": "Testes de atributo, testes de resistência e perícias",
@@ -288,10 +289,6 @@
         "npc": "Somente PNJs",
         "all": "Todos"
       },
-      "friezeHideDefeated": {
-        "Name": "Faixa: ocultar criaturas derrotadas",
-        "Hint": "Criaturas derrotadas desaparecem da faixa de iniciativa dos jogadores."
-      },
       "party": {
         "Name": "Retratos do grupo",
         "Hint": "Mostra os personagens do grupo em uma coluna na lateral da tela."
@@ -382,6 +379,13 @@
       "barRememberTab": {
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
+      },
+      "friezeDeadMode": {
+        "Name": "Faixa: combatentes mortos",
+        "Hint": "O que acontece com as criaturas mortas (julgadas pelo DAS Core) na iniciativa. Remover do combate: sao removidas do rastreador do Foundry sem excluir tokens ou atores. Pular o turno: continuam no combate, mas somem da Faixa e o turno delas e pulado automaticamente. O grupo dos PJs (PJs e criaturas de um jogador) nunca e removido nem ocultado, mesmo caido ou morto.",
+        "off": "Desativado",
+        "remove": "Remover do combate",
+        "skip": "Pular o turno"
       }
     },
     "Theme": {

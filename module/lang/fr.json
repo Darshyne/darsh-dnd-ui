@@ -36,7 +36,8 @@
         "ToggleHidden": "Masquer / montrer",
         "ToggleDefeated": "Vaincu",
         "Remove": "Retirer du combat"
-      }
+      },
+      "RemoveDeadError": "Impossible de retirer les morts du combat : {error}"
     },
     "Bar": {
       "Checks": "Tests, sauvegardes et compétences",
@@ -288,10 +289,6 @@
         "npc": "PNJ uniquement",
         "all": "Tous"
       },
-      "friezeHideDefeated": {
-        "Name": "Frise : retirer les vaincus",
-        "Hint": "Les créatures vaincues disparaissent de la frise des joueurs."
-      },
       "party": {
         "Name": "Portraits du groupe",
         "Hint": "Affiche les personnages du groupe en colonne sur le côté de l'écran."
@@ -382,6 +379,13 @@
       "rollWindow": {
         "Name": "Fenêtre de jet à la BG3",
         "Hint": "Quand le MJ demande un jet, il s'ouvre dans une fenêtre à la manière de Baldur's Gate 3 (DD, d20 à cliquer, bonus en tuiles, aides). Décoché : la fenêtre de jet de dnd5e."
+      },
+      "friezeDeadMode": {
+        "Name": "Frise : morts de l'initiative",
+        "Hint": "Ce que deviennent les créatures mortes (jugées par DAS Core) dans l'initiative. Retrait du combat : elles sont retirées du suivi de combat Foundry, sans supprimer leurs tokens ni leurs acteurs. Saut du tour : elles restent dans le combat, mais disparaissent de la Frise et leur tour est sauté automatiquement. Le groupe des PJ (PJ et créatures d'un joueur) n'est jamais retiré ni masqué, même à terre ou mort.",
+        "off": "Désactivé",
+        "remove": "Retrait du combat",
+        "skip": "Saut du tour"
       }
     },
     "Theme": {

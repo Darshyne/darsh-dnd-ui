@@ -36,7 +36,8 @@
         "ToggleHidden": "Hide / reveal",
         "ToggleDefeated": "Defeated",
         "Remove": "Remove from combat"
-      }
+      },
+      "RemoveDeadError": "Could not remove dead combatants: {error}"
     },
     "Bar": {
       "Checks": "Ability checks, saving throws and skills",
@@ -288,10 +289,6 @@
         "npc": "NPCs only",
         "all": "All"
       },
-      "friezeHideDefeated": {
-        "Name": "Strip: remove the defeated",
-        "Hint": "Defeated creatures disappear from the players' strip."
-      },
       "party": {
         "Name": "Party portraits",
         "Hint": "Shows the party's characters in a column at the side of the screen."
@@ -382,6 +379,13 @@
       "rollWindow": {
         "Name": "BG3-style roll window",
         "Hint": "When the GM requests a roll, it opens in a Baldur's Gate 3-style window (DC, clickable d20, bonuses as tiles, aids). Unchecked: dnd5e's roll window."
+      },
+      "friezeDeadMode": {
+        "Name": "Strip: dead combatants",
+        "Hint": "What happens to creatures judged dead by DAS Core in the initiative. Remove from combat: they are removed from Foundry's combat tracker, without deleting their tokens or actors. Skip turn: they stay in the combat, but are hidden from the Strip and their turn is skipped automatically. The players' party (PCs and player-owned creatures) is never removed or hidden, even down or dead.",
+        "off": "Disabled",
+        "remove": "Remove from combat",
+        "skip": "Skip turn"
       }
     },
     "Theme": {
