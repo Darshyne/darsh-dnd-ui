@@ -316,9 +316,10 @@
       },
       "partyMembers": {
         "Name": "Grupo: quais personagens aparecem",
-        "Hint": "Exibe apenas personagens atribuídos a jogadores ou qualquer personagem pertencente a um jogador.",
+        "Hint": "Os personagens atribuídos aos jogadores, qualquer personagem de um jogador, ou os membros do Grupo Principal do dnd5e na sua ordem (sem Grupo Principal: qualquer personagem de um jogador).",
         "owned": "Qualquer personagem pertencente a um jogador",
-        "assigned": "Somente personagens atribuídos aos jogadores"
+        "assigned": "Somente personagens atribuídos aos jogadores",
+        "primary": "Grupo Principal do dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Grupo: apenas jogadores conectados",

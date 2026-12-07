@@ -35,10 +35,15 @@ export function registerParty() {
     if ( ("character" in changes) || ("color" in changes) ) redraw();
   });
   // Nom, image, propriété, main levée, inspiration ; les PV passent par le portrait seul.
-  route("updateActor", "party", (_actor, changes) => {
+  route("updateActor", "party", (actor, changes) => {
     if ( ["name", "img", "ownership"].some(k => k in changes)
+      || ((actor.type === "group") && foundry.utils.hasProperty(changes, "system.members"))
       || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)
       || foundry.utils.hasProperty(changes, "system.attributes.inspiration") ) redraw();
+  });
+  // Issue #25: dnd5e Primary Party selected or removed.
+  route("updateSetting", "party: primary party", changed => {
+    if ( changed.key === "dnd5e.primaryParty" ) redraw();
   });
   route("updateCombatant", "party", (_c, changes) => {
     if ( foundry.utils.hasProperty(changes, ENGINE_FLAGS) || ("initiative" in changes) ) redraw();

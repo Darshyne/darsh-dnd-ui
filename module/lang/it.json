@@ -312,9 +312,10 @@
       },
       "partyMembers": {
         "Name": "Gruppo: chi ne fa parte",
-        "Hint": "Solo i personaggi assegnati ai giocatori, oppure qualsiasi personaggio di proprietà di un giocatore.",
+        "Hint": "I personaggi assegnati ai giocatori, qualsiasi personaggio posseduto da un giocatore, o i membri del Gruppo principale di dnd5e nel suo ordine (senza Gruppo principale: qualsiasi personaggio posseduto da un giocatore).",
         "owned": "Qualsiasi personaggio di proprietà di un giocatore",
-        "assigned": "Solo personaggi assegnati"
+        "assigned": "Solo personaggi assegnati",
+        "primary": "Gruppo principale di dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Gruppo: solo giocatori connessi",
