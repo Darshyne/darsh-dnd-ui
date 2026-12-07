@@ -29,6 +29,20 @@ built-in theme — **BG3** (default), **Gothic Mist** (plum and magenta), **Parc
 Themes can be **exported** to a JSON file and **imported** on another world or computer. Each user picks their own
 theme, or follows the **table theme** chosen by the GM (who can share their own themes with the table).
 
+## Reporting a bug
+
+DAS · Core has a built-in bug report. Right after the problem, before reloading: *Game Settings* tab → **DAS Settings** →
+*General* → **DAS bug report** → *Open the report* (or right-click a token → **Bug report…**). It gathers your Foundry,
+dnd5e and DAS versions, your active modules, the errors DAS recorded (on the active GM, the players' too) and the engine's
+latest actions. Player names become roles and the world name is hidden; nothing leaves your computer until you click.
+
+Then [open a bug report](https://github.com/Darshyne/darsh-dnd-ui/issues/new?template=bug-report.yml): say what happens, what you
+expected and how to make it happen again, and paste the report (**Copy** in its window). The window's **Open on GitHub**
+button also opens a new issue with the report already in it. Never paste text from a book: this tracker is public.
+
+Questions are welcome on [Discord](https://discord.gg/PDSq8dYdTP); a bug reported there is copied here, so GitHub stays the
+one list to follow.
+
 ## Installation
 
 In Foundry (or on The Forge), *Install Module* → paste the manifest URL:
