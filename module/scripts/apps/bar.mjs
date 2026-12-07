@@ -29,7 +29,7 @@ import { isGone, layoutHost, readLayout, writeLayout } from "../adapter/forms.mj
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, showRangeOf, clearRangeOf, sneakingOf, toggleSneak, climbOf, issuesOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -230,6 +230,7 @@ export class Bar {
     const hpDraft = (actor && (actor === this.actor) && (this.popupRef === "hp"))
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
+    clearRangeOf();
     this.element.hidden = !actor;
     this.#popups.close();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
@@ -705,6 +706,12 @@ export class Bar {
   }
 
   /** Le token de l'acteur de la Barre sur la scène affichée (contrôlé d'abord). */
+  /** Use the activity actually displayed in the hovered cell. */
+  previewRange(cell) {
+    const view = this.#views.get(`${cell.dataset.container}:${cell.dataset.index}`)?.view;
+    showRangeOf(this.#sceneToken(), view?.activity ?? view?.primary);
+  }
+
   #sceneToken() {
     const tokens = this.actor?.getActiveTokens?.(false, true)?.filter(t => t.parent === canvas?.scene) ?? [];
     return tokens.find(t => t.object?.controlled) ?? tokens[0] ?? null;
