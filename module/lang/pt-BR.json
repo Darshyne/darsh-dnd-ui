@@ -382,6 +382,10 @@
       "barRememberTab": {
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
+      },
+      "friezeFactionColors": {
+        "Name": "Faixa: cores das faccoes",
+        "Hint": "Ativado: cor configurada de cada faccao, cinza sem faccao. Desativado: aliados usam a cor do grupo dos PJs, inimigos vermelhos e neutros cinza. Nao altera as cores dos cartoes de chat."
       }
     },
     "Theme": {

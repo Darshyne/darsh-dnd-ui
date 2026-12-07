@@ -13,7 +13,7 @@ import {
   viewedCombat, friezeWanted, entriesOf, nameFor, subtitleFor, initiativeVisible, tokenVisible,
   toggleDefeated, rollInitiativeFor
 } from "../adapter/combat.mjs";
-import { budgetOf } from "../adapter/engine.mjs";
+import { budgetOf, initiativeColorOf } from "../adapter/engine.mjs";
 import { iconEffectsOf, healthOf, healthPolicyFor, isDead } from "../adapter/actor.mjs";
 import { veilFor } from "../core/health.mjs";
 import { extFriezeEntries, decorateSlot, extControlsOf, clickControl, friezeMenu } from "../adapter/extensions.mjs";
@@ -146,6 +146,9 @@ export class Frieze {
     const li = document.createElement("li");
     li.className = "ddu-frieze__slot";
     li.dataset.combatantId = combatant.id;
+    li.style.setProperty("--ddu-faction-color", initiativeColorOf(combatant.token, {
+      byFaction: setting("friezeFactionColors")
+    }));
     // Issue #35 : le sablier se pose par le token (ou l'acteur) du combattant.
     if ( combatant.tokenId ) li.dataset.tokenId = combatant.tokenId;
     if ( combatant.actorId ) li.dataset.actorId = combatant.actorId;

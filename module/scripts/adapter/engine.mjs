@@ -8,6 +8,36 @@
 import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
+export const FACTIONS_CHANGED_HOOK = `${ENGINE_ID}.factionsChanged`;
+
+export function factionAppearanceChanged(changes) {
+  return ENGINE_ID in (changes.flags ?? {})
+    || Object.keys(changes).some(key => key === `flags.${ENGINE_ID}` || key.startsWith(`flags.${ENGINE_ID}.`));
+}
+
+/** Faction color, or side color relative to the PC party, for the Initiative Strip. */
+export function initiativeColorOf(token, { byFaction=true }={}) {
+  const gray = "#888888";
+  const valid = color => /^#[0-9a-f]{6}$/i.test(color ?? "");
+  const api = game.modules.get(ENGINE_ID)?.api?.factions;
+  if ( !api || !token ) return gray;
+  try {
+    const factions = api.list();
+    if ( byFaction ) {
+      const faction = api.of(token);
+      const color = factions.find(f => f.id === faction)?.color;
+      return valid(color) ? color : gray;
+    }
+    // A virtual party token applies the Core's matrix, attitudes and grudges.
+    const relation = api.relation(token, { actor: { type: "character" }, disposition: 1 });
+    if ( relation === "hostile" ) return "#c43c3c";
+    const party = factions.find(f => f.id === api.PARTY)?.color;
+    return (relation === "allied" && valid(party)) ? party : gray;
+  } catch ( err ) {
+    log.warn("engine: faction color failed", err);
+    return gray;
+  }
+}
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
 export function engineActive() {

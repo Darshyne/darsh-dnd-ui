@@ -382,6 +382,10 @@
       "rollWindow": {
         "Name": "Fenêtre de jet à la BG3",
         "Hint": "Quand le MJ demande un jet, il s'ouvre dans une fenêtre à la manière de Baldur's Gate 3 (DD, d20 à cliquer, bonus en tuiles, aides). Décoché : la fenêtre de jet de dnd5e."
+      },
+      "friezeFactionColors": {
+        "Name": "Frise : couleurs des factions",
+        "Hint": "Activé : couleur configurée de chaque faction, gris sans faction. Désactivé : alliés de la couleur du groupe des PJ, ennemis rouges et neutres gris. Sans effet sur les couleurs du chat."
       }
     },
     "Theme": {
