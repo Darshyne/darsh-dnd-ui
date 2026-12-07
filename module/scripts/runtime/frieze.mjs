@@ -3,7 +3,7 @@
  */
 import { Frieze } from "../apps/frieze.mjs";
 import { route } from "./router.mjs";
-import { AWAITING_HOOK } from "../adapter/engine.mjs";
+import { AWAITING_HOOK, FACTIONS_CHANGED_HOOK, factionAppearanceChanged } from "../adapter/engine.mjs";
 import { setting } from "../shared.mjs";
 import { autoSelectsTurn } from "../core/select.mjs";
 
@@ -44,12 +44,18 @@ export function registerFrieze() {
   const redraw = () => frieze?.scheduleRender();
   for ( const hook of [
     "createCombat", "updateCombat", "deleteCombat", "combatStart", "combatTurnChange",
-    "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"
+    "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady", FACTIONS_CHANGED_HOOK
   ] ) route(hook, "frieze", redraw);
 
   // Nom, image, disposition d'un token ; effets (pastille d'état) : redessin léger.
   route("updateToken", "frieze", (token, changes) => {
-    if ( ["name", "texture", "disposition", "displayName", "hidden"].some(k => k in changes) ) redraw();
+    if ( ["name", "texture", "disposition", "displayName", "hidden"].some(k => k in changes)
+      || factionAppearanceChanged(changes) ) redraw();
+  });
+  route("updateActor", "frieze", (actor, changes) => {
+    if ( factionAppearanceChanged(changes)
+      || foundry.utils.hasProperty(changes, "system.details.type")
+      || foundry.utils.hasProperty(changes, "system.identifier") || "ownership" in changes ) redraw();
   });
   for ( const hook of ["createActiveEffect", "deleteActiveEffect", "updateActiveEffect"] ) {
     route(hook, "frieze", redraw);
