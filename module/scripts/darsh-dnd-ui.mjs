@@ -28,6 +28,9 @@ import { ThemeEditor } from "./apps/theme-editor.mjs";
 import { currentTheme } from "./adapter/theme.mjs";
 import { layoutHost, readLayout } from "./adapter/forms.mjs";
 import { normalize, heldHands } from "./core/layout.mjs";
+import { applyLevelPicker, startLevelPicker } from "./runtime/level-picker.mjs";
+import { applyDamageTypePicker, startDamageTypePicker } from "./runtime/damage-type-picker.mjs";
+import { paintDamageColors } from "./adapter/damage-colors.mjs";
 
 let preview = null;
 
@@ -35,7 +38,7 @@ Hooks.once("init", () => {
   registerSettings(applyScale, applyFade);
   registerFriezeSettings(() => getFrieze()?.scheduleRender());
   registerPartySettings(() => getParty()?.scheduleRender(), () => getParty()?.reattach());
-  registerBarSettings(() => getBar()?.scheduleRender(), applyHotbarSetting);
+  registerBarSettings(() => getBar()?.scheduleRender(), applyHotbarSetting, applyLevelPicker, applyDamageTypePicker, () => paintDamageColors());
   registerPortraits();
   registerFrieze();
   registerParty();
@@ -267,6 +270,8 @@ Hooks.once("ready", async () => {
   startDisplay();
   applyScale();   // puis chaque composant, à sa propre taille
   applyHotbarSetting();
+  startLevelPicker();
+  startDamageTypePicker();
   route("controlToken", "preview", () => {
     if ( preview?.rendered ) preview.render();
   });

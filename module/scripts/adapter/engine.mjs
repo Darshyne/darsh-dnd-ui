@@ -61,6 +61,34 @@ export function toggleLight(item) {
 }
 
 /**
+ * A spell cast at a slot level, according to the Core: `{ level, scaling, range, damage, targets, projectiles, duration,
+ * concentration }` (damage scaled and targets, projectiles and duration from its content), or null.
+ */
+export function castPreviewOf(activity, level) {
+  return activity ? read("castPreview", activity, level) : null;
+}
+
+/** Register (or remove with null) with the Core the level picker that replaces the dnd5e dialog on this client. */
+export function setLevelPickerOf(fn) {
+  return read("setLevelPicker", fn ?? null);
+}
+
+/** Register (or remove with null) with the Core the damage-type picker that replaces its dialog on this client. */
+export function setDamageTypePickerOf(fn) {
+  return read("setDamageTypePicker", fn ?? null);
+}
+
+/** Register (or remove with null) with the Core the generic choice picker (`api.choose`, ammunition before the shot) on this client. */
+export function setChoicePickerOf(fn) {
+  return read("setChoicePicker", fn ?? null);
+}
+
+/** Damage types offered by an activity (Chromatic Orb…), according to the Core; empty with no choice or no Core. */
+export function damageTypeChoicesOf(activity) {
+  return activity ? (read("damageTypeChoices", activity) ?? []) : [];
+}
+
+/**
  * Lumière où se tient un token, calculée par le moteur : lumière vive / faible / ténèbres (magiques), et ce que ça
  * change.
  * @returns {{key: string, icon: string, name: string, tooltip: string, enabled: boolean}|null}

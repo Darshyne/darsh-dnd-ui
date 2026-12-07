@@ -138,7 +138,9 @@
       "SpellWeaponHandsOnly": "{name} può andare solo in una mano: scompare alla fine dell’incantesimo.",
       "WeaponSetSummoned": "Set evocato ({name}): bloccato, scompare alla fine dell'incantesimo",
       "SummonedLocked": "Questo set è evocato da un incantesimo: non si può mettere né togliere nulla. Scompare alla fine dell'incantesimo.",
-      "SummonedOnlyInHand": "{name} è evocato nelle mani: resta nel suo set e non può andare altrove."
+      "SummonedOnlyInHand": "{name} è evocato nelle mani: resta nel suo set e non può andare altrove.",
+      "Targets": "Bersagli: {count}",
+      "Projectiles": "Proiettili: {count}"
     },
     "Reason": {
       "NoUses": "Nessun utilizzo rimasto",
@@ -378,6 +380,14 @@
       "rollWindow": {
         "Name": "Finestra di tiro in stile BG3",
         "Hint": "Quando il GM richiede un tiro, questo si apre in una finestra in stile Baldur's Gate 3 (CD, d20 cliccabile, bonus sotto forma di tessere, aiuti). Deselezionato: la finestra di tiro di dnd5e."
+      },
+      "upcastPicker": {
+        "Name": "Incantesimi: cassetto dei livelli (sostituisce la finestra di dnd5e)",
+        "Hint": "Attivo: ogni incantesimo lanciabile a livello superiore apre il cassetto dei livelli in stile BG3 (Barra, scheda, HUD) al posto della finestra di dnd5e; senza slot disponibili non si apre né si lancia nulla. Disattivo: la finestra di dnd5e. Anche le altre scelte chieste dal motore (munizione speciale prima del tiro…) si aprono in questo cassetto."
+      },
+      "damageTypePicker": {
+        "Name": "Incantesimi: cassetto del tipo di danno",
+        "Hint": "Attivo: quando un incantesimo o un attacco chiede il tipo di danno (Globo cromatico, Soffio del drago, Scintilla divina, arma del patto…), si apre un cassetto di pulsanti nei colori dei danni al posto della finestra del Core. Tasti da 1 a 9 per scegliere; Esc o un clic fuori: il primo tipo. Disattivo: la finestra del Core."
       }
     },
     "Theme": {
@@ -530,6 +540,11 @@
           "Name": "Colori dell'interfaccia",
           "Hint": "Scegli i colori della Barra, del Gruppo e della Striscia: temi inclusi, i tuoi, oppure quello del tavolo.",
           "Button": "Modifica i colori"
+        },
+        "damageColors": {
+          "Name": "Colori dei danni",
+          "Hint": "Il colore di ogni tipo di danno (fuoco, freddo, acido…) per tutto il tavolo: sfondo dei pulsanti del cassetto del tipo di danno.",
+          "Button": "Modifica i colori"
         }
       }
     },
@@ -607,6 +622,23 @@
     },
     "Awaiting": {
       "Someone": "In attesa di una risposta"
+    },
+    "DamagePicker": {
+      "Title": "{item}: tipo di danno"
+    },
+    "LevelPicker": {
+      "Title": "{item}: livello dell'incantesimo"
+    },
+    "Choice": {
+      "Cancel": "Annulla"
+    },
+    "DamageColors": {
+      "Title": "Colori dei danni",
+      "Hint": "Il colore di ogni tipo di danno per tutto il tavolo: sfondo dei pulsanti del cassetto del tipo di danno. L'anteprima cambia subito; Salva lo conserva per tutti.",
+      "ResetColor": "Colore predefinito",
+      "Save": "Salva",
+      "Defaults": "Tavolozza predefinita",
+      "Saved": "Colori dei danni salvati."
     }
   }
 }

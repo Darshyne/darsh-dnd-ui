@@ -62,6 +62,34 @@ export function shortTooltip(view) {
 }
 
 /**
+ * Tooltip for a level in the upcasting drawer: the cell tooltip at that level — range, damage, targets, projectiles, duration and
+ * concentration from the Core (`castPreviewOf`), followed by slots remaining at that level.
+ * @param {object} view     The result of cellView.
+ * @param {object} slot     The offered slot (`{ key, level, pact, value, max }`).
+ * @param {object|null} preview  The result of `castPreviewOf` (null without the Core: the level only).
+ */
+export function upcastTooltip(view, slot, preview) {
+  const lines = [`<strong>${esc(view.name)}</strong>`];
+  const bits = [];
+  const type = ["action", "bonus", "reaction"].includes(view.cost) ? view.cost : view.primary?.activation?.type;
+  const label = CONFIG.DND5E.activityActivationTypes?.[type]?.label;
+  if ( label ) bits.push(game.i18n.localize(label));
+  bits.push(loc("Bar.SpellLevel", { level: slot.level }));
+  if ( preview?.concentration ?? view.concentration ) bits.push(loc("Bar.ConcentrationTag"));
+  const range = preview?.range ?? view.primary?.labels?.range ?? view.item?.labels?.range;
+  if ( range ) bits.push(range);
+  lines.push(bits.map(esc).join(" · "));
+  const damage = preview?.damage ?? view.primary?.labels?.damage?.map?.(d => d.label).filter(Boolean).join(" + ");
+  if ( damage ) lines.push(esc(damage));
+  if ( preview?.projectiles ) lines.push(esc(loc("Bar.Projectiles", { count: preview.projectiles })));
+  else if ( preview?.targets ) lines.push(esc(loc("Bar.Targets", { count: preview.targets })));
+  const duration = preview?.duration ?? view.primary?.labels?.duration;
+  if ( duration ) lines.push(`<span class="ddu-tooltip__label">${esc(loc("Bar.Duration"))}</span> ${esc(duration)}`);
+  lines.push(`<em>${esc(loc(slot.pact ? "Bar.Filter.pact" : "Bar.Filter.level", { level: slot.level, value: slot.value, max: slot.max }))}</em>`);
+  return `<div class="ddu-tooltip">${lines.join("<br>")}</div>`;
+}
+
+/**
  * Infobulle complète : la courte, puis cible, durée et description enrichie.
  * @returns {Promise<string>}
  */

@@ -142,7 +142,9 @@
       "SpellWeaponHandsOnly": "{name} can only go in a hand: it disappears when the spell ends.",
       "WeaponSetSummoned": "Summoned set ({name}): locked, it goes when the spell ends",
       "SummonedLocked": "This set is summoned by a spell: nothing can be put in it or taken out. It goes when the spell ends.",
-      "SummonedOnlyInHand": "{name} is summoned into the hands: it stays in its own set and cannot go anywhere else."
+      "SummonedOnlyInHand": "{name} is summoned into the hands: it stays in its own set and cannot go anywhere else.",
+      "Targets": "Targets: {count}",
+      "Projectiles": "Projectiles: {count}"
     },
     "Reason": {
       "NoUses": "No uses left",
@@ -382,6 +384,14 @@
       "rollWindow": {
         "Name": "BG3-style roll window",
         "Hint": "When the GM requests a roll, it opens in a Baldur's Gate 3-style window (DC, clickable d20, bonuses as tiles, aids). Unchecked: dnd5e's roll window."
+      },
+      "upcastPicker": {
+        "Name": "Spells: level drawer (replaces the dnd5e dialog)",
+        "Hint": "On: every spell that can be upcast opens the BG3-style level drawer (Bar, sheet, HUD) instead of the dnd5e dialog; with no slot available, nothing opens or is cast. Off: the dnd5e dialog. The engine's other extra choices (special ammunition before the shot…) open in this drawer too."
+      },
+      "damageTypePicker": {
+        "Name": "Spells: damage type drawer",
+        "Hint": "On: when a spell or attack asks for a damage type (Chromatic Orb, Dragon's Breath, Divine Spark, pact weapon…), a drawer of buttons in the damage colours opens instead of the Core's window. Keys 1 to 9 to choose; Escape or a click outside: the first type. Off: the Core's window."
       }
     },
     "Theme": {
@@ -536,6 +546,11 @@
           "Name": "Interface colours",
           "Hint": "Choose the colours of the Bar, the Party and the Strip: built-in themes, your own, or the table's.",
           "Button": "Edit colours"
+        },
+        "damageColors": {
+          "Name": "Damage colours",
+          "Hint": "The colour of each damage type (fire, cold, acid…) for the whole table: background of the damage type drawer's buttons.",
+          "Button": "Edit colours"
         }
       }
     },
@@ -613,6 +628,23 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
+    },
+    "DamagePicker": {
+      "Title": "{item}: damage type"
+    },
+    "LevelPicker": {
+      "Title": "{item}: spell level"
+    },
+    "Choice": {
+      "Cancel": "Cancel"
+    },
+    "DamageColors": {
+      "Title": "Damage colours",
+      "Hint": "The colour of each damage type for the whole table: background of the damage type drawer's buttons. The preview changes at once; Save keeps it for everyone.",
+      "ResetColor": "Default colour",
+      "Save": "Save",
+      "Defaults": "Default palette",
+      "Saved": "Damage colours saved."
     }
   }
 }

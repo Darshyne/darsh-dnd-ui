@@ -142,7 +142,9 @@
       "SpellWeaponHandsOnly": "{name} só pode ir para uma mão: desaparece quando a magia termina.",
       "WeaponSetSummoned": "Conjunto invocado ({name}): travado, some quando a magia termina",
       "SummonedLocked": "Este conjunto foi invocado por uma magia: nada pode entrar nem sair. Ele some quando a magia termina.",
-      "SummonedOnlyInHand": "{name} foi invocado nas mãos: fica no próprio conjunto e não pode ir para outro lugar."
+      "SummonedOnlyInHand": "{name} foi invocado nas mãos: fica no próprio conjunto e não pode ir para outro lugar.",
+      "Targets": "Alvos: {count}",
+      "Projectiles": "Projéteis: {count}"
     },
     "Reason": {
       "NoUses": "Sem usos restantes",
@@ -382,6 +384,14 @@
       "barRememberTab": {
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
+      },
+      "upcastPicker": {
+        "Name": "Magias: gaveta de níveis (substitui a janela do dnd5e)",
+        "Hint": "Ativado: toda magia que pode ser conjurada em nível superior abre a gaveta de níveis estilo BG3 (Barra, ficha, HUD) no lugar da janela do dnd5e; sem espaço disponível, nada abre nem é conjurado. Desativado: a janela do dnd5e. As outras escolhas pedidas pelo motor (munição especial antes do disparo…) também abrem nesta gaveta."
+      },
+      "damageTypePicker": {
+        "Name": "Magias: gaveta do tipo de dano",
+        "Hint": "Ativo: quando uma magia ou ataque pede o tipo de dano (Orbe Cromático, Sopro do Dragão, Centelha Divina, arma do pacto…), abre-se uma gaveta de botões nas cores dos danos no lugar da janela do Core. Teclas 1 a 9 para escolher; Esc ou um clique fora: o primeiro tipo. Desativado: a janela do Core."
       }
     },
     "Theme": {
@@ -536,6 +546,11 @@
           "Name": "Cores da interface",
           "Hint": "Escolha as cores da Barra, do Grupo e da Faixa: temas incluídos, os seus ou o da mesa.",
           "Button": "Editar cores"
+        },
+        "damageColors": {
+          "Name": "Cores dos danos",
+          "Hint": "A cor de cada tipo de dano (fogo, frio, ácido…) para toda a mesa: fundo dos botões da gaveta do tipo de dano.",
+          "Button": "Editar cores"
         }
       }
     },
@@ -613,6 +628,23 @@
     },
     "Awaiting": {
       "Someone": "Aguardando uma resposta"
+    },
+    "DamagePicker": {
+      "Title": "{item}: tipo de dano"
+    },
+    "LevelPicker": {
+      "Title": "{item}: nível da magia"
+    },
+    "Choice": {
+      "Cancel": "Cancelar"
+    },
+    "DamageColors": {
+      "Title": "Cores dos danos",
+      "Hint": "A cor de cada tipo de dano para toda a mesa: fundo dos botões da gaveta do tipo de dano. A prévia muda na hora; Salvar a mantém para todos.",
+      "ResetColor": "Cor padrão",
+      "Save": "Salvar",
+      "Defaults": "Paleta padrão",
+      "Saved": "Cores dos danos salvas."
     }
   }
 }

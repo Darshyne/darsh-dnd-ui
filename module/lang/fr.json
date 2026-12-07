@@ -142,7 +142,9 @@
       "SpellWeaponHandsOnly": "{name} ne peut aller que dans une main : elle disparaît à la fin du sort.",
       "WeaponSetSummoned": "Jeu invoqué ({name}) : verrouillé, il disparaît à la fin du sort",
       "SummonedLocked": "Ce jeu est invoqué par un sort : rien ne peut y entrer ni en sortir. Il disparaît à la fin du sort.",
-      "SummonedOnlyInHand": "{name} est invoqué dans les mains : il reste dans son propre jeu et ne peut aller nulle part ailleurs."
+      "SummonedOnlyInHand": "{name} est invoqué dans les mains : il reste dans son propre jeu et ne peut aller nulle part ailleurs.",
+      "Targets": "Cibles : {count}",
+      "Projectiles": "Projectiles : {count}"
     },
     "Reason": {
       "NoUses": "Plus d'utilisation",
@@ -382,6 +384,14 @@
       "rollWindow": {
         "Name": "Fenêtre de jet à la BG3",
         "Hint": "Quand le MJ demande un jet, il s'ouvre dans une fenêtre à la manière de Baldur's Gate 3 (DD, d20 à cliquer, bonus en tuiles, aides). Décoché : la fenêtre de jet de dnd5e."
+      },
+      "upcastPicker": {
+        "Name": "Sorts : tiroir des niveaux (remplace la fenêtre de dnd5e)",
+        "Hint": "Actif : à chaque sort qui peut monter de niveau, le tiroir des niveaux façon BG3 s'ouvre (Barre, fiche, HUD) à la place de la fenêtre de dnd5e ; sans emplacement disponible, rien ne s'ouvre ni ne part. Coupé : la fenêtre de dnd5e. Les autres choix demandés par le moteur (munition spéciale avant le tir…) s'ouvrent aussi dans ce tiroir."
+      },
+      "damageTypePicker": {
+        "Name": "Sorts : tiroir du type de dégâts",
+        "Hint": "Actif : quand un sort ou une attaque fait choisir le type de dégâts (Orbe chromatique, Souffle du dragon, Étincelle divine, arme de pacte…), un tiroir de boutons aux couleurs des dégâts s'ouvre à la place de la fenêtre du Core. Touches 1 à 9 pour choisir ; Échap ou clic à côté : le premier type. Coupé : la fenêtre du Core."
       }
     },
     "Theme": {
@@ -536,6 +546,11 @@
           "Name": "Couleurs de l'interface",
           "Hint": "Choisir les couleurs de la Barre, du Groupe et de la Frise : thèmes livrés, les vôtres, ou celui de la table.",
           "Button": "Modifier les couleurs"
+        },
+        "damageColors": {
+          "Name": "Couleurs des dégâts",
+          "Hint": "La couleur de chaque type de dégâts (feu, froid, acide…), pour toute la table : fond des boutons du tiroir du type de dégâts.",
+          "Button": "Modifier les couleurs"
         }
       }
     },
@@ -613,6 +628,23 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
+    },
+    "DamagePicker": {
+      "Title": "{item} : type de dégâts"
+    },
+    "LevelPicker": {
+      "Title": "{item} : niveau du sort"
+    },
+    "Choice": {
+      "Cancel": "Annuler"
+    },
+    "DamageColors": {
+      "Title": "Couleurs des dégâts",
+      "Hint": "La couleur de chaque type de dégâts pour toute la table : fond des boutons du tiroir du type de dégâts. L'aperçu change aussitôt ; Enregistrer la garde pour tous.",
+      "ResetColor": "Couleur par défaut",
+      "Save": "Enregistrer",
+      "Defaults": "Palette par défaut",
+      "Saved": "Couleurs des dégâts enregistrées."
     }
   }
 }

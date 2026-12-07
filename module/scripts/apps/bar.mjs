@@ -11,6 +11,8 @@
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
+import { pickLevel } from "./level-picker.mjs";
+import { pickDamageType } from "./damage-type-picker.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
   resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
@@ -30,7 +32,7 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, damageTypeChoicesOf, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -210,6 +212,8 @@ export class Bar {
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
     this.element.hidden = !actor;
+    // Used by choices (level, damage type): placed on the grid when the Bar shows the relevant character.
+    this.element.dataset.actor = actor?.uuid ?? "";
     this.#closePopup();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
     // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
@@ -1006,7 +1010,6 @@ export class Bar {
       }
       case "extButton": return clickButton(target.dataset.extId, this.actor, event);
       case "extChoice": return this.#settleChoice(target.dataset.choice);
-      case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
       case "potion": return this.#useCell(this.popupRef, event, null, target.dataset.mode);
     }
     if ( target.classList.contains("ddu-cell") && target.dataset.ref ) return this.#onCellClick(target, event);
@@ -1043,8 +1046,9 @@ export class Bar {
   }
 
   /**
-   * Clic sur une case : sort surchargeable → tiroir des niveaux (BG3 P8), sinon utilisation directe. §50 : un sort qui a encore une
-   * incantation gratuite se lance par dnd5e (`item.use`), où le moteur la choisit ; Maj + clic garde le plus petit emplacement.
+   * Click a cell: choose damage type (Chromatic Orb…), then level for an upcastable spell (BG3 P8), each in a
+   * temporary bar placed on the grid; otherwise use directly. §50: a spell that still has a free casting launches through dnd5e
+   * (`item.use`), where the engine chooses it; Shift + click keeps the lowest slot and first type.
    */
   async #onCellClick(cell, event) {
     const ref = cell.dataset.ref;
@@ -1067,8 +1071,26 @@ export class Bar {
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
     const potion = event.shiftKey ? null : potionChoiceOf(view.activity ?? view.primary);
     if ( potion?.ask ) return this.#openPotion(cell, view, potion);
-    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#openUpcast(cell, view);
-    return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null);
+    const actor = this.actor;
+    const activity = view.activity ?? castActivityOf(view.item) ?? view.primary;
+    // Damage type first (before level and attack); setting disabled: Core dialog at use.
+    let pick = null;
+    const types = damageTypeChoicesOf(activity) ?? [];
+    if ( event.shiftKey && (types.length > 1) ) pick = types[0];
+    else if ( setting("damageTypePicker") && (types.length > 1) ) {
+      this.#closePopup();
+      pick = await pickDamageType(activity, { types });
+      if ( !pick || (this.actor !== actor) ) return;
+    }
+    // Level-drawer setting disabled: the dnd5e dialog chooses level, as from the sheet.
+    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) {
+      if ( !setting("upcastPicker") ) return this.#useCell(ref, event, null, null, pick);
+      this.#closePopup();
+      const slot = await pickLevel(activity, { level: view.spellLevel });
+      if ( !slot || (this.actor !== actor) ) return;
+      return this.#useCell(ref, event, slot, null, pick);
+    }
+    return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null, null, pick);
   }
 
   /**
@@ -1076,7 +1098,7 @@ export class Bar {
    * est passé tel quel (`usageConfig.spell.slot`). Alt / Ctrl de l'événement restent lus par le système
    * et le moteur (avantage / désavantage).
    */
-  async #useCell(ref, event, slot = null, potionMode = null) {
+  async #useCell(ref, event, slot = null, potionMode = null, damageTypePick = null) {
     this.#closePopup();
     const r = resolveRef(this.actor, ref);
     if ( !r ) return;
@@ -1092,10 +1114,13 @@ export class Bar {
     // temps d'incantation d'abord — une suite sans temps d'incantation laissée à « dépense un emplacement » partait à sa place.
     if ( slot && !activity ) activity = castActivityOf(r.item);
     // §65 : par le moteur — un sort refusé par le seul champ antimagie propose « le faire quand même » (adapter/engine.mjs).
-    if ( slot && activity ) return useFromBar(activity, { event, spell: { slot } }, { configure: false });
+    // The chosen damage type travels with the use: the Core stores it on the card and does not ask again.
+    const typed = damageTypePick ? { "dnd5e-combat": { damageTypePick } } : {};
+    if ( slot && activity ) return useFromBar(activity, { event, spell: { slot }, ...typed }, { configure: false });
     // Issue #31 (moteur) : le choix du tiroir des potions part avec l'utilisation — le moteur ne repose pas la question.
     // Maj + clic : l'action Bonus de la donnée (pas de tiroir, pas de question).
-    const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionChoiceOf(activity)) ? { potionMode: "bonus" } : null);
+    let engine = potionMode ? { potionMode } : ((event?.shiftKey && potionChoiceOf(activity)) ? { potionMode: "bonus" } : null);
+    if ( engine || damageTypePick ) Object.assign(engine ??= {}, typed["dnd5e-combat"]);
     if ( activity ) return useFromBar(activity, { event, ...(engine ? { "dnd5e-combat": engine } : {}) });
     return useFromBar(r.item, { event });
   }
@@ -1766,16 +1791,6 @@ export class Bar {
       button("bonus", "bonus", loc("Bar.Potion.Bonus", { formula: potion.formula ?? "?" })),
       button("action", "action", loc("Bar.Potion.Action", { max: potion.max ?? "?" }))
     ].join(""), "ddu-bar__upcast ddu-bar__potion");
-    this.popupRef = view.ref;
-  }
-
-  #openUpcast(cell, view) {
-    this.#openPopup(cell, view.upcast.map(s => `<button type="button" data-action="upcast" data-slot="${s.key}"
-      data-tooltip="${esc(loc(s.pact ? "Bar.Filter.pact" : "Bar.Filter.level", { level: s.level, value: s.value, max: s.max }))}">
-      <span class="ddu-filter__level">${s.pact ? "P" : ""}${roman(s.level)}</span>
-      <span class="ddu-slots">${Array.from({ length: s.max }, (_, i) =>
-        `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`).join(""),
-    "ddu-bar__upcast ddu-bar__levels");
     this.popupRef = view.ref;
   }
 

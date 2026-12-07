@@ -170,8 +170,11 @@ export function registerCanvasSettings(rulers) {
  * Réglages de la Barre (SPEC §5, §9).
  * @param {Function} redraw   Redessiner la Barre.
  * @param {Function} hotbar   Appliquer « replier la barre de macros ».
+ * @param {Function} [picker] Apply the level drawer (register with the Core).
+ * @param {Function} [damagePicker] Apply the damage-type drawer (register with the Core).
+ * @param {Function} [damageColors]  Reapply damage colors.
  */
-export function registerBarSettings(redraw, hotbar) {
+export function registerBarSettings(redraw, hotbar, picker, damagePicker, damageColors) {
   const reg = (key, scope, def, extra = {}) => game.settings.register(MODULE_ID, key, {
     name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`,
     scope, config: true, type: Boolean, default: def, onChange: redraw, ...extra
@@ -180,6 +183,14 @@ export function registerBarSettings(redraw, hotbar) {
   reg("barHideHotbar", "client", true, { onChange: hotbar });
   reg("barGMHotbar", "world", false, { onChange: hotbar });
   reg("barFullTooltips", "client", false);
+  // BG3-style level drawer for every upcastable spell everywhere (Bar, sheet, HUD); disabled: dnd5e dialog.
+  reg("upcastPicker", "client", true, { onChange: () => { redraw(); picker?.(); } });
+  // Damage-type drawer (Chromatic Orb, Dragon Breath…) instead of the Core dialog; disabled: Core dialog.
+  reg("damageTypePicker", "client", true, { onChange: () => damagePicker?.() });
+  // Damage-type colors for the table (“Damage Colors” tool): only values that differ from the palette.
+  game.settings.register(MODULE_ID, "damageColors", {
+    scope: "world", config: false, type: Object, default: {}, onChange: () => damageColors?.()
+  });
   reg("barLockPlayers", "world", false);
   // §62 (issue #9) : l'onglet choisi est retenu par personnage sur ce client (mémoire dans `barTabs`, caché).
   reg("barRememberTab", "client", true);
