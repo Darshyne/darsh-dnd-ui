@@ -6,6 +6,7 @@
  * - Inspiration héroïque : system.attributes.inspiration (data/actor/character.mjs:83).
  */
 import { iconEffectsOf } from "./actor.mjs";
+import { summonedByOf } from "./engine.mjs";
 
 /**
  * Personnages du groupe.
@@ -42,7 +43,7 @@ export function currentFormOf(original) {
 
 /** Acteur qui a invoqué ce token (moteur ou dnd5e), ou null. */
 export function summonerOf(tokenDoc) {
-  const effectUuid = tokenDoc.getFlag?.("dnd5e-combat", "summonedBy");
+  const effectUuid = summonedByOf(tokenDoc);
   if ( effectUuid ) {
     const effect = fromUuidSync(effectUuid, { strict: false });
     const owner = effect?.parent?.documentName === "Item" ? effect.parent.parent : effect?.parent;
