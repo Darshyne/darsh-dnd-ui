@@ -23,8 +23,8 @@ import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
 } from "../adapter/items.mjs";
-import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
-import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
+import { iconEffectsOf } from "../adapter/actor.mjs";
+import { hpMenuAnchor } from "../core/hp-adjust.mjs";
 import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
@@ -40,6 +40,7 @@ import {
 import { isExtTab, zoneColumns } from "../core/extensions.mjs";
 import { badgeHTML } from "./ext-dom.mjs";
 import { BarPopups } from "./bar-popups.mjs";
+import { BarHP } from "./bar-hp.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -81,6 +82,9 @@ export class Bar {
 
   /** The drawers: slot levels, potion, rest, climbing, another module's options (bar-popups.mjs). */
   #popups = new BarPopups(this);
+
+  /** Hit points: the GM's heal and kill buttons, the HP drawer of the portrait (bar-hp.mjs). */
+  #hp = new BarHP(this, this.#popups);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -214,7 +218,7 @@ export class Bar {
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
     // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
     this.d20.close();
-    if ( hpDraft !== null ) queueMicrotask(() => this.#reopenHPPopup(hpDraft));
+    if ( hpDraft !== null ) queueMicrotask(() => this.#hp.reopen(hpDraft));
     if ( !actor ) {
       this.element.replaceChildren();
       return;
@@ -331,7 +335,7 @@ export class Bar {
     light.className = "ddu-bar__light ddu-frame ddu-frame--light";
     portraitBox.append(light);
     this.#fillLight(light);
-    if ( game.user.isGM ) portraitBox.append(...this.#gmButtons());
+    if ( game.user.isGM ) portraitBox.append(...this.#hp.gmButtons());
 
     box.append(d20, portraitBox, this.#extButtons("portrait"), this.#weapons());
     return box;
@@ -349,89 +353,6 @@ export class Bar {
     box.innerHTML = buttons.map(b => `<button type="button" class="ddu-ext-button${b.active ? " ddu-on" : ""}" data-action="extButton"
       data-ext-id="${esc(b.id)}" data-tooltip="${esc(b.tooltip)}"><i class="${esc(b.icon)}"></i></button>`).join("");
     return box;
-  }
-
-  /** Boutons du MJ autour du portrait : soigner (PV au maximum) en haut à gauche, tuer (0 PV) en bas à droite. */
-  #gmButtons() {
-    return [["gmHeal", "heal", "fa-heart-pulse", "Bar.GMHeal"], ["gmKill", "kill", "fa-skull", "Bar.GMKill"]]
-      .map(([action, kind, icon, key]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `ddu-bar__gm ddu-bar__gm--${kind} ddu-frame ddu-frame--gm`;
-        button.dataset.action = action;
-        button.dataset.tooltip = loc(key);
-        button.setAttribute("aria-label", loc(key));
-        button.innerHTML = `<i class="fa-solid ${icon}"></i>`;
-        return button;
-      });
-  }
-
-  /**
-   * Écrit les PV par une simple mise à jour : le moteur réagit au changement de PV (son runtime/death.mjs : à 0, Mort
-   * ou Inconscient selon la créature ; au-dessus, il retire ses états Mort et Stabilisé), comme le système
-   * (`updateDowned`). PV max effectifs = max + max temporaires (dnd5e data/actor/templates/attributes.mjs:468).
-   */
-  #setHP(full) {
-    const hp = this.actor?.system.attributes?.hp;
-    if ( !game.user.isGM || !hp ) return;
-    const value = full ? Math.max(0, hp.effectiveMax ?? hp.max ?? 0) : 0;
-    if ( hp.value === value ) return;
-    return this.actor.update({ "system.attributes.hp.value": value });
-  }
-
-  /**
-   * §58 (issue #8) : tiroir des PV, ouvert par un clic droit sur le portrait. Champ (« 7 », « -7 », « +5 ») et trois
-   * boutons : Dégâts, Soin, PV temporaires. Entrée applique (le signe décide, dégâts sans signe), Échap ferme. Le propriétaire de
-   * l'acteur seulement (le MJ pour tous, le joueur pour son personnage) ; la règle passe par dnd5e (adapter/actor `adjustHP`).
-   */
-  #openHPPopup(anchor) {
-    if ( !this.actor?.isOwner || !this.actor.system.attributes?.hp ) return;
-    if ( this.popup && (this.popupRef === "hp") ) return this.#popups.close();
-    const button = (kind, icon) => `<button type="button" data-action="hpApply" data-kind="${kind}"
-      data-tooltip="${esc(loc(`Bar.HP.${kind}Tip`))}"><i class="fa-solid ${icon}"></i> ${esc(loc(`Bar.HP.${kind}`))}</button>`;
-    this.#popups.open(anchor, `<input type="text" class="ddu-bar__hpinput" inputmode="numeric" autocomplete="off"
-      placeholder="${esc(loc("Bar.HP.Placeholder"))}" aria-label="${esc(loc("Bar.HP.Amount"))}">`
-      + button("damage", "fa-burst") + button("heal", "fa-heart") + button("temp", "fa-shield-heart"), "ddu-bar__hppop");
-    this.popupRef = "hp";
-    const input = this.popup.querySelector("input");
-    // Entrée et Échap écoutés sur le champ seulement (la Barre n'écoute jamais ces touches ailleurs, SPEC §8.4).
-    input.addEventListener("keydown", event => {
-      if ( event.key === "Enter" ) {
-        event.preventDefault();
-        this.#applyHP(null);
-      }
-      else if ( event.key === "Escape" ) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.#popups.close();
-      }
-    });
-    input.focus();
-  }
-
-  /** §58 : rouvre le tiroir des PV après un rendu, avec la saisie en cours (rien si un autre tiroir s'est ouvert entre-temps). */
-  #reopenHPPopup(draft) {
-    const anchor = this.element.querySelector(".ddu-bar__portrait .ddu-portrait__hp");
-    if ( this.popup || !anchor || anchor.hidden ) return;
-    this.#openHPPopup(anchor);
-    const input = this.popup?.querySelector(".ddu-bar__hpinput");
-    if ( input ) input.value = draft;
-  }
-
-  /** §58 : applique la saisie du tiroir des PV (`kind` : le bouton cliqué, null pour Entrée). Saisie invalide : le champ tremble. */
-  async #applyHP(kind) {
-    const input = this.popup?.querySelector(".ddu-bar__hpinput");
-    if ( !input ) return;
-    const plan = planOf(input.value, kind);
-    if ( !plan ) {
-      input.classList.remove("ddu-bar__hpinput--bad");
-      void input.offsetWidth;
-      input.classList.add("ddu-bar__hpinput--bad");
-      return input.focus();
-    }
-    const actor = this.actor;
-    this.#popups.close();
-    return adjustHP(actor, plan);
   }
 
   /** Token du personnage de la Barre sur la scène : le contrôlé s'il le porte, sinon le premier. */
@@ -942,9 +863,9 @@ export class Bar {
       case "d20": return this.d20.toggle(target);
       case "portrait": return this.actor.sheet.render(true);
       case "collapse": return this.toggleCollapsed();
-      case "gmHeal": return this.#setHP(true);
-      case "gmKill": return this.#setHP(false);
-      case "hpApply": return this.#applyHP(target.dataset.kind);
+      case "gmHeal": return this.#hp.set(true);
+      case "gmKill": return this.#hp.set(false);
+      case "hpApply": return this.#hp.apply(target.dataset.kind);
       case "endConcentration": return this.canEdit && this.actor.endConcentration();
       case "filter": return this.#toggleFilter(target);
       case "tab":
@@ -1109,7 +1030,7 @@ export class Bar {
     if ( hp ) {
       event.preventDefault();
       event.stopPropagation();
-      return this.#openHPPopup(hp);
+      return this.#hp.open(hp);
     }
     const effect = event.target.closest(".ddu-bar__effect");
     if ( !effect ) return;
