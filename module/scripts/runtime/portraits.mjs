@@ -3,7 +3,7 @@
  */
 import { Portrait } from "../apps/portrait.mjs";
 import { route } from "./router.mjs";
-import { HP_CHANGE_HOOK } from "../adapter/engine.mjs";
+import { HP_CHANGE_HOOK, engineFlagChanges } from "../adapter/engine.mjs";
 
 /** Acteur porteur d'un effet (l'effet peut vivre sur un item de l'acteur). */
 function actorOfEffect(effect) {
@@ -19,7 +19,7 @@ export function registerPortraits() {
     // Un token non lié garde ses PV dans son delta : c'est une vraie variation de PV.
     if ( "delta" in changes ) Portrait.refreshFor(token.actor);
     // §46 : la hauteur du grimpeur (témoin d'escalade) — le portrait d'un acteur (Barre, Groupe) n'a pas de token à lui.
-    else if ( ("elevation" in changes) || ("movementAction" in changes) || changes.flags?.["dnd5e-combat"] ) Portrait.refreshFor(token.actor, { flash: false });
+    else if ( ("elevation" in changes) || ("movementAction" in changes) || engineFlagChanges(changes) ) Portrait.refreshFor(token.actor, { flash: false });
     else Portrait.refreshToken(token);
   });
   // Les points d'une réserve (Égide arcanique) sont les utilisations de son item.

@@ -3,7 +3,7 @@
  */
 import { Party } from "../apps/party.mjs";
 import { route } from "./router.mjs";
-import { AWAITING_HOOK } from "../adapter/engine.mjs";
+import { AWAITING_HOOK, ENGINE_FLAGS } from "../adapter/engine.mjs";
 import { MODULE_ID } from "../shared.mjs";
 
 /** @type {Party|null} */
@@ -41,7 +41,7 @@ export function registerParty() {
       || foundry.utils.hasProperty(changes, "system.attributes.inspiration") ) redraw();
   });
   route("updateCombatant", "party", (_c, changes) => {
-    if ( foundry.utils.hasProperty(changes, "flags.dnd5e-combat") || ("initiative" in changes) ) redraw();
+    if ( foundry.utils.hasProperty(changes, ENGINE_FLAGS) || ("initiative" in changes) ) redraw();
   });
   route("updateToken", "party", (_t, changes) => {
     // actorId : transformation (la forme remplace le personnage dans la colonne).
