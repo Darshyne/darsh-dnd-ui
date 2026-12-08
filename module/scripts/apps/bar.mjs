@@ -30,15 +30,16 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
   extTabsOf, extZonesOf, actionView, useAction, extButtonsOf, clickButton, hasCellDecorators, decorateCell, hasUseHandlers,
   runUseHandlers, isActionRef
 } from "../adapter/extensions.mjs";
-import { isExtTab, zoneColumns, normalizeOptions } from "../core/extensions.mjs";
+import { isExtTab, zoneColumns } from "../core/extensions.mjs";
 import { badgeHTML } from "./ext-dom.mjs";
+import { BarPopups } from "./bar-popups.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -73,6 +74,13 @@ export class Bar {
   }
 
   scheduleRender = foundry.utils.debounce(() => this.render(), 40);
+
+  /* -------------------------------------------- */
+  /*  Families (each in its own file)             */
+  /* -------------------------------------------- */
+
+  /** The drawers: slot levels, potion, rest, climbing, another module's options (bar-popups.mjs). */
+  #popups = new BarPopups(this);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -202,7 +210,7 @@ export class Bar {
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
     this.element.hidden = !actor;
-    this.#closePopup();
+    this.#popups.close();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
     // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
     this.d20.close();
@@ -378,10 +386,10 @@ export class Bar {
    */
   #openHPPopup(anchor) {
     if ( !this.actor?.isOwner || !this.actor.system.attributes?.hp ) return;
-    if ( this.popup && (this.popupRef === "hp") ) return this.#closePopup();
+    if ( this.popup && (this.popupRef === "hp") ) return this.#popups.close();
     const button = (kind, icon) => `<button type="button" data-action="hpApply" data-kind="${kind}"
       data-tooltip="${esc(loc(`Bar.HP.${kind}Tip`))}"><i class="fa-solid ${icon}"></i> ${esc(loc(`Bar.HP.${kind}`))}</button>`;
-    this.#openPopup(anchor, `<input type="text" class="ddu-bar__hpinput" inputmode="numeric" autocomplete="off"
+    this.#popups.open(anchor, `<input type="text" class="ddu-bar__hpinput" inputmode="numeric" autocomplete="off"
       placeholder="${esc(loc("Bar.HP.Placeholder"))}" aria-label="${esc(loc("Bar.HP.Amount"))}">`
       + button("damage", "fa-burst") + button("heal", "fa-heart") + button("temp", "fa-shield-heart"), "ddu-bar__hppop");
     this.popupRef = "hp";
@@ -395,7 +403,7 @@ export class Bar {
       else if ( event.key === "Escape" ) {
         event.preventDefault();
         event.stopPropagation();
-        this.#closePopup();
+        this.#popups.close();
       }
     });
     input.focus();
@@ -422,7 +430,7 @@ export class Bar {
       return input.focus();
     }
     const actor = this.actor;
-    this.#closePopup();
+    this.#popups.close();
     return adjustHP(actor, plan);
   }
 
@@ -571,7 +579,7 @@ export class Bar {
     const ammo = item ? ammoOf(item) : null;
     if ( !ammo ) return;
     if ( !ammo.options.length ) return ui.notifications.warn(loc("Bar.AmmoNone"));
-    this.#openPopup(button, ammo.options.map(o => `<button type="button" data-action="ammoPick" data-ammo-id="${esc(o.id)}"
+    this.#popups.open(button, ammo.options.map(o => `<button type="button" data-action="ammoPick" data-ammo-id="${esc(o.id)}"
         class="${o.id === ammo.current ? "ddu-on" : ""}" ${o.quantity > 0 ? "" : "disabled"}>
         ${o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : ""}<span>${esc(o.name)}</span>
         <span class="ddu-ammo__count">× ${o.quantity}</span></button>`).join(""), "ddu-bar__ammomenu");
@@ -919,7 +927,7 @@ export class Bar {
       if ( document.hidden ) this.onAltKey(false);
     });
     document.addEventListener("pointerdown", event => {
-      if ( this.popup && !this.popup.contains(event.target) ) this.#closePopup();
+      if ( this.popup && !this.popup.contains(event.target) ) this.#popups.close();
       if ( this.d20.element && !this.d20.element.contains(event.target)
         && !event.target.closest?.('[data-action="d20"]') ) this.d20.close();
     });
@@ -952,14 +960,14 @@ export class Bar {
         if ( mine && (combat.combatant?.id === mine.id) && mine.isOwner ) return combat.nextTurn();
         return;
       }
-      case "rest": return this.#openRestMenu(target);
+      case "rest": return this.#popups.openRestMenu(target);
       case "sneak": return toggleSneak(this.#sceneToken());
       case "nonLethal": {
         if ( !this.canEdit ) return;
         await setNonLethalOf(this.actor, !nonLethalOf(this.actor));
         return this.render({ keepLayout: true });
       }
-      case "climb": return this.#openClimbMenu(target);
+      case "climb": return this.#popups.openClimbMenu(target, this.#sceneToken());
       case "ammo": {
         event.stopPropagation();
         if ( this.canEdit ) this.#openAmmoMenu(target);
@@ -967,17 +975,17 @@ export class Bar {
       }
       case "ammoPick": {
         const item = this.#weaponInHand(this.popupRef);
-        this.#closePopup();
+        this.#popups.close();
         if ( item ) await setAmmoOf(item, target.dataset.ammoId);
         return;
       }
       case "climbEntry": {
         const entry = this.climbEntries?.[Number(target.dataset.index)];
-        this.#closePopup();
+        this.#popups.close();
         return entry?.run?.(event);
       }
-      case "shortRest": this.#closePopup(); return this.actor.shortRest();
-      case "longRest": this.#closePopup(); return this.actor.longRest();
+      case "shortRest": this.#popups.close(); return this.actor.shortRest();
+      case "longRest": this.#popups.close(); return this.actor.longRest();
       case "switchWeapons": return this.#switchWeapons(this.#weaponKey(target.dataset.weaponSet));
       case "prevWeapons": return this.cycleWeapons(-1);
       case "nextWeapons": return this.cycleWeapons(1);
@@ -997,7 +1005,7 @@ export class Bar {
         return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : engineUsage(engine)) });
       }
       case "extButton": return clickButton(target.dataset.extId, this.actor, event);
-      case "extChoice": return this.#settleChoice(target.dataset.choice);
+      case "extChoice": return this.#popups.settleChoice(target.dataset.choice);
       case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
       case "potion": return this.#useCell(this.popupRef, event, null, target.dataset.mode);
     }
@@ -1058,8 +1066,8 @@ export class Bar {
     // §63 (moteur §398, issue #31) : la règle maison des potions de soins — action Bonus (jet) ou action (soin maximal), au choix dans un
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
     const potion = event.shiftKey ? null : potionOf(view.activity ?? view.primary);
-    if ( potion?.ask ) return this.#openPotion(cell, view, potion);
-    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#openUpcast(cell, view);
+    if ( potion?.ask ) return this.#popups.openPotion(cell, view, potion);
+    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#popups.openUpcast(cell, view);
     return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null);
   }
 
@@ -1069,7 +1077,7 @@ export class Bar {
    * et le moteur (avantage / désavantage).
    */
   async #useCell(ref, event, slot = null, potionMode = null) {
-    this.#closePopup();
+    this.#popups.close();
     const r = resolveRef(this.actor, ref);
     if ( !r ) return;
     if ( r.macro ) return r.macro.execute({ actor: this.actor });
@@ -1664,127 +1672,13 @@ export class Bar {
   /*  Tiroirs                                     */
   /* -------------------------------------------- */
 
-  #openPopup(anchor, html, cls) {
-    this.#closePopup();
-    const pop = document.createElement("div");
-    pop.className = `ddu-bar__popup ${cls}`;
-    pop.innerHTML = html;
-    this.element.append(pop);
-    const a = anchor.getBoundingClientRect();
-    const b = this.element.getBoundingClientRect();
-    pop.style.left = `${a.left - b.left + (a.width / 2)}px`;
-    pop.style.bottom = `${b.bottom - a.top + 6}px`;
-    this.popup = pop;
-    this.#muteTooltips(true);
-    // Les clics dans le tiroir passent par #onClick (data-action) : il est dans la Barre.
-  }
-
-  #closePopup() {
-    if ( this.popup ) this.#muteTooltips(false);
-    this.popup?.remove();
-    this.popup = null;
-    this.popupRef = null;
-    // A choice drawer closed without a choice (click elsewhere, redraw, another drawer): its promise answers null.
-    this.#settleChoice(null, { close: false });
-  }
-
-  /** The choice drawer waiting for an answer (api.ext.bar.choose): `{ options, resolve }`, or null. */
-  #choice = null;
-
-  #settleChoice(id, { close = true } = {}) {
-    const choice = this.#choice;
-    if ( !choice ) return;
-    const option = (id === null) ? null : choice.options.find(o => o.id === id);
-    if ( option?.disabled ) return;
-    this.#choice = null;
-    if ( close ) this.#closePopup();
-    choice.resolve(option ? option.value : null);
-  }
-
   /**
-   * The Bar's drawer on another module's options (api.ext.bar.choose, docs/EXTENSION-API.md): above the cell `anchor` (a reference)
-   * when it is shown, else above the grid. Resolves to the id of the option chosen; to null when the drawer is closed without a
-   * choice, or cannot open (Bar hidden or collapsed, no option) — the caller then asks its own way.
-   * @param {object} options
-   * @param {string} [options.title]
-   * @param {object[]} options.options   `{ id, label, img, icon, hint, color, disabled }`
-   * @param {string} [options.anchor]    A cell reference.
-   * @returns {Promise<*>}
+   * The Bar's drawer on another module's options (api.ext.bar.choose, docs/EXTENSION-API.md) — bar-popups.mjs `choose`.
+   * @param {object} options   `{ title, options, anchor }`
+   * @returns {Promise<*>}     The id of the option chosen, or null.
    */
-  choose({ title = "", options = [], anchor = null } = {}) {
-    const list = normalizeOptions(options);
-    const grid = this.element.querySelector(".ddu-bar__grid");
-    if ( !this.actor || this.element.hidden || !grid || !list.length ) return Promise.resolve(null);
-    const cells = anchor ? [...this.element.querySelectorAll(".ddu-cell[data-ref]")].filter(c => c.dataset.ref === anchor) : [];
-    const at = cells[0] ?? grid;
-    const html = (title ? `<div class="ddu-bar__choicetitle">${esc(game.i18n.localize(String(title)))}</div>` : "")
-      + `<div class="ddu-bar__choices">${list.map(o => `<button type="button" data-action="extChoice" data-choice="${esc(o.id)}"${o.disabled ? " disabled" : ""}
-        ${o.color ? `style="--ddu-ext-color: ${esc(o.color)}" class="ddu-ext-colored"` : ""}${o.hint ? ` data-tooltip="${esc(game.i18n.localize(o.hint))}"` : ""}>
-        ${o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : o.icon ? `<i class="${esc(o.icon)}"></i>` : ""}
-        <span>${esc(game.i18n.localize(o.label))}</span></button>`).join("")}</div>`;
-    this.#openPopup(at, html, "ddu-bar__upcast ddu-bar__choice");
-    return new Promise(resolve => { this.#choice = { options: list, resolve }; });
-  }
-
-  /**
-   * Tiroir ouvert : les infobulles du reste de la Barre se taisent. Celle du cœur est un popover, dans la couche
-   * supérieure du navigateur (client/helpers/interaction/tooltip-manager.mjs:272, `showPopover`) : aucun z-index ne la
-   * passe, et celle de la case cliquée, ouverte vers le haut, couvrait le tiroir (demande de l'utilisateur, 2026-10-03).
-   */
-  #muteTooltips(mute) {
-    const keys = ["tooltip", "tooltipHtml", "tooltipText"];
-    if ( mute ) {
-      for ( const el of this.element.querySelectorAll("[data-tooltip], [data-tooltip-html], [data-tooltip-text]") ) {
-        if ( this.popup?.contains(el) ) continue;
-        const saved = Object.fromEntries(keys.filter(k => k in el.dataset).map(k => [k, el.dataset[k]]));
-        keys.forEach(k => delete el.dataset[k]);
-        el.dataset.dduMuted = JSON.stringify(saved);
-      }
-      if ( game.tooltip.element && !this.popup?.contains(game.tooltip.element) ) game.tooltip.deactivate();
-      else game.tooltip.clearPending();
-      return;
-    }
-    for ( const el of this.element.querySelectorAll("[data-ddu-muted]") ) {
-      Object.assign(el.dataset, JSON.parse(el.dataset.dduMuted));
-      delete el.dataset.dduMuted;
-    }
-  }
-
-  /** Issue #31 (moteur) : le tiroir des potions de soins — action Bonus (le soin lancé) ou action (soin maximal). */
-  #openPotion(cell, view, potion) {
-    const button = (mode, pip, label) => `<button type="button" data-action="potion" data-mode="${mode}"${potion.available[mode] ? "" : " disabled"}>
-      <span class="ddu-pip ddu-pip--${pip}"></span><span>${esc(label)}</span></button>`;
-    this.#openPopup(cell, [
-      button("bonus", "bonus", loc("Bar.Potion.Bonus", { formula: potion.formula ?? "?" })),
-      button("action", "action", loc("Bar.Potion.Action", { max: potion.max ?? "?" }))
-    ].join(""), "ddu-bar__upcast ddu-bar__potion");
-    this.popupRef = view.ref;
-  }
-
-  #openUpcast(cell, view) {
-    this.#openPopup(cell, view.upcast.map(s => `<button type="button" data-action="upcast" data-slot="${s.key}"
-      data-tooltip="${esc(loc(s.pact ? "Bar.Filter.pact" : "Bar.Filter.level", { level: s.level, value: s.value, max: s.max }))}">
-      <span class="ddu-filter__level">${s.pact ? "P" : ""}${roman(s.level)}</span>
-      <span class="ddu-slots">${Array.from({ length: s.max }, (_, i) =>
-        `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`).join(""),
-    "ddu-bar__upcast ddu-bar__levels");
-    this.popupRef = view.ref;
-  }
-
-  /** §46 : les entrées d'escalade du moteur, dans un tiroir au-dessus du bouton (la fenêtre « combien de cases » reste la sienne). */
-  #openClimbMenu(button) {
-    const entries = climbEntriesOf(this.#sceneToken());
-    this.climbEntries = entries;
-    if ( !entries.length ) return;
-    this.#openPopup(button, entries.map((e, index) => `<button type="button" data-action="climbEntry" data-index="${index}">
-        <i class="${esc(e.icon)}"></i> ${esc(e.label)}</button>`).join(""), "ddu-bar__climbmenu");
-  }
-
-  #openRestMenu(button) {
-    this.#openPopup(button, `<button type="button" data-action="shortRest"><i class="fa-solid fa-hourglass-half"></i>
-        ${esc(loc("Bar.ShortRest"))}</button>
-      <button type="button" data-action="longRest"><i class="fa-solid fa-bed"></i> ${esc(loc("Bar.LongRest"))}</button>`,
-    "ddu-bar__restmenu");
+  choose(options) {
+    return this.#popups.choose(options);
   }
 }
 
