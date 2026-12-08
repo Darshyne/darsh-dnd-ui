@@ -31,7 +31,80 @@ export function engineHpVerdicts() {
 }
 
 /** The engine's hook carrying that verdict. */
-export const HP_CHANGE_HOOK = "dnd5e-combat.hpChange";
+export const HP_CHANGE_HOOK = `${ENGINE_ID}.hpChange`;
+
+/* -------------------------------------------- */
+/*  Engine flags and usage options              */
+/* -------------------------------------------- */
+
+/** One of the engine's flags on a document (item, token, combatant), read as is; undefined without the document or the flag. */
+function engineFlag(doc, key) {
+  return doc?.getFlag?.(ENGINE_ID, key);
+}
+
+/** The key of the engine's basic action this item is (`dash`, `dodge`…), from `flags.dnd5e-combat.basicAction`; undefined otherwise. */
+export function basicActionOf(item) {
+  return engineFlag(item, "basicAction");
+}
+
+/** Is this item one of the engine's basic actions (Dash, Dodge…)? */
+export function isBasicAction(item) {
+  return !!basicActionOf(item);
+}
+
+/** Is this item the engine's « Revert form » action, posted on a transformed actor (`flags.dnd5e-combat.revertForm`)? */
+export function isRevertForm(item) {
+  return !!engineFlag(item, "revertForm");
+}
+
+/** Is this token document one of the engine's objects (a trap, a lever: `flags.dnd5e-combat.object`)? */
+export function isEngineObject(tokenDoc) {
+  return !!engineFlag(tokenDoc, "object");
+}
+
+/** The uuid of the summoner's effect the engine marks a summoned token with (`flags.dnd5e-combat.summonedBy`); undefined otherwise. */
+export function summonedByOf(tokenDoc) {
+  return engineFlag(tokenDoc, "summonedBy");
+}
+
+/** Path of the engine's flags in a document's update `changes` (`foundry.utils.hasProperty(changes, ENGINE_FLAGS)`). */
+export const ENGINE_FLAGS = `flags.${ENGINE_ID}`;
+
+/** The engine's flags carried by an update's `changes` (`changes.flags["dnd5e-combat"]`), or undefined. */
+export function engineFlagChanges(changes) {
+  return changes?.flags?.[ENGINE_ID];
+}
+
+/** Usage options for the engine (`attackMode`, `ammunition`, `potionMode`…), keyed as `item.use()` / `activity.use()` expect them. */
+export function engineUsage(options) {
+  return { [ENGINE_ID]: options };
+}
+
+/* -------------------------------------------- */
+/*  Direct API calls (no `api.active` check)    */
+/* -------------------------------------------- */
+
+/**
+ * How the engine casts this spell activity (`api.ui.ritual`): `"ritual"` when it will cast it as a ritual on its own (out of combat,
+ * no slot, engine §139). Called whenever the engine publishes it, even asleep — as the Bar always did.
+ */
+export function ritualOf(activity) {
+  return game.modules.get(ENGINE_ID)?.api?.ui?.ritual?.(activity);
+}
+
+/**
+ * The healing-potion house rule (engine issue #31, `api.ui.potion`): the choice for this activity, null without the rule, for anything
+ * but a healing potion, with an older engine or when the call fails.
+ */
+export function potionOf(activity) {
+  try { return activity ? (game.modules.get(ENGINE_ID)?.api?.ui?.potion?.(activity) ?? null) : null; } catch { return null; }
+}
+
+/** The engine's `api.settings.registerWindow` (engine ≥ 0.241.0), or null with an older engine. */
+export function settingsWindowRegistrar() {
+  const register = game.modules.get(ENGINE_ID)?.api?.settings?.registerWindow;
+  return (typeof register === "function") ? register : null;
+}
 
 /** Une lecture de `api.ui` ; null si le moteur est en veille, trop ancien, ou si la lecture échoue. */
 function read(name, ...args) {

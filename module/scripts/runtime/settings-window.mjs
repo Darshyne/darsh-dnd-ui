@@ -8,13 +8,14 @@ import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
 import { TABS } from "../core/settings-tabs.mjs";
+import { settingsWindowRegistrar } from "../adapter/engine.mjs";
 
 const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true) });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
-    const register = game.modules.get("dnd5e-combat")?.api?.settings?.registerWindow;
-    if ( typeof register !== "function" ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
+    const register = settingsWindowRegistrar();
+    if ( !register ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
     register({
       namespace: MODULE_ID, title: "DDU.SettingsWindow.Title",
       menu: { name: "DDU.SettingsWindow.Menu.Name", label: "DDU.SettingsWindow.Menu.Label", hint: "DDU.SettingsWindow.Menu.Hint" },
