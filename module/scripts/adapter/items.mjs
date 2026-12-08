@@ -12,7 +12,7 @@
  * Actions de base du moteur : items portant flags["dnd5e-combat"].basicAction (SPEC §4.1).
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
-import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf } from "./engine.mjs";
+import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, isEngineObject, ritualOf } from "./engine.mjs";
 
 const TIMED = ["action", "bonus", "reaction"];
 
@@ -60,10 +60,6 @@ export function validRefs(actor) {
 /*  Catégories et onglets                       */
 /* -------------------------------------------- */
 
-export function isBasicAction(item) {
-  return !!item.getFlag?.("dnd5e-combat", "basicAction");
-}
-
 function hasActivities(item) {
   return (item.system.activities?.size ?? 0) > 0;
 }
@@ -91,7 +87,7 @@ const TRAP_TYPE = /^(traps?|pièges?)$/i;
 function trapActor(actor) {
   const type = actor?.system?.details?.type;
   if ( (type?.value === "custom") && TRAP_TYPE.test(String(type.custom ?? "").trim()) ) return true;
-  return !!actor?.token?.getFlag?.("dnd5e-combat", "object");
+  return isEngineObject(actor?.token);
 }
 
 function isActiveActivity(activity) {
@@ -314,7 +310,7 @@ export function cellView(actor, ref, ctx) {
     || (!!item.system.identifier && (i.system?.identifier === item.system.identifier)));
   // 0.20.0 : un sort que le moteur lancera en rituel d'office (hors combat, sans emplacement — même non préparé avec Savoir rituel,
   // moteur §139) n'est grisé ni « non préparé » ni « pas d'emplacement », et n'ouvre pas le tiroir des niveaux.
-  const ritualCast = isSpell && !!activity && (game.modules.get("dnd5e-combat")?.api?.ui?.ritual?.(r.activity ?? activity) === "ritual");
+  const ritualCast = isSpell && !!activity && (ritualOf(r.activity ?? activity) === "ritual");
   const needsSlot = !ritualCast && !running && leveled && (r.activity ? slotted(r.activity)
     : acts.length ? (acts.some(slotted) && !acts.some(freeCast)) : !!CONFIG.DND5E.spellcasting[item.system.method]?.slots);
   const castsWithSlot = leveled && (r.activity ? slotted(r.activity) : acts.some(slotted));
@@ -431,7 +427,7 @@ export function isTwoHanded(item) {
  */
 export function weaponSetCandidates(actor, extra=() => false) {
   return (actor?.items?.contents ?? Array.from(actor?.items ?? []))
-    .filter(i => ((i.type === "weapon") && (i.system.identifier !== "unarmed-strike") && !i.getFlag?.("dnd5e-combat", "basicAction"))
+    .filter(i => ((i.type === "weapon") && (i.system.identifier !== "unarmed-strike") && !isBasicAction(i))
       || ((i.type === "equipment") && (i.system.type?.value === "shield")) || extra(i))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

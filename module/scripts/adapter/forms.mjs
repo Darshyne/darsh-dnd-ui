@@ -10,6 +10,7 @@
  */
 import { formKey } from "../core/layout.mjs";
 import { MODULE_ID } from "../shared.mjs";
+import { isRevertForm, isBasicAction } from "./engine.mjs";
 
 /**
  * @returns {{host: Actor, key: string|null, form: string|null}}
@@ -23,7 +24,7 @@ export function layoutHost(actor) {
   // l'action « Reprendre sa forme » et les actions de base du moteur (Foncer, Esquiver…), et la « Temporary
   // Class » que dnd5e crée pour une forme de PNJ. Les classes décrivent le personnage, pas la forme.
   // Hors de l'empreinte : elle ne garde que les objets venus de la créature source (ids conservés).
-  const posted = i => i.getFlag?.("dnd5e-combat", "revertForm") || i.getFlag?.("dnd5e-combat", "basicAction")
+  const posted = i => isRevertForm(i) || isBasicAction(i)
     || ["class", "subclass"].includes(i.type);
   const ids = actor.items.filter(i => !posted(i)).map(i => i.id);
   const key = formKey(ids, original.items.map(i => i.id));
