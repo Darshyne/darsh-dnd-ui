@@ -12,9 +12,9 @@ import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
-  CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
-  heldHands, summonedSet, SUMMONED_SET, cycleWeaponKey
+  CONTAINERS, TABS, tabContainer, normalize, columnsOf, remove, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
+  setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
+  heldHands, cycleWeaponKey
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
@@ -27,10 +27,9 @@ import { iconEffectsOf } from "../adapter/actor.mjs";
 import { hpMenuAnchor } from "../core/hp-adjust.mjs";
 import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
-import { isSpellWeaponRef, isHandOnlyRef } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -42,6 +41,7 @@ import { badgeHTML } from "./ext-dom.mjs";
 import { BarPopups } from "./bar-popups.mjs";
 import { BarHP } from "./bar-hp.mjs";
 import { BarWeapons } from "./bar-weapons.mjs";
+import { BarDrag } from "./bar-drag.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -89,6 +89,9 @@ export class Bar {
 
   /** The weapon sets: their drawing, slots, rotation, ammunition (bar-weapons.mjs). */
   #weapons = new BarWeapons(this, this.#popups, this.#host);
+
+  /** Rearranging with the mouse: the red bars, drag and drop (bar-drag.mjs). */
+  #dnd = new BarDrag(this, this.#weapons, this.#host);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -721,14 +724,14 @@ export class Bar {
     el.addEventListener("contextmenu", event => this.#onRightClick(event));
     el.addEventListener("pointerover", event => this.#previewCost(event, true), { passive: true });
     el.addEventListener("pointerout", event => this.#previewCost(event, false), { passive: true });
-    el.addEventListener("pointerdown", event => this.#onSeparator(event));
-    el.addEventListener("dragstart", event => this.#onDragStart(event));
-    el.addEventListener("dragover", event => this.#onDragOver(event));
+    el.addEventListener("pointerdown", event => this.#dnd.onSeparator(event));
+    el.addEventListener("dragstart", event => this.#dnd.onStart(event));
+    el.addEventListener("dragover", event => this.#dnd.onOver(event));
     el.addEventListener("dragleave", event => {
-      if ( !el.contains(event.relatedTarget) ) this.#clearDrop();
+      if ( !el.contains(event.relatedTarget) ) this.#dnd.clear();
     });
-    el.addEventListener("drop", event => this.#onDrop(event));
-    el.addEventListener("dragend", event => this.#onDragEnd(event));
+    el.addEventListener("drop", event => this.#dnd.onDrop(event));
+    el.addEventListener("dragend", event => this.#dnd.onEnd(event));
     // Fermer un tiroir ouvert en cliquant ailleurs (sans rien empêcher : le moteur écoute le canevas).
     // Alt : infobulle complète tant qu'il est maintenu (Échap et Entrée ne sont jamais écoutés, SPEC §8.4).
     document.addEventListener("keydown", event => {
@@ -1194,196 +1197,6 @@ export class Bar {
     }
     this.#useCell(ref, event, slot);
     return true;
-  }
-
-  /* -------------------------------------------- */
-  /*  Barres rouges                               */
-  /* -------------------------------------------- */
-
-  #onSeparator(event) {
-    const sep = event.target.closest?.(".ddu-bar__separator");
-    if ( !sep || !this.canArrange || event.button !== 0 ) return;
-    event.preventDefault();
-    const cellWidth = this.element.querySelector(".ddu-cell")?.getBoundingClientRect().width || 52;
-    const startX = event.clientX;
-    const start = this.layout;
-    let applied = 0;
-    this.pending = true;          // pendant le geste, rien ne relit le flag
-    const onMove = e => {
-      const delta = Math.round((e.clientX - startX) / cellWidth);
-      if ( delta === applied ) return;
-      const next = resize(start, sep.dataset.left, sep.dataset.right, delta);
-      if ( next === start ) return;
-      applied = delta;
-      this.layout = next;
-      this.render({ keepLayout: true });
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if ( this.layout !== start ) this.#save(this.layout);
-      else this.pending = false;
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
-
-  /* -------------------------------------------- */
-  /*  Glisser-déposer                             */
-  /* -------------------------------------------- */
-
-  #onDragStart(event) {
-    const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    const weapon = event.target.closest?.(".ddu-weapon");
-    this.dropped = false;
-    this.drag = null;
-    if ( !this.canArrange ) return;
-    if ( cell ) {
-      this.drag = { kind: "cell", container: cell.dataset.container, index: Number(cell.dataset.index), ref: cell.dataset.ref };
-    } else if ( weapon ) {
-      // §76: nothing leaves the summoned set.
-      if ( weapon.classList.contains("ddu-weapon--summoned") ) return event.preventDefault();
-      const set = Number(weapon.dataset.weaponSet);
-      const hand = Number(weapon.dataset.weaponHand);
-      this.drag = { kind: "weapon", set, hand, ref: this.layout.weapons.sets[set][hand] };
-    } else return;
-    // Données Foundry : l'objet se lâche aussi sur une fiche ou sur la barre de macros.
-    const r = resolveRef(this.actor, this.drag.ref);
-    const doc = r?.activity ?? r?.item ?? r?.macro;
-    event.dataTransfer.effectAllowed = "copyMove";
-    // 2026-12-01: a weapon slot says where it comes from — dropped on another slot (here or in the weapon sets window) it moves.
-    const dduWeaponSlot = (this.drag.kind === "weapon") ? { set: this.drag.set, hand: this.drag.hand } : undefined;
-    event.dataTransfer.setData("text/plain", JSON.stringify({ type: doc?.documentName ?? "Item", uuid: doc?.uuid, dduWeaponSlot }));
-  }
-
-  #dropTarget(event) {
-    const ammo = event.target.closest?.(".ddu-ammo");
-    if ( ammo ) return { kind: "ammo", el: ammo, hand: Number(ammo.dataset.weaponHand) };
-    const cell = event.target.closest?.(".ddu-cell");
-    if ( cell && (cell.dataset.extZone !== undefined) ) return null;   // an extension tab is computed: nothing is dropped there
-    if ( cell ) return { kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.index) };
-    const weapon = event.target.closest?.(".ddu-weapon");
-    if ( weapon ) {
-      return { kind: "weapon", el: weapon, set: this.#weapons.key(weapon.dataset.weaponSet), hand: Number(weapon.dataset.weaponHand) };
-    }
-    return null;
-  }
-
-  #onDragOver(event) {
-    const target = this.#dropTarget(event);
-    if ( !target || !((target.kind === "ammo") ? this.canEdit : this.canArrange) ) return;
-    event.preventDefault();
-    this.#clearDrop();
-    target.el.classList.add("ddu-drop");
-  }
-
-  #clearDrop() {
-    for ( const el of this.element.querySelectorAll(".ddu-drop") ) el.classList.remove("ddu-drop");
-  }
-
-  async #onDrop(event) {
-    const target = this.#dropTarget(event);
-    this.#clearDrop();
-    if ( target?.kind === "ammo" ) return this.#dropAmmo(event, target);
-    if ( !target || !this.canArrange ) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.dropped = true;
-
-    // Depuis la Barre elle-même.
-    const drag = this.drag;
-    if ( drag ) {
-      this.drag = null;
-      if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
-      // 2026-12-01: slot to slot moves (the origin is emptied); a cell dropped on a slot is copied.
-      if ( target.kind === "weapon" ) {
-        return this.#weapons.place(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
-      }
-      if ( this.#handsOnly(drag.ref) ) return;
-      // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
-      // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
-      if ( drag.kind === "cell" && isMove(drag.container, target.container) ) {
-        return this.#update(move(this.layout, drag, target));
-      }
-      return this.#update(place(this.layout, target.container, target.index, drag.ref));
-    }
-
-    // Depuis une fiche, un compendium, la barre de macros.
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    const doc = data?.uuid ? await fromUuid(data.uuid) : null;
-    if ( !doc ) return;
-    if ( doc.documentName === "Macro" ) {
-      if ( target.kind === "cell" ) this.#update(place(this.layout, target.container, target.index, `Macro.${doc.id}`));
-      return;
-    }
-    const item = doc.documentName === "Item" ? doc : doc.item;
-    if ( !item || item.parent?.id !== this.actor.id ) {
-      return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    }
-    const ref = refOf(doc);
-    if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, item)) ) return;
-    // §76: what is summoned into the hands is refused there (#placeWeapon), and in any classic cell (#handsOnly).
-    // 2026-12-01: a slot of the weapon sets window dropped here moves (`dduWeaponSlot`); anything else is copied.
-    if ( target.kind === "weapon" ) {
-      return this.#weapons.place(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
-    }
-    if ( this.#handsOnly(ref) ) return;
-    this.#update(place(this.layout, target.container, target.index, ref));
-  }
-
-  /**
-   * §72: a spell weapon (Flame Blade) dropped on a classic cell is refused — there it would stay usable after the spell ends. True
-   * when refused (the player is told why).
-   */
-  #handsOnly(ref) {
-    if ( !isHandOnlyRef(this.actor, this.layout, ref) ) return false;
-    const name = resolveRef(this.actor, ref)?.item?.name ?? "";
-    ui.notifications.warn(loc("Bar.SpellWeaponHandsOnly", { name }));
-    return true;
-  }
-
-  /**
-   * §56 (retour de l'utilisateur, 2026-10-28) : une munition lâchée sur l'arme elle-même — la pastille est petite, le joueur vise souvent
-   * l'arme. Elle devient la munition de l'arme si celle-ci la tire, sinon elle est refusée ; jamais une munition à la place de l'arme.
-   * true : le dépôt est traité (équipé ou refusé).
-   */
-  async #ammoOnWeapon(target, item) {
-    if ( (item?.type !== "consumable") || (item.system.type?.value !== "ammo") ) return false;
-    const hands = (target.set === SUMMONED_SET) ? (summonedSet(this.layout)?.hands ?? []) : (this.layout.weapons.sets[target.set] ?? []);
-    const weapon = resolveRef(this.actor, hands[target.hand])?.item ?? null;
-    if ( !weapon || !ammoOf(weapon) ) {
-      ui.notifications.warn(loc("Bar.AmmoNoWeapon", { ammo: item.name }));
-      return true;
-    }
-    if ( !(await setAmmoOf(weapon, item.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: item.name, weapon: weapon.name }));
-    return true;
-  }
-
-  /** §56 : une munition de la fiche lâchée sur la pastille d'une arme devient celle qu'elle tire. */
-  async #dropAmmo(event, target) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.dropped = true;
-    this.drag = null;
-    if ( !this.canEdit ) return;
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    const doc = data?.uuid ? await fromUuid(data.uuid) : null;
-    const weapon = this.#weapons.inHand(target.hand);
-    if ( !doc || (doc.documentName !== "Item") || !weapon ) return;
-    if ( doc.parent?.id !== this.actor.id ) return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    if ( !(await setAmmoOf(weapon, doc.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: doc.name, weapon: weapon.name }));
-  }
-
-  /** Lâché hors de la Barre : la case est retirée (BG3), sauf si la barre est verrouillée. */
-  #onDragEnd(event) {
-    const drag = this.drag;
-    this.drag = null;
-    this.#clearDrop();
-    if ( !drag || this.dropped || !this.canEdit ) return;
-    const inside = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("#ddu-bar");
-    if ( inside || this.locked ) return;
-    if ( drag.kind === "weapon" ) return this.#weapons.update(setWeapon(this.layout, drag.set, drag.hand, null));
-    this.#update(remove(this.layout, drag.container, drag.index));
   }
 
   /* -------------------------------------------- */
