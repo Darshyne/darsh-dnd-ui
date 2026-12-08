@@ -13,24 +13,24 @@ import { D20Panel } from "./d20.mjs";
 import { shortTooltip, fullTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
-  heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
+  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
+  heldHands, summonedSet, SUMMONED_SET, cycleWeaponKey
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
-  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
+  cellView, castActivityOf, weaponsOf, tabOf, offhandMode, pairOf
 } from "../adapter/items.mjs";
 import { iconEffectsOf } from "../adapter/actor.mjs";
 import { hpMenuAnchor } from "../core/hp-adjust.mjs";
 import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
-import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
+import { isSpellWeaponRef, isHandOnlyRef } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -41,15 +41,13 @@ import { isExtTab, zoneColumns } from "../core/extensions.mjs";
 import { badgeHTML } from "./ext-dom.mjs";
 import { BarPopups } from "./bar-popups.mjs";
 import { BarHP } from "./bar-hp.mjs";
+import { BarWeapons } from "./bar-weapons.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** Touches des 12 premières cases de l'onglet Personnalisé (BG3 : 1 – 0, -, =). */
 export const CUSTOM_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
-
-/** §52 : durée de l'animation de rotation des jeux d'armes (la même qu'en CSS, `ddu-weapons-spin`). */
-const WEAPON_SPIN_MS = 280;
 
 export class Bar {
   constructor() {
@@ -80,11 +78,17 @@ export class Bar {
   /*  Families (each in its own file)             */
   /* -------------------------------------------- */
 
+  /** What the families may ask of the Bar's private side: `update` shows a new layout at once and writes it, `save` only writes it. */
+  #host = { update: layout => this.#update(layout), save: layout => this.#save(layout) };
+
   /** The drawers: slot levels, potion, rest, climbing, another module's options (bar-popups.mjs). */
   #popups = new BarPopups(this);
 
   /** Hit points: the GM's heal and kill buttons, the HP drawer of the portrait (bar-hp.mjs). */
   #hp = new BarHP(this, this.#popups);
+
+  /** The weapon sets: their drawing, slots, rotation, ammunition (bar-weapons.mjs). */
+  #weapons = new BarWeapons(this, this.#popups, this.#host);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -337,7 +341,7 @@ export class Bar {
     this.#fillLight(light);
     if ( game.user.isGM ) portraitBox.append(...this.#hp.gmButtons());
 
-    box.append(d20, portraitBox, this.#extButtons("portrait"), this.#weapons());
+    box.append(d20, portraitBox, this.#extButtons("portrait"), this.#weapons.draw());
     return box;
   }
 
@@ -396,115 +400,6 @@ export class Bar {
       + (this.canEdit ? `<button type="button" data-action="endConcentration" aria-label="${esc(loc("Bar.EndConcentration"))}">`
         + '<i class="fa-solid fa-xmark"></i></button>' : "");
     return el;
-  }
-
-  #weapons() {
-    const { sets } = this.layout.weapons;
-    const count = this.#weaponSetCount();
-    const box = document.createElement("div");
-    box.className = "ddu-bar__weapons";
-    // §52 : l'animation de rotation d'un changement de jeu ; un nouveau dessin pendant qu'elle se joue (l'équipement qui suit) la reprend
-    // où elle en était (délai négatif) au lieu de la couper.
-    const spin = this.weaponSpin;
-    const elapsed = spin ? Date.now() - spin.at : Infinity;
-    if ( elapsed < WEAPON_SPIN_MS ) {
-      box.classList.add(`ddu-weapons--spin-${spin.dir}`);
-      box.style.setProperty("--ddu-spin-delay", `-${elapsed}ms`);
-    } else this.weaponSpin = null;
-    // §76: the summoned set (Flame Blade…) — apart from the numbered sets, locked: nothing is dragged into or out of it.
-    const summon = summonedSet(this.layout);
-    const handsOf = key => ((key === SUMMONED_SET) ? (summon?.hands ?? [null, null]) : (sets[key] ?? [null, null]));
-    // §52 : derrière une arme à deux mains, la main secondaire est grisée et ne reçoit rien.
-    const slot = (key, hand, big) => {
-      const hands = handsOf(key);
-      const locked = key === SUMMONED_SET;
-      const ref = hands[hand] ?? null;
-      const item = resolveRef(this.actor, ref)?.item;
-      const mainItem = resolveRef(this.actor, hands[0])?.item;
-      const blocked = !item && (hand === 1) && isTwoHanded(mainItem);
-      // 2026-12-01: a Versatile weapon held with both hands (engine §588, `api.ui.grip`) greys the empty off hand too, with the same
-      // « 2H » badge — but the slot still takes a drop: a shield or a dagger put there brings the weapon back to one hand.
-      const bothHands = !item && (hand === 1) && !!mainItem && !locked && !blocked && (gripOf(mainItem)?.hands === 2);
-      const ghost = (blocked || bothHands) ? mainItem : null;
-      const img = item?.img ?? ghost?.img;
-      const enchant = enchantmentsOf(item);
-      const tip = item ? (enchant.length ? `${item.name} — ${loc("Bar.Enchanted", { names: enchant.join(", ") })}` : item.name)
-        : blocked ? loc("Bar.TwoHandedOff", { name: mainItem.name })
-        : bothHands ? loc("Bar.VersatileBothHands", { name: mainItem.name })
-        : loc(hand ? "Bar.OffHand" : "Bar.MainHand");
-      const classes = ["ddu-weapon", big ? "ddu-weapon--big" : "ddu-weapon--small", ghost ? "ddu-weapon--ghost" : "",
-        blocked ? "ddu-weapon--blocked" : "", bothHands ? "ddu-weapon--both-hands" : "", locked ? "ddu-weapon--summoned" : ""].filter(Boolean).join(" ");
-      const twoHandBadge = ghost ? `<span class="ddu-weapon__two-hands">${esc(loc("Bar.TwoHandsBadge"))}</span>` : "";
-      return `<div class="${classes}"
-        data-weapon-set="${key}" data-weapon-hand="${hand}" ${big && !blocked ? 'data-action="useWeapon"' : ""}
-        ${item && this.canArrange && !locked ? 'draggable="true"' : ""} data-tooltip="${esc(tip)}">
-        ${img ? `<img src="${esc(img)}" alt="" draggable="false">` : ""}${enchant.length ? '<span class="ddu-enchant"></span>' : ""}${big ? this.#ammoBadge(item, hand) : ""}${twoHandBadge}</div>`;
-    };
-    // 0.25.5 : l'interrupteur des coups non létaux (moteur §210), au coin des armes en main — comme dans Baldur's Gate 3.
-    const nonLethal = nonLethalOf(this.actor);
-    const knock = (nonLethal === null) ? "" : `<button type="button" class="ddu-nonlethal${nonLethal ? " ddu-on" : ""}" data-action="nonLethal"
-      ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(nonLethal ? "Bar.NonLethalOn" : "Bar.NonLethalOff"))}"><i class="fa-solid fa-hand-fist"></i></button>`;
-    // §52 (maquette de l'utilisateur, 2026-10-24) : le jeu actif, ce sont les grands emplacements ; le jeu suivant en petit au-dessus, le
-    // précédent en petit en dessous (à deux jeux, rien en dessous) ; les flèches à droite font défiler : ▲ amène le jeu du dessus, ▼ celui
-    // du dessous. Pas de cadre autour de l'ensemble. §76: the summoned set comes after the numbered ones in that rotation.
-    const { keys, current } = weaponRotation(this.layout, count);
-    const at = keys.indexOf(current);
-    const next = (keys.length > 1) ? keys[(at + 1) % keys.length] : null;
-    const prev = (keys.length > 2) ? keys[(at - 1 + keys.length) % keys.length] : null;
-    const summonTip = () => loc("Bar.WeaponSetSummoned", { name: resolveRef(this.actor, summon?.ref)?.item?.name ?? "" });
-    const setTip = key => ((key === SUMMONED_SET) ? summonTip() : loc("Bar.WeaponSet", { n: key + 1 }));
-    const summonClass = key => ((key === SUMMONED_SET) ? " ddu-weapons__set--summoned" : "");
-    const small = (key, role) => (key === null) ? `<div class="ddu-weapons__set ddu-weapons__set--${role} ddu-weapons__set--empty"></div>`
-      : `<div class="ddu-weapons__set ddu-weapons__set--${role}${summonClass(key)}"
-          data-action="switchWeapons" data-weapon-set="${key}" data-tooltip="${esc(setTip(key))}">
-          ${slot(key, 0, false)}${slot(key, 1, false)}</div>`;
-    const arrow = (action, icon, key) => `<button type="button" class="ddu-weapons__arrow" data-action="${action}"
-      ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(key))}"><i class="fa-solid ${icon}"></i></button>`;
-    const badge = (current === SUMMONED_SET) ? `<span class="ddu-weapons__summoned-badge" data-tooltip="${esc(summonTip())}"><i class="fa-solid fa-lock"></i></span>` : "";
-    box.innerHTML = `<div class="ddu-weapons__slots">${small(next, "next")}`
-      + `<div class="ddu-weapons__active ddu-frame ddu-frame--weapons${summonClass(current)}">${slot(current, 0, true)}${slot(current, 1, true)}${knock}${badge}</div>`
-      + `${small(prev, "prev")}</div>`
-      + `<div class="ddu-weapons__arrows">${arrow("nextWeapons", "fa-caret-up", "Bar.NextWeapons")}`
-      + `${arrow("prevWeapons", "fa-caret-down", "Bar.PrevWeapons")}`
-      + `<button type="button" class="ddu-weapons__config" data-action="weaponConfig"
-          data-tooltip="${esc(loc("Bar.WeaponConfig"))}"><i class="fa-solid fa-gear"></i></button></div>`;
-    return box;
-  }
-
-  /**
-   * §56 (issue #7) : la pastille ronde de munition, au coin d'une arme qui en tire (arc, arbalète, fronde) — l'icône et le reste de la
-   * munition que le moteur tirera, grisée à 0 ; un clic choisit parmi celles que la créature porte, une munition glissée de la fiche s'y
-   * dépose. Rien sans moteur qui publie `api.ammo`.
-   */
-  #ammoBadge(item, hand) {
-    const ammo = item ? ammoOf(item) : null;
-    if ( !ammo ) return "";
-    const current = ammo.options.find(o => o.id === ammo.current) ?? null;
-    const quantity = current?.quantity ?? 0;
-    const tip = current ? loc("Bar.Ammo", { name: current.name, quantity }) : loc("Bar.AmmoNone");
-    return `<button type="button" class="ddu-ammo${quantity ? "" : " ddu-ammo--empty"}" data-action="ammo" data-weapon-hand="${hand}"
-      draggable="false" ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(tip)}">
-      ${current?.img ? `<img src="${esc(current.img)}" alt="" draggable="false">` : '<i class="fa-solid fa-bullseye"></i>'}
-      <span class="ddu-ammo__qty">${quantity}</span></button>`;
-  }
-
-  /** L'arme du jeu actif tenue dans cette main. */
-  #weaponInHand(hand) {
-    // §76: the hands in hand — the summoned set's when it is in hand.
-    return resolveRef(this.actor, heldHands(this.layout)[Number(hand)])?.item ?? null;
-  }
-
-  /** §56 : le tiroir des munitions de l'arme, au-dessus de sa pastille. */
-  #openAmmoMenu(button) {
-    const item = this.#weaponInHand(button.dataset.weaponHand);
-    const ammo = item ? ammoOf(item) : null;
-    if ( !ammo ) return;
-    if ( !ammo.options.length ) return ui.notifications.warn(loc("Bar.AmmoNone"));
-    this.#popups.open(button, ammo.options.map(o => `<button type="button" data-action="ammoPick" data-ammo-id="${esc(o.id)}"
-        class="${o.id === ammo.current ? "ddu-on" : ""}" ${o.quantity > 0 ? "" : "disabled"}>
-        ${o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : ""}<span>${esc(o.name)}</span>
-        <span class="ddu-ammo__count">× ${o.quantity}</span></button>`).join(""), "ddu-bar__ammomenu");
-    this.popupRef = button.dataset.weaponHand;
   }
 
   #center(ctx) {
@@ -883,23 +778,14 @@ export class Bar {
       }
       case "rest": return this.#popups.openRestMenu(target);
       case "sneak": return toggleSneak(this.#sceneToken());
-      case "nonLethal": {
-        if ( !this.canEdit ) return;
-        await setNonLethalOf(this.actor, !nonLethalOf(this.actor));
-        return this.render({ keepLayout: true });
-      }
+      case "nonLethal": return this.#weapons.toggleNonLethal();
       case "climb": return this.#popups.openClimbMenu(target, this.#sceneToken());
       case "ammo": {
         event.stopPropagation();
-        if ( this.canEdit ) this.#openAmmoMenu(target);
+        if ( this.canEdit ) this.#weapons.openAmmoMenu(target);
         return;
       }
-      case "ammoPick": {
-        const item = this.#weaponInHand(this.popupRef);
-        this.#popups.close();
-        if ( item ) await setAmmoOf(item, target.dataset.ammoId);
-        return;
-      }
+      case "ammoPick": return this.#weapons.pickAmmo(target.dataset.ammoId);
       case "climbEntry": {
         const entry = this.climbEntries?.[Number(target.dataset.index)];
         this.#popups.close();
@@ -907,24 +793,11 @@ export class Bar {
       }
       case "shortRest": this.#popups.close(); return this.actor.shortRest();
       case "longRest": this.#popups.close(); return this.actor.longRest();
-      case "switchWeapons": return this.#switchWeapons(this.#weaponKey(target.dataset.weaponSet));
+      case "switchWeapons": return this.#weapons.switchTo(this.#weapons.key(target.dataset.weaponSet));
       case "prevWeapons": return this.cycleWeapons(-1);
       case "nextWeapons": return this.cycleWeapons(1);
       case "weaponConfig": return this.openWeaponConfig();
-      case "useWeapon": {
-        const ref = heldHands(this.layout)[Number(target.dataset.weaponHand)];
-        const resolved = resolveRef(this.actor, ref);
-        // §70: a spell weapon (Flame Blade) is the spell's attack activity — it is used as such (the engine plays it at the cast level).
-        if ( resolved?.activity ) return resolved.activity.use({ event });
-        const item = resolved?.item;
-        // 0.20.3 : la main secondaire — l'attaque de l'arme Légère tenue dans l'autre main (mode « offhand » de dnd5e : sans le
-        // modificateur positif aux dégâts ; le moteur la fait payer de l'action Bonus). Une arme qui n'a pas ce mode part normalement.
-        const offhand = (Number(target.dataset.weaponHand) === 1) ? offhandMode(item) : null;
-        // §56 : la munition de la pastille part avec l'attaque — le moteur ne rouvre pas sa fenêtre de choix.
-        const ammunition = item ? (ammoOf(item)?.current ?? null) : null;
-        const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
-        return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : engineUsage(engine)) });
-      }
+      case "useWeapon": return this.#weapons.useHeld(target.dataset.weaponHand, event);
       case "extButton": return clickButton(target.dataset.extId, this.actor, event);
       case "extChoice": return this.#popups.settleChoice(target.dataset.choice);
       case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
@@ -1042,11 +915,7 @@ export class Bar {
 
   /** Référence d'une case ou d'un emplacement d'arme ciblé par le menu. */
   #refOf(el) {
-    if ( el?.classList.contains("ddu-weapon") ) {
-      const key = this.#weaponKey(el.dataset.weaponSet);
-      const hands = (key === SUMMONED_SET) ? (summonedSet(this.layout)?.hands ?? []) : (this.layout.weapons.sets[key] ?? []);
-      return hands[Number(el.dataset.weaponHand)] ?? null;
-    }
+    if ( el?.classList.contains("ddu-weapon") ) return this.#weapons.refAt(el);
     return el?.dataset.ref ?? null;
   }
 
@@ -1111,7 +980,7 @@ export class Bar {
         onClick: (_e, t) => {
           if ( this.locked ) return;
           if ( t.classList.contains("ddu-weapon") ) {
-            return this.#updateWeapons(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
+            return this.#weapons.update(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
           }
           this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.index)));
         }
@@ -1227,18 +1096,13 @@ export class Bar {
   /** §52 : le jeu d'armes suivant (`delta` 1) ou précédent (-1) dans la rotation de ce client, en boucle. */
   cycleWeapons(delta) {
     if ( !this.actor || this.element.hidden || !this.canEdit ) return false;
-    this.#switchWeapons(cycleWeaponKey(this.layout, delta, this.#weaponSetCount()));
+    this.#weapons.switchTo(cycleWeaponKey(this.layout, delta, this.#weapons.setCount()));
     return true;
-  }
-
-  /** §52 : jeux d'armes de ce client (réglage `weaponSets`), et au moins jusqu'au jeu actif (choisi sur un client qui en montre plus). */
-  #weaponSetCount() {
-    return Math.max(Number(setting("weaponSets")) || 2, 2, this.layout.weapons.active + 1);
   }
 
   /** §52 : nombre de jeux d'armes montrés par ce client (pour la fenêtre de configuration). */
   get weaponSetCount() {
-    return this.layout ? this.#weaponSetCount() : 2;
+    return this.layout ? this.#weapons.setCount() : 2;
   }
 
   /** §52 : la fenêtre de configuration de tous les jeux d'armes de l'acteur montré. */
@@ -1253,67 +1117,14 @@ export class Bar {
    */
   async setWeaponSlot(set, hand, ref, from=null) {
     if ( !this.canArrange ) return;
-    if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
-    if ( ref ) return this.#placeWeapon(set, hand, ref, from);
-    return this.#updateWeapons(setWeapon(this.layout, set, hand, null));
+    if ( this.#weapons.summonLocked(this.#weapons.key(set), ref) ) return;
+    if ( ref ) return this.#weapons.place(set, hand, ref, from);
+    return this.#weapons.update(setWeapon(this.layout, set, hand, null));
   }
 
   /** §52 : prendre en main un jeu d'armes. */
   selectWeaponSet(set) {
-    return this.#switchWeapons(set);
-  }
-
-  /** §52 : une arme prend-elle les deux mains (référence) ? */
-  #twoHanded = ref => isTwoHanded(resolveRef(this.actor, ref)?.item);
-
-  /**
-   * §52 : une nouvelle disposition des armes — écrite, puis les objets du jeu actif équipés, ceux des autres jeux et ceux qui sortent
-   * du jeu actif (retirés, remplacés) déséquipés.
-   */
-  async #updateWeapons(layout) {
-    if ( !this.canEdit || (layout === this.layout) ) return;
-    const before = activeWeaponRefs(this.layout);
-    this.#update(layout);
-    const after = activeWeaponRefs(layout);
-    const { sets, active } = equipView(layout);   // §76: the summoned set when it is in hand
-    await equipWeaponSet(this.actor, sets, active, { released: before.filter(r => !after.includes(r)) });
-  }
-
-  /** §76: a `data-weapon-set` value — a numbered set (its index) or the summoned set. */
-  #weaponKey(value) {
-    return (value === SUMMONED_SET) ? SUMMONED_SET : Number(value);
-  }
-
-  /**
-   * §76: what is summoned into the hands (Flame Blade…) cannot be put in a numbered set, nor anything into its summoned set — true when
-   * refused (the player is told why).
-   */
-  #summonLocked(key, ref) {
-    if ( key === SUMMONED_SET ) {
-      ui.notifications.warn(loc("Bar.SummonedLocked"));
-      return true;
-    }
-    const item = resolveRef(this.actor, ref)?.item;
-    if ( !ref || !(isSpellWeaponRef(this.actor, ref) || summonedRefs(this.layout).includes(ref) || isSpellWeaponItem(this.actor, item)) ) return false;
-    ui.notifications.warn(loc("Bar.SummonedOnlyInHand", { name: item?.name ?? "" }));
-    return true;
-  }
-
-  /**
-   * §52 : poser un objet de l'acteur dans un emplacement d'arme — la main principale d'abord, une arme à deux mains prend les deux ;
-   * refusé derrière une arme à deux mains. 2026-12-01: `from`, the slot it comes from (a move, `moveWeapon`), else a copy.
-   */
-  #placeWeapon(set, hand, ref, from=null) {
-    // §76: nothing goes into the summoned set, and what is summoned goes into no numbered set.
-    if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
-    const item = resolveRef(this.actor, ref)?.item;
-    const itemRef = item ? `Item.${item.id}` : ref;
-    const { layout, hand: used } = moveWeapon(this.layout, from, set, hand, itemRef, this.#twoHanded, pairOf(this.actor));
-    if ( used === null ) {
-      const main = resolveRef(this.actor, this.layout.weapons.sets[set]?.[0])?.item;
-      return ui.notifications.info(loc("Bar.OffHandBlocked", { name: main?.name ?? "" }));
-    }
-    return this.#updateWeapons(layout);
+    return this.#weapons.switchTo(set);
   }
 
   /**
@@ -1385,20 +1196,6 @@ export class Bar {
     return true;
   }
 
-  async #switchWeapons(key) {
-    if ( !this.canEdit ) return;
-    // §76: `key` a numbered set (its index) or the summoned set.
-    const count = this.#weaponSetCount();
-    const from = weaponRotation(this.layout, count).current;
-    const layout = holdWeaponKey(this.layout, key);
-    const to = weaponRotation(layout, count).current;
-    if ( (layout === this.layout) || (to === from) ) return;
-    // §52 : la rotation se voit — le jeu du dessus (suivant) descend au milieu, celui du dessous (précédent) y monte.
-    const dir = (cycleWeaponKey(this.layout, 1, count) === to) ? "next" : (cycleWeaponKey(this.layout, -1, count) === to) ? "prev" : "jump";
-    this.weaponSpin = { dir, at: Date.now() };
-    await this.#updateWeapons(layout);
-  }
-
   /* -------------------------------------------- */
   /*  Barres rouges                               */
   /* -------------------------------------------- */
@@ -1467,7 +1264,7 @@ export class Bar {
     if ( cell ) return { kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.index) };
     const weapon = event.target.closest?.(".ddu-weapon");
     if ( weapon ) {
-      return { kind: "weapon", el: weapon, set: this.#weaponKey(weapon.dataset.weaponSet), hand: Number(weapon.dataset.weaponHand) };
+      return { kind: "weapon", el: weapon, set: this.#weapons.key(weapon.dataset.weaponSet), hand: Number(weapon.dataset.weaponHand) };
     }
     return null;
   }
@@ -1500,7 +1297,7 @@ export class Bar {
       if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
       // 2026-12-01: slot to slot moves (the origin is emptied); a cell dropped on a slot is copied.
       if ( target.kind === "weapon" ) {
-        return this.#placeWeapon(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
+        return this.#weapons.place(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
       }
       if ( this.#handsOnly(drag.ref) ) return;
       // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
@@ -1528,7 +1325,7 @@ export class Bar {
     // §76: what is summoned into the hands is refused there (#placeWeapon), and in any classic cell (#handsOnly).
     // 2026-12-01: a slot of the weapon sets window dropped here moves (`dduWeaponSlot`); anything else is copied.
     if ( target.kind === "weapon" ) {
-      return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
+      return this.#weapons.place(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
     }
     if ( this.#handsOnly(ref) ) return;
     this.#update(place(this.layout, target.container, target.index, ref));
@@ -1571,7 +1368,7 @@ export class Bar {
     if ( !this.canEdit ) return;
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const doc = data?.uuid ? await fromUuid(data.uuid) : null;
-    const weapon = this.#weaponInHand(target.hand);
+    const weapon = this.#weapons.inHand(target.hand);
     if ( !doc || (doc.documentName !== "Item") || !weapon ) return;
     if ( doc.parent?.id !== this.actor.id ) return ui.notifications.warn(loc("Bar.NotOwnedItem"));
     if ( !(await setAmmoOf(weapon, doc.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: doc.name, weapon: weapon.name }));
@@ -1585,7 +1382,7 @@ export class Bar {
     if ( !drag || this.dropped || !this.canEdit ) return;
     const inside = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("#ddu-bar");
     if ( inside || this.locked ) return;
-    if ( drag.kind === "weapon" ) return this.#updateWeapons(setWeapon(this.layout, drag.set, drag.hand, null));
+    if ( drag.kind === "weapon" ) return this.#weapons.update(setWeapon(this.layout, drag.set, drag.hand, null));
     this.#update(remove(this.layout, drag.container, drag.index));
   }
 
