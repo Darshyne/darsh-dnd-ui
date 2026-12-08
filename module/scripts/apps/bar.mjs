@@ -10,7 +10,7 @@
  */
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
-import { shortTooltip, fullTooltip } from "./tooltip.mjs";
+import { shortTooltip } from "./tooltip.mjs";
 import {
   CONTAINERS, TABS, tabContainer, normalize, columnsOf, remove, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
   setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
@@ -18,7 +18,6 @@ import {
 } from "../core/layout.mjs";
 import { roman, matchesFilter } from "../core/cells.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
-import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
   cellView, castActivityOf, weaponsOf, tabOf, offhandMode, pairOf
@@ -42,6 +41,7 @@ import { BarPopups } from "./bar-popups.mjs";
 import { BarHP } from "./bar-hp.mjs";
 import { BarWeapons } from "./bar-weapons.mjs";
 import { BarDrag } from "./bar-drag.mjs";
+import { BarTooltips } from "./bar-tooltips.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -92,6 +92,9 @@ export class Bar {
 
   /** Rearranging with the mouse: the red bars, drag and drop (bar-drag.mjs). */
   #dnd = new BarDrag(this, this.#weapons, this.#host);
+
+  /** Hovering a cell: the cost preview, the full tooltip with Alt or pinned (bar-tooltips.mjs). */
+  #tooltips = new BarTooltips(this);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -722,8 +725,8 @@ export class Bar {
     const el = this.element;
     el.addEventListener("click", event => this.#onClick(event));
     el.addEventListener("contextmenu", event => this.#onRightClick(event));
-    el.addEventListener("pointerover", event => this.#previewCost(event, true), { passive: true });
-    el.addEventListener("pointerout", event => this.#previewCost(event, false), { passive: true });
+    el.addEventListener("pointerover", event => this.#tooltips.hover(event, true), { passive: true });
+    el.addEventListener("pointerout", event => this.#tooltips.hover(event, false), { passive: true });
     el.addEventListener("pointerdown", event => this.#dnd.onSeparator(event));
     el.addEventListener("dragstart", event => this.#dnd.onStart(event));
     el.addEventListener("dragover", event => this.#dnd.onOver(event));
@@ -931,7 +934,7 @@ export class Bar {
       {
         label: "DDU.Bar.Menu.Details", icon: '<i class="fa-solid fa-circle-info"></i>',
         visible: t => t.classList.contains("ddu-cell") && !isActionRef(t.dataset.ref),
-        onClick: (_e, t) => this.#showFull(t, { locked: true })
+        onClick: (_e, t) => this.#tooltips.showFull(t, { locked: true })
       },
       {
         // 0.18.0 : allumer / éteindre une source de lumière portée, case ou arme (une torche dans un jeu d'armes).
@@ -991,84 +994,18 @@ export class Bar {
     ], { jQuery: false, fixed: true });
   }
 
-  /** Survol d'une case : les pastilles qu'elle consommerait s'allument (SPEC §5.4). */
-  #previewCost(event, on) {
-    const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    if ( !cell ) return;
-    const related = event.relatedTarget?.closest?.(".ddu-cell");
-    if ( related === cell ) return;
-    for ( const el of this.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
-    this.hoverCell = on ? cell : null;
-    if ( !on ) return;
-    if ( event.altKey ) this.altHeld = true;     // Alt pressed while the window had no focus: no keydown seen
-    if ( setting("barFullTooltips") || event.altKey ) this.#showFull(cell, { now: event.altKey });
-    const cost = cell.dataset.cost;
-    if ( ["action", "bonus", "reaction"].includes(cost) ) {
-      this.element.querySelector(`.ddu-filter[data-filter="${cost}"]`)?.classList.add("ddu-filter--preview");
-    }
-    const level = Number(cell.dataset.level);
-    if ( level > 0 ) {
-      const view = cellView(this.actor, cell.dataset.ref, this.ctx);
-      const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50 : l'incantation gratuite ne prend pas d'emplacement
-      if ( slot ) this.element.querySelector(`.ddu-filter[data-slot="${slot}"]`)?.classList.add("ddu-filter--preview");
-    }
-  }
-
   /* -------------------------------------------- */
   /*  Infobulles complètes, épinglage, clavier    */
   /* -------------------------------------------- */
 
-  /**
-   * Remplace l'infobulle courte d'une case par la complète (description enrichie).
-   * @param {HTMLElement} cell
-   * @param {object} [options]
-   * @param {boolean} [options.now]      L'afficher tout de suite (Alt), sinon au délai normal du cœur.
-   * @param {boolean} [options.locked]   L'épingler (touche d'épinglage).
-   */
-  async #showFull(cell, { now = false, locked = false } = {}) {
-    if ( this.popup ) return false;                // infobulles tues pendant un tiroir (#muteTooltips)
-    const view = cellView(this.actor, cell.dataset.ref, this.ctx);
-    if ( !view ) return false;
-    cell.dataset.shortTooltip ??= cell.dataset.tooltipHtml;
-    const html = await fullTooltip(view);
-    if ( !cell.isConnected || this.popup ) return false;
-    // Alt released while the description was being built: stay short (§80).
-    if ( now && !locked && !this.altHeld && !setting("barFullTooltips") ) return false;
-    cell.dataset.tooltipHtml = html;
-    if ( now || locked ) game.tooltip.activate(cell, { html, locked, direction: "UP" });
-    return true;
-  }
-
-  /**
-   * Alt released: back to the short tooltip on EVERY slot that took the full one, not only the hovered one (§80, calliban:
-   * the slots visited with Alt held kept the long one), muted slots of an open drawer included. With full tooltips
-   * always on (`barFullTooltips`) there is nothing to restore.
-   */
-  #showShortAll() {
-    if ( setting("barFullTooltips") || !this.element ) return;
-    const cells = [...this.element.querySelectorAll(".ddu-cell[data-short-tooltip]")];
-    const changed = new Set(restoreShortTooltips(cells.map(c => c.dataset)));
-    const shown = game.tooltip.element;
-    const cell = cells.find(c => c === shown);
-    if ( cell && changed.has(cell.dataset) && !this.popup ) {
-      game.tooltip.activate(cell, { html: cell.dataset.shortTooltip, direction: "UP" });
-    }
-  }
-
   /** Alt held over a slot: full tooltip (BG3: detailed tooltip key). Alt released, or the window lost: short everywhere. */
   onAltKey(down) {
-    this.altHeld = down;
-    if ( !down ) return this.#showShortAll();
-    const cell = this.hoverCell;
-    if ( cell?.isConnected ) this.#showFull(cell, { now: true });
+    return this.#tooltips.altKey(down);
   }
 
   /** Épingle l'infobulle complète de la case survolée. @returns {boolean} true si une case était survolée. */
   pinHovered() {
-    const cell = this.hoverCell;
-    if ( !cell?.isConnected || this.element.hidden ) return false;
-    this.#showFull(cell, { locked: true });
-    return true;
+    return this.#tooltips.pinHovered();
   }
 
   /**

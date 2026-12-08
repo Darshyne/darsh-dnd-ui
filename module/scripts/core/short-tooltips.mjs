@@ -1,7 +1,7 @@
 /**
  * Bar slots: back to the short tooltip once Alt is released (Combat UI §80, calliban's report, 2026-12-01).
  * A slot hovered with Alt held swaps its `data-tooltip-html` for the full one and keeps the short one in
- * `data-short-tooltip` (apps/bar.mjs `#showFull`). Releasing Alt must put the short one back on EVERY slot visited, not
+ * `data-short-tooltip` (apps/bar-tooltips.mjs `showFull`). Releasing Alt must put the short one back on EVERY slot visited, not
  * only on the one under the mouse. A slot muted while a drawer is open (apps/bar-popups.mjs `#muteTooltips`) keeps its tooltip
  * in `data-ddu-muted` (JSON): the short one goes there, so the drawer's closing does not bring the full one back.
  * Pure: works on `dataset`-like objects (camelCase keys), no DOM.
