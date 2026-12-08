@@ -12,7 +12,7 @@ import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
 import { shortTooltip } from "./tooltip.mjs";
 import {
-  CONTAINERS, TABS, tabContainer, normalize, columnsOf, remove, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
+  CONTAINERS, TABS, tabContainer, normalize, columnsOf, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
   setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
   heldHands, cycleWeaponKey
 } from "../core/layout.mjs";
@@ -28,7 +28,7 @@ import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -42,6 +42,7 @@ import { BarHP } from "./bar-hp.mjs";
 import { BarWeapons } from "./bar-weapons.mjs";
 import { BarDrag } from "./bar-drag.mjs";
 import { BarTooltips } from "./bar-tooltips.mjs";
+import { BarMenu } from "./bar-menu.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -69,7 +70,7 @@ export class Bar {
   attach() {
     const host = document.getElementById("ui-bottom") ?? document.getElementById("interface") ?? document.body;
     host.prepend(this.element);
-    this.menu ??= this.#contextMenu();
+    this.menu ??= this.#menus.create();
   }
 
   scheduleRender = foundry.utils.debounce(() => this.render(), 40);
@@ -95,6 +96,9 @@ export class Bar {
 
   /** Hovering a cell: the cost preview, the full tooltip with Alt or pinned (bar-tooltips.mjs). */
   #tooltips = new BarTooltips(this);
+
+  /** The right-click menu of the cells and the weapon slots (bar-menu.mjs). */
+  #menus = new BarMenu(this, this.#weapons, this.#tooltips, this.#host);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -917,81 +921,6 @@ export class Bar {
     if ( !this.canEdit ) return;
     const parent = fromUuidSync(effect.dataset.effectParent, { strict: false });
     return parent?.effects.get(effect.dataset.effectId)?.delete();
-  }
-
-  /** Référence d'une case ou d'un emplacement d'arme ciblé par le menu. */
-  #refOf(el) {
-    if ( el?.classList.contains("ddu-weapon") ) return this.#weapons.refAt(el);
-    return el?.dataset.ref ?? null;
-  }
-
-  /**
-   * Menu du clic droit sur une case ou une arme (demande de l'utilisateur, 2026-09-27) : Détails (infobulle complète
-   * épinglée), Ouvrir la fiche, Retirer de la barre — ce dernier absent quand la barre est verrouillée.
-   */
-  #contextMenu() {
-    return new foundry.applications.ux.ContextMenu(this.element, ".ddu-cell[data-ref], .ddu-weapon", [
-      {
-        label: "DDU.Bar.Menu.Details", icon: '<i class="fa-solid fa-circle-info"></i>',
-        visible: t => t.classList.contains("ddu-cell") && !isActionRef(t.dataset.ref),
-        onClick: (_e, t) => this.#tooltips.showFull(t, { locked: true })
-      },
-      {
-        // 0.18.0 : allumer / éteindre une source de lumière portée, case ou arme (une torche dans un jeu d'armes).
-        label: "DDU.Bar.Menu.Light", icon: '<i class="fa-solid fa-fire"></i>',
-        visible: t => {
-          const item = resolveRef(this.actor, this.#refOf(t))?.item;
-          return !!item?.isOwner && !!carriedLightOf(item);
-        },
-        onClick: (_e, t) => toggleLight(resolveRef(this.actor, this.#refOf(t))?.item)
-      },
-      {
-        // §61 : ce seul lancement par dnd5e, sans DAS (moteur §395) — MJ et joueurs, sur ce qu'ils possèdent.
-        label: "DDU.Bar.Menu.WithoutDas", icon: '<i class="fa-solid fa-dice-d20"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!r?.item?.isOwner && !!r.item.system.activities?.size && withoutDasAvailable();
-        },
-        onClick: (event, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          if ( r?.item ) useWithoutDas(r.activity ?? r.item, event);
-        }
-      },
-      {
-        // §61 : la correction du MJ (moteur §396) — rattraper une erreur : dégâts, effets, concentration au choix.
-        label: "DDU.Bar.Menu.Correction", icon: '<i class="fa-solid fa-screwdriver-wrench"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!r?.item?.system.activities?.size && correctionAvailable();
-        },
-        onClick: (_e, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          if ( r?.item ) openCorrection(r.activity ?? r.item);
-        }
-      },
-      {
-        label: "DDU.Bar.Menu.Sheet", icon: '<i class="fa-solid fa-book-open"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!(r?.macro ?? r?.item)?.testUserPermission?.(game.user, "OBSERVER");
-        },
-        onClick: (_e, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          (r?.macro ?? r?.item)?.sheet.render(true);
-        }
-      },
-      {
-        label: "DDU.Bar.Menu.Remove", icon: '<i class="fa-solid fa-trash"></i>',
-        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && !t.classList.contains("ddu-weapon--summoned") && (t.dataset.extZone === undefined),
-        onClick: (_e, t) => {
-          if ( this.locked ) return;
-          if ( t.classList.contains("ddu-weapon") ) {
-            return this.#weapons.update(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
-          }
-          this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.index)));
-        }
-      }
-    ], { jQuery: false, fixed: true });
   }
 
   /* -------------------------------------------- */
