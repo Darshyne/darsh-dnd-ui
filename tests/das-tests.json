@@ -15,8 +15,6 @@
     "router": "runtime/router.mjs",
     "names": [{ "name": "dnd5e-combat", "only": ["adapter/engine.mjs"], "why": "seul engine.mjs connaît le moteur (ARCHITECTURE §4)" }],
     "forbid": [{ "name": "fichiers-du-moteur", "pattern": "(?:\\bfrom|\\bimport)\\s*\\(?\\s*[\"'][^\"']*dnd5e-combat", "why": "aucun fichier n'importe un fichier du moteur, seulement son API" }],
-    "except": {
-      "names:dnd5e-combat:apps/bar.mjs": "exception listée dans ARCHITECTURE §4 : lit les drapeaux du moteur"
-    }
+    "except": {}
   }
 }

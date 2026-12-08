@@ -30,7 +30,7 @@ import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -42,14 +42,6 @@ import { badgeHTML } from "./ext-dom.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
-
-/**
- * Issue #31 du moteur : la règle maison des potions de soins (action Bonus : soin lancé ; action : soin maximal) — `api.ui.potion` du
- * moteur, null sans la règle, pour autre chose qu'une potion de soins, ou avec un moteur plus ancien.
- */
-function potionChoiceOf(activity) {
-  try { return activity ? (game.modules.get("dnd5e-combat")?.api?.ui?.potion?.(activity) ?? null) : null; } catch { return null; }
-}
 
 /** Touches des 12 premières cases de l'onglet Personnalisé (BG3 : 1 – 0, -, =). */
 export const CUSTOM_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
@@ -1002,7 +994,7 @@ export class Bar {
         // §56 : la munition de la pastille part avec l'attaque — le moteur ne rouvre pas sa fenêtre de choix.
         const ammunition = item ? (ammoOf(item)?.current ?? null) : null;
         const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
-        return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : { "dnd5e-combat": engine }) });
+        return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : engineUsage(engine)) });
       }
       case "extButton": return clickButton(target.dataset.extId, this.actor, event);
       case "extChoice": return this.#settleChoice(target.dataset.choice);
@@ -1065,7 +1057,7 @@ export class Bar {
     if ( view.freeCast && !event.shiftKey ) return this.#useCell(ref, event);
     // §63 (moteur §398, issue #31) : la règle maison des potions de soins — action Bonus (jet) ou action (soin maximal), au choix dans un
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
-    const potion = event.shiftKey ? null : potionChoiceOf(view.activity ?? view.primary);
+    const potion = event.shiftKey ? null : potionOf(view.activity ?? view.primary);
     if ( potion?.ask ) return this.#openPotion(cell, view, potion);
     if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#openUpcast(cell, view);
     return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null);
@@ -1095,8 +1087,8 @@ export class Bar {
     if ( slot && activity ) return useFromBar(activity, { event, spell: { slot } }, { configure: false });
     // Issue #31 (moteur) : le choix du tiroir des potions part avec l'utilisation — le moteur ne repose pas la question.
     // Maj + clic : l'action Bonus de la donnée (pas de tiroir, pas de question).
-    const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionChoiceOf(activity)) ? { potionMode: "bonus" } : null);
-    if ( activity ) return useFromBar(activity, { event, ...(engine ? { "dnd5e-combat": engine } : {}) });
+    const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionOf(activity)) ? { potionMode: "bonus" } : null);
+    if ( activity ) return useFromBar(activity, { event, ...(engine ? engineUsage(engine) : {}) });
     return useFromBar(r.item, { event });
   }
 
@@ -1292,7 +1284,7 @@ export class Bar {
 
   /** Raccourci d'une action de base du moteur (clé `basicAction` : dash, dodge…). */
   useBasicAction(key, event) {
-    const item = this.actor?.items.find(i => i.getFlag?.("dnd5e-combat", "basicAction") === key);
+    const item = this.actor?.items.find(i => basicActionOf(i) === key);
     if ( !item ) return false;
     this.#useCell(`Item.${item.id}`, event);
     return true;
@@ -1456,7 +1448,7 @@ export class Bar {
     if ( !r ) return false;
     if ( hand !== null ) {
       const offhand = (hand === 1) ? offhandMode(r.item) : null;
-      if ( offhand ) r.item.use({ event, "dnd5e-combat": { attackMode: offhand } });
+      if ( offhand ) r.item.use({ event, ...engineUsage({ attackMode: offhand }) });
       else r.item.use({ event });
       return true;
     }
