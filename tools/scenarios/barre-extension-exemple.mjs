@@ -257,6 +257,13 @@ export default {
       await showTab("default");
       for ( const [name, selector] of [["weapons", ".ddu-bar__weapons"], ["filters", ".ddu-bar__filters"], ["effects", ".ddu-bar__effects"],
         ["grid", ".ddu-bar__grid"], ["tabs", ".ddu-bar__tabs"], ["rows", ".ddu-bar__rows"], ["end", ".ddu-bar__end"], ["extPortrait", ".ddu-bar__ext--portrait"]] ) await part(name, selector);
+      // What the weapons block shows, in clear: its fingerprint depends on what the earlier scenarios of a pass left in her hands.
+      const box = el.querySelector(".ddu-bar__weapons");
+      const weapons = box ? { box: [box.className, box.getAttribute("style")].filter(Boolean).join(" · "),
+        slots: [...box.querySelectorAll(".ddu-weapon")].map(w => [w.dataset.weaponSet + "." + w.dataset.weaponHand, w.dataset.tooltip,
+          w.className.replace(/ddu-weapon(--)?/g, "").trim(), w.querySelector("img")?.getAttribute("src")?.split("/").pop() ?? "",
+          w.querySelector(".ddu-ammo__qty")?.textContent ?? ""].filter(Boolean).join(" ")),
+        nonLethal: box.querySelector(".ddu-nonlethal")?.className ?? null, html: box.outerHTML.length } : null;
       const rest = el.querySelector('[data-action="rest"]:not([disabled])');
       if ( rest ) { click(rest); await pause(150); await popup("restDrawer"); outside(); await pause(150); }
       el.querySelector(".ddu-bar__portrait").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
@@ -266,8 +273,9 @@ export default {
       const hpButtons = hp ? [...hp.querySelectorAll('button[data-action="hpApply"]')].map(b => b.dataset.kind) : [];
       hp?.querySelector("input")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       await pause(150);
-      return { out, hpButtons, closed: !el.querySelector(".ddu-bar__popup"), muted: el.querySelectorAll("[data-ddu-muted]").length };`);
+      return { out, weapons, hpButtons, closed: !el.querySelector(".ddu-bar__popup"), muted: el.querySelectorAll("[data-ddu-muted]").length };`);
     ctx.log(`7. fingerprints: ${JSON.stringify(r?.out)}`);
+    ctx.log(`7. weapons block: ${JSON.stringify(r?.weapons)}`);
     ctx.expect(r?.hpButtons?.join() === "damage,heal,temp", `7. a right-click on the portrait opens the HP drawer: damage, heal, temporary (${r?.hpButtons})`);
     ctx.expect(r?.closed && (r.muted === 0), `7. Escape closes it, the tooltips are back (${r?.closed}, ${r?.muted})`);
   }
