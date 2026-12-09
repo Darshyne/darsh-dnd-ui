@@ -24,6 +24,18 @@ export function orderMembers(members, saved = [], firstId = null) {
 }
 
 /**
+ * The saved order followed by a fallback order (issue #25: the dnd5e Primary Party), without repeating an id: `orderMembers`
+ * keeps the last rank of a repeated id, so a member listed in both would lose the place the GM gave it.
+ * @param {string[]} saved
+ * @param {string[]} fallback
+ * @returns {string[]}
+ */
+export function mergeOrder(saved = [], fallback = []) {
+  const seen = new Set(saved);
+  return [...saved, ...fallback.filter(id => !seen.has(id))];
+}
+
+/**
  * Nouvel ordre enregistré après avoir déplacé un membre.
  * @param {string[]} visible   Ordre affiché (ids), tel que le MJ le voit.
  * @param {string} id          Membre déplacé.
