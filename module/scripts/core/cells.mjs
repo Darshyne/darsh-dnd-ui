@@ -65,15 +65,14 @@ export function castActivity(activities=[]) {
 }
 
 /**
- * Issue #24: “Hide Unprepared Spells” setting — a cell in a generated tab (`tab_*`) containing an unprepared spell is hidden.
- * A ritual-castable spell is not “unprepared” (adapter/items.mjs, `ritualCast`): it remains. Default and Custom views
- * keep what the player put there.
+ * Issue #24: the Bar's « hide unprepared spells » button (filter row, apps/bar-unprepared.mjs) — a cell holding an unprepared
+ * spell is hidden in every view (default, custom, generated tabs). A ritual-castable spell is not “unprepared”
+ * (adapter/items.mjs, `ritualCast`): it remains.
  * @param {{unprepared?: boolean}|null} view
- * @param {string} container
  * @param {boolean} on
  */
-export function hidesUnprepared(view, container, on) {
-  return !!on && !!view?.unprepared && String(container ?? "").startsWith("tab_");
+export function hidesUnprepared(view, on) {
+  return !!on && !!view?.unprepared;
 }
 
 /**

@@ -68,14 +68,12 @@ describe("countBadge", () => {
 });
 
 describe("hidesUnprepared (issue #24)", () => {
-  it("hides an unprepared spell in a generated tab only when the setting is on", () => {
-    expect(hidesUnprepared({ unprepared: true }, "tab_class", true)).toBe(true);
-    expect(hidesUnprepared({ unprepared: true }, "tab_class", false)).toBe(false);
+  it("hides an unprepared spell only while the Bar's button is on", () => {
+    expect(hidesUnprepared({ unprepared: true }, true)).toBe(true);
+    expect(hidesUnprepared({ unprepared: true }, false)).toBe(false);
   });
-  it("keeps ready spells, empty cells and the default and custom views", () => {
-    expect(hidesUnprepared({ unprepared: false }, "tab_class", true)).toBe(false);
-    expect(hidesUnprepared(null, "tab_class", true)).toBe(false);
-    expect(hidesUnprepared({ unprepared: true }, "class", true)).toBe(false);
-    expect(hidesUnprepared({ unprepared: true }, "custom", true)).toBe(false);
+  it("keeps ready spells (rituals included: not flagged unprepared) and empty cells", () => {
+    expect(hidesUnprepared({ unprepared: false }, true)).toBe(false);
+    expect(hidesUnprepared(null, true)).toBe(false);
   });
 });

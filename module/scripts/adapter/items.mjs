@@ -211,6 +211,11 @@ export function hasCantrips(actor) {
   return !!actor?.items.some(i => i.type === "spell" && i.system.level === 0);
 }
 
+/** Has spells that are prepared or not (dnd5e `system.canPrepare`): the Bar shows its « hide unprepared » button. */
+export function hasPreparableSpells(actor) {
+  return !!actor?.items.some(i => (i.type === "spell") && (i.system.level > 0) && i.system.canPrepare);
+}
+
 function usesOf(doc) {
   const u = doc?.system?.uses ?? doc?.uses;
   const max = Number(u?.max) || 0;

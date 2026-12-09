@@ -103,7 +103,9 @@
         "reaction": "Réactions",
         "cantrip": "Sorts mineurs",
         "level": "Niveau {level} : {value}/{max} emplacements",
-        "pact": "Pacte (niveau {level}) : {value}/{max} emplacements"
+        "pact": "Pacte (niveau {level}) : {value}/{max} emplacements",
+        "unprepared": "Masquer les sorts non préparés",
+        "unpreparedOn": "Sorts non préparés masqués : cliquer pour les afficher"
       },
       "Tab": {
         "default": "Vue par défaut",
@@ -390,10 +392,6 @@
         "disposition": "Disposition (par défaut)",
         "faction": "Faction",
         "party": "Camp face au groupe"
-      },
-      "barHideUnprepared": {
-        "Name": "Barre : masquer les sorts non préparés",
-        "Hint": "Les onglets de classe n'affichent plus les sorts non préparés. Les sorts mineurs, toujours préparés, à volonté ou innés, et ceux que vous pouvez lancer en rituel restent."
       }
     },
     "Theme": {

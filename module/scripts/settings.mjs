@@ -187,8 +187,8 @@ export function registerBarSettings(redraw, hotbar) {
   reg("barHideHotbar", "client", true, { onChange: hotbar });
   reg("barGMHotbar", "world", false, { onChange: hotbar });
   reg("barFullTooltips", "client", false);
-  // Issue #24: class tabs omit unprepared spells (a ritual-castable spell remains).
-  reg("barHideUnprepared", "client", false);
+  // Issue #24: the Bar's « hide unprepared spells » button (apps/bar-unprepared.mjs) — not in the settings window.
+  game.settings.register(MODULE_ID, "barHideUnprepared", { scope: "client", config: false, type: Boolean, default: false, onChange: redraw });
   reg("barLockPlayers", "world", false);
   // §62 (issue #9) : l'onglet choisi est retenu par personnage sur ce client (mémoire dans `barTabs`, caché).
   reg("barRememberTab", "client", true);

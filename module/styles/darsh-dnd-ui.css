@@ -928,6 +928,8 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-filter--preview { box-shadow: 0 0 8px var(--ddu-gold); animation: ddu-pulse 0.9s ease-in-out infinite; }
 .ddu-filter .ddu-pip { width: calc(14px * var(--ddu-scale)); height: calc(14px * var(--ddu-scale)); }
 .ddu-pip--cantrip { border: 2px solid var(--ddu-cantrip); background: transparent; border-radius: 2px; }
+/* Issue #24: the « hide unprepared spells » button, at the end of the filter row. */
+.ddu-filter--unprepared { justify-content: center; font-size: calc(13px * var(--ddu-scale)); color: var(--ddu-gold); }
 .ddu-filter__level { font-family: var(--ddu-font-title); font-size: calc(13px * var(--ddu-scale)); color: var(--ddu-gold); }
 .ddu-slots { display: flex; gap: 2px; }
 .ddu-slot {

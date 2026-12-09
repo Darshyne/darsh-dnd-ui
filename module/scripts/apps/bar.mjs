@@ -17,7 +17,7 @@ import {
   heldHands, cycleWeaponKey
 } from "../core/layout.mjs";
 import { roman, matchesFilter, countBadge } from "../core/cells.mjs";
-import { hiddenCount, shownRefs, cellsToDraw } from "./bar-unprepared.mjs";
+import { hiddenCount, shownRefs, cellsToDraw, unpreparedButton, toggleUnprepared } from "./bar-unprepared.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
@@ -444,6 +444,7 @@ export class Bar {
           `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`;
     }
     if ( hasCantrips(this.actor) ) html += pip("cantrip");
+    html += unpreparedButton(this.actor);
     for ( const r of classResources(this.actor).slice(0, 4) ) {
       const shown = Math.min(r.max, 10);
       html += `<div class="ddu-resource" data-tooltip="${esc(`${r.item.name} ${r.value}/${r.max}`)}">
@@ -505,7 +506,7 @@ export class Bar {
       const cols = columnsOf(this.layout, key);
       let last = refs.length - 1;
       while ( last >= 0 && !refs[last] ) last--;
-      const rows = Math.max(this.layout.rows, Math.ceil((last + 2 - hiddenCount(this.actor, refs.slice(0, last + 1), key, ctx)) / cols));
+      const rows = Math.max(this.layout.rows, Math.ceil((last + 2 - hiddenCount(this.actor, refs.slice(0, last + 1), ctx)) / cols));
       grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
       this.gridRows = Math.min(rows, 4);
       grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
@@ -771,6 +772,7 @@ export class Bar {
       case "hpApply": return this.#hp.apply(target.dataset.kind);
       case "endConcentration": return this.canEdit && this.actor.endConcentration();
       case "filter": return this.#toggleFilter(target);
+      case "hideUnprepared": return toggleUnprepared();
       case "tab":
         this.tab = target.dataset.tab;
         this.#saveTab();
@@ -1029,11 +1031,11 @@ export class Bar {
       if ( !item || (hand === 1 && !offhandMode(item)) ) return null;
       return cell(held[hand], { hand });
     }));
-    add("default", loc("Bar.Tab.default"), CONTAINERS.flatMap(c => this.layout.cells[c] ?? []).map(ref => cell(ref)));
-    add("custom", loc("Bar.Tab.custom"), (this.layout.cells.custom ?? []).map(ref => cell(ref)));
+    add("default", loc("Bar.Tab.default"), shownRefs(this.actor, CONTAINERS.flatMap(c => this.layout.cells[c] ?? []), ctx).map(ref => cell(ref)));
+    add("custom", loc("Bar.Tab.custom"), shownRefs(this.actor, this.layout.cells.custom ?? [], ctx).map(ref => cell(ref)));
     for ( const tab of ["common", "class", "items"] ) {
       const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
-      add(tab, label, shownRefs(this.actor, this.layout.cells[tabContainer(tab)] ?? [], tabContainer(tab), ctx).map(ref => cell(ref)));
+      add(tab, label, shownRefs(this.actor, this.layout.cells[tabContainer(tab)] ?? [], ctx).map(ref => cell(ref)));
     }
     // Tabs registered by other modules, their zones one after the other.
     for ( const t of extTabsOf(this.actor) ) {

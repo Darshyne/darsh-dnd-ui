@@ -90,7 +90,9 @@
         "reaction": "Reações",
         "cantrip": "Truques",
         "level": "Espaços de magia de nível {level}: {value}/{max}",
-        "pact": "Espaços de Magia de Pacto (nível {level}): {value}/{max}"
+        "pact": "Espaços de Magia de Pacto (nível {level}): {value}/{max}",
+        "unprepared": "Ocultar magias não preparadas",
+        "unpreparedOn": "Magias não preparadas ocultas: clique para mostrá-las"
       },
       "Tab": {
         "default": "Visão padrão",
@@ -390,10 +392,6 @@
         "disposition": "Disposição (padrão)",
         "faction": "Facção",
         "party": "Lado em relação ao grupo"
-      },
-      "barHideUnprepared": {
-        "Name": "Barra: ocultar magias não preparadas",
-        "Hint": "As abas de classe deixam de mostrar magias não preparadas. Truques, magias sempre preparadas, à vontade ou inatas, e as que você pode conjurar como ritual continuam."
       }
     },
     "Theme": {

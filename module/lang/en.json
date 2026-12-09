@@ -103,7 +103,9 @@
         "reaction": "Reactions",
         "cantrip": "Cantrips",
         "level": "Level {level} Spell Slots: {value}/{max}",
-        "pact": "Pact Magic Slots (level {level}): {value}/{max}"
+        "pact": "Pact Magic Slots (level {level}): {value}/{max}",
+        "unprepared": "Hide unprepared spells",
+        "unpreparedOn": "Unprepared spells hidden: click to show them"
       },
       "Tab": {
         "default": "Default view",
@@ -390,10 +392,6 @@
         "disposition": "Disposition (default)",
         "faction": "Faction",
         "party": "Side against the party"
-      },
-      "barHideUnprepared": {
-        "Name": "Action bar: hide unprepared spells",
-        "Hint": "Class tabs leave out spells that are not prepared. Cantrips, always-prepared spells, spells cast at will or innately, and spells you can cast as rituals stay."
       }
     },
     "Theme": {
