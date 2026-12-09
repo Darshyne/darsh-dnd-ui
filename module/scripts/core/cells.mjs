@@ -12,8 +12,8 @@ export function roman(n) {
 }
 
 /**
- * Compteur d'une case : les utilisations, ou la quantité d'un objet à usage unique par exemplaire (10 flasques d'huile à 1
- * utilisation chacune affichaient « 1/1 »). Une quantité de 1 garde l'affichage des utilisations.
+ * Counter of a cell: its uses, or the quantity of an item with a single use per unit (10 flasks of oil with 1 use each used to
+ * show "1/1"). A quantity of 1 keeps showing the uses.
  * @param {{uses?: {value: number, max: number}|null, quantity?: number|null}} cell
  * @returns {string|null}
  */
