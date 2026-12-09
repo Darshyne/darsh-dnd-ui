@@ -290,9 +290,12 @@
         "npc": "Somente PNJs",
         "all": "Todos"
       },
-      "friezeHideDefeated": {
-        "Name": "Faixa: ocultar criaturas derrotadas",
-        "Hint": "Criaturas derrotadas desaparecem da faixa de iniciativa dos jogadores."
+      "friezeDeadMode": {
+        "Name": "Faixa: criaturas mortas",
+        "Hint": "O que acontece com as criaturas mortas na Faixa de iniciativa. Ocultas aos jogadores: as criaturas derrotadas somem da Faixa dos jogadores, o mestre continua a vê-las. Removidas do combate: as criaturas que o DAS · Core julga mortas saem do combate, seus tokens e atores ficam na cena. O grupo dos PJs nunca é removido. Pular o turno de um PNJ derrotado é uma configuração do DAS · Core.",
+        "off": "Desativado (padrão)",
+        "hide": "Ocultas aos jogadores",
+        "remove": "Removidas do combate"
       },
       "party": {
         "Name": "Retratos do grupo",

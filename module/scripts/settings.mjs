@@ -5,6 +5,7 @@
 import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
+import { DEAD_MODES } from "./core/dead-mode.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
 import { Portrait } from "./apps/portrait.mjs";
 
@@ -106,7 +107,11 @@ export function registerFriezeSettings(redraw) {
     choices: Object.fromEntries(GM_SELECT_MODES.map(m => [m, `DDU.Settings.friezeAutoSelectGM.${m}`])) });
   world("friezePrepToPlayers", true);
   world("friezeEnemyInitiative", true);
-  world("friezeHideDefeated", false);
+  // Dead creatures (PR #43): off, hidden from the players' Strip, or removed from combat by the Core. The old checkbox stays,
+  // hidden, until the active GM migrates it (runtime/frieze-dead.mjs).
+  world("friezeDeadMode", "off", { type: String,
+    choices: Object.fromEntries(DEAD_MODES.map(m => [m, `DDU.Settings.friezeDeadMode.${m}`])) });
+  game.settings.register(MODULE_ID, "friezeHideDefeated", { scope: "world", config: false, type: Boolean, default: false });
   // Faction or party-side colours on the strip: off by default, the disposition frame stays.
   world("friezeColors", "disposition", { type: String,
     choices: Object.fromEntries(FRIEZE_COLORS.map(m => [m, `DDU.Settings.friezeColors.${m}`])) });

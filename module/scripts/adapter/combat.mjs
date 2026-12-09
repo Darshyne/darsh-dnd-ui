@@ -4,6 +4,8 @@
  * Combatant#visible, #isDefeated, #isOwner ; tracker natif pour les gestes (combat-tracker.mjs:555-672).
  */
 import { hasPlayed } from "../core/initiative.mjs";
+import { deadModeOf } from "../core/dead-mode.mjs";
+import { setting } from "../shared.mjs";
 
 /** Le combat affiché par ce client (celui du tracker natif). */
 export function viewedCombat() {
@@ -19,6 +21,11 @@ export function friezeWanted(combat, { prepToPlayers = false } = {}) {
   if ( combat.scene && canvas.scene && combat.scene.id !== canvas.scene.id ) return false;
   if ( game.user.isGM ) return true;
   return combat.started || prepToPlayers;
+}
+
+/** Dead creatures on the Strip, the mode in effect on this world (core/dead-mode.mjs). */
+export function deadMode() {
+  return deadModeOf(setting("friezeDeadMode"), setting("friezeHideDefeated"));
 }
 
 /**

@@ -42,6 +42,16 @@ export function initiativeColorOf(token, mode) {
 }
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
+/**
+ * Take out of a combat the creatures the Core judges dead (`api.combat.removeDead`, Core 0.303.0): never the PC party or an
+ * initiative event, tokens and actors kept. GM only. An older Core without it: nothing removed.
+ * @returns {Promise<number>}  How many combatants left.
+ */
+export async function removeDeadCombatants(combat) {
+  const remove = game.modules.get(ENGINE_ID)?.api?.combat?.removeDead;
+  return (typeof remove === "function") ? remove(combat) : 0;
+}
+
 export function engineActive() {
   const mod = game.modules.get(ENGINE_ID);
   return !!(mod?.active && mod.api?.active);

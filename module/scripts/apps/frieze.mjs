@@ -11,7 +11,7 @@ import { markAwaited } from "./awaiting.mjs";
 import { reorder } from "../core/initiative.mjs";
 import {
   viewedCombat, friezeWanted, entriesOf, nameFor, subtitleFor, initiativeVisible, tokenVisible,
-  toggleDefeated, rollInitiativeFor
+  toggleDefeated, rollInitiativeFor, deadMode
 } from "../adapter/combat.mjs";
 import { budgetOf, initiativeColorOf } from "../adapter/engine.mjs";
 import { iconEffectsOf, healthOf, healthPolicyFor, isDead } from "../adapter/actor.mjs";
@@ -65,7 +65,7 @@ export class Frieze {
     const show = setting("frieze") && friezeWanted(combat, { prepToPlayers: setting("friezePrepToPlayers") });
     this.element.hidden = !show;
     // Other modules may hide entries on this client (api.ext.frieze.registerFilter): display only, the combat is untouched.
-    const entries = show ? extFriezeEntries(entriesOf(combat, { hideDefeated: setting("friezeHideDefeated") }), combat) : [];
+    const entries = show ? extFriezeEntries(entriesOf(combat, { hideDefeated: deadMode() === "hide" }), combat) : [];
 
     // Portraits des combattants partis : détruits ; les autres sont réutilisés par #slot.
     const keep = new Set(entries.map(e => e.combatant.id));

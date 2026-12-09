@@ -290,9 +290,12 @@
         "npc": "PNJ uniquement",
         "all": "Tous"
       },
-      "friezeHideDefeated": {
-        "Name": "Frise : retirer les vaincus",
-        "Hint": "Les créatures vaincues disparaissent de la frise des joueurs."
+      "friezeDeadMode": {
+        "Name": "Frise : créatures mortes",
+        "Hint": "Ce que deviennent les créatures mortes sur la frise. Masquées aux joueurs : les créatures vaincues disparaissent de la frise des joueurs, le MJ les voit toujours. Retirées du combat : les créatures que DAS · Core juge mortes quittent le combat, leurs tokens et acteurs restent sur la scène. Le groupe des PJ n'est jamais retiré. Le saut du tour d'un PNJ vaincu est un réglage de DAS · Core.",
+        "off": "Désactivé (par défaut)",
+        "hide": "Masquées aux joueurs",
+        "remove": "Retirées du combat"
       },
       "party": {
         "Name": "Portraits du groupe",

@@ -6,6 +6,7 @@ import { route } from "./router.mjs";
 import { AWAITING_HOOK, FACTIONS_CHANGED_HOOK, factionAppearanceChanged } from "../adapter/engine.mjs";
 import { setting } from "../shared.mjs";
 import { autoSelectsTurn } from "../core/select.mjs";
+import { registerFriezeDead, startFriezeDead } from "./frieze-dead.mjs";
 
 /** @type {Frieze|null} */
 let frieze = null;
@@ -19,6 +20,7 @@ export function startFrieze() {
   frieze = new Frieze();
   frieze.attach();
   frieze.render();
+  startFriezeDead();
 }
 
 /**
@@ -66,4 +68,5 @@ export function registerFrieze() {
   route("hoverToken", "frieze", (token, hovered) => frieze?.onTokenHover(token, hovered));
   // Issue #35 : qui la table attend (moteur §381) — le sablier seul, sans redessin.
   route(AWAITING_HOOK, "frieze: awaiting", () => frieze?.markAwaited());
+  registerFriezeDead();
 }

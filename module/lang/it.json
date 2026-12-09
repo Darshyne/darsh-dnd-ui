@@ -286,9 +286,12 @@
         "npc": "Solo PNG",
         "all": "Tutti"
       },
-      "friezeHideDefeated": {
-        "Name": "Striscia: rimuovi gli sconfitti",
-        "Hint": "Le creature sconfitte scompaiono dalla striscia dei giocatori."
+      "friezeDeadMode": {
+        "Name": "Striscia: creature morte",
+        "Hint": "Cosa succede alle creature morte nella Striscia dell'iniziativa. Nascoste ai giocatori: le creature sconfitte spariscono dalla Striscia dei giocatori, il master le vede ancora. Rimosse dal combattimento: le creature che DAS · Core giudica morte lasciano il combattimento, i loro token e attori restano sulla scena. Il gruppo dei PG non viene mai rimosso. Saltare il turno di un PNG sconfitto è un'impostazione di DAS · Core.",
+        "off": "Disattivato (predefinito)",
+        "hide": "Nascoste ai giocatori",
+        "remove": "Rimosse dal combattimento"
       },
       "party": {
         "Name": "Ritratti del gruppo",

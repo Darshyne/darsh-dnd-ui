@@ -290,9 +290,12 @@
         "npc": "NPCs only",
         "all": "All"
       },
-      "friezeHideDefeated": {
-        "Name": "Strip: remove the defeated",
-        "Hint": "Defeated creatures disappear from the players' strip."
+      "friezeDeadMode": {
+        "Name": "Strip: dead creatures",
+        "Hint": "What becomes of dead creatures on the Initiative Strip. Hide from players: defeated creatures disappear from the players' Strip, the GM still sees them. Remove from combat: creatures DAS · Core judges dead leave the combat, their tokens and actors stay on the scene. The PC party is never removed. Skipping a defeated NPC's turn is a DAS · Core setting.",
+        "off": "Off (default)",
+        "hide": "Hide from players",
+        "remove": "Remove from combat"
       },
       "party": {
         "Name": "Party portraits",
