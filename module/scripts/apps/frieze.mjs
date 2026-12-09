@@ -146,9 +146,14 @@ export class Frieze {
     const li = document.createElement("li");
     li.className = "ddu-frieze__slot";
     li.dataset.combatantId = combatant.id;
-    li.style.setProperty("--ddu-faction-color", initiativeColorOf(combatant.token, {
-      byFaction: setting("friezeFactionColors")
-    }));
+    // Optional colours (off by default): without data-colors the slot keeps the disposition frame.
+    const colors = setting("friezeColors");
+    if ( colors !== "disposition" ) {
+      li.dataset.colors = colors;
+      const color = initiativeColorOf(combatant.token, colors);
+      if ( color === "hostile" ) li.dataset.camp = "hostile";
+      else if ( color ) li.style.setProperty("--ddu-faction-color", color);
+    }
     // Issue #35 : le sablier se pose par le token (ou l'acteur) du combattant.
     if ( combatant.tokenId ) li.dataset.tokenId = combatant.tokenId;
     if ( combatant.actorId ) li.dataset.actorId = combatant.actorId;

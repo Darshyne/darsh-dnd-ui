@@ -1668,19 +1668,21 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__choice button.ddu-ext-colored { border-color: var(--ddu-ext-color); box-shadow: inset 0 -3px 0 var(--ddu-ext-color); }
 .ddu-bar__choice button:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.ddu-frieze__slot .ddu-portrait--frieze {
+/* Initiative Strip colours (setting friezeColors, off by default): only slots with data-colors. */
+.ddu-frieze__slot[data-camp="hostile"] { --ddu-faction-color: var(--ddu-side-hostile); }
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze {
   border-color: var(--ddu-faction-color, var(--ddu-side-neutral));
   border-width: clamp(3px, calc(5px * var(--ddu-scale)), 5px);
   border-radius: 0;
   background: var(--ddu-faction-color, var(--ddu-side-neutral));
 }
-.ddu-portrait--frieze .ddu-portrait__image,
-.ddu-portrait--frieze .ddu-portrait__veil,
-.ddu-portrait--frieze .ddu-portrait__flash {
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__image,
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__veil,
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__flash {
   border-radius: calc(9px * var(--ddu-scale));
   overflow: hidden;
 }
-.ddu-portrait--frieze .ddu-portrait__image::after {
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__image::after {
   content: "";
   position: absolute;
   inset: 0;

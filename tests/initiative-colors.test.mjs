@@ -15,28 +15,32 @@ describe("initiative faction and party-side colors", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("defaults to the configured faction color, not the disposition", () => {
-    expect(initiativeColorOf(token)).toBe("#aa44ff");
+  it("gives no color in the default disposition mode", () => {
+    expect(initiativeColorOf(token, "disposition")).toBe(null);
+    expect(initiativeColorOf(token)).toBe(null);
   });
-  it("uses gray when no faction or no token exists", () => {
-    expect(initiativeColorOf({})).toBe("#888888");
-    expect(initiativeColorOf(null)).toBe("#888888");
+  it("faction mode uses the configured faction color, not the disposition", () => {
+    expect(initiativeColorOf(token, "faction")).toBe("#aa44ff");
+  });
+  it("gives no color (theme neutral) when no faction or no token exists", () => {
+    expect(initiativeColorOf({}, "faction")).toBe(null);
+    expect(initiativeColorOf(null, "faction")).toBe(null);
   });
   it("does not use an invalid faction color as CSS", () => {
     factions.list = () => [{ id: "undead", color: "red; opacity:0" }];
-    expect(initiativeColorOf(token)).toBe("#888888");
+    expect(initiativeColorOf(token, "faction")).toBe(null);
   });
-  it("camp mode uses the Core relation to the party, not the NPC's friendly disposition", () => {
-    expect(initiativeColorOf(token, { byFaction: false })).toBe("#c43c3c");
+  it("party mode uses the Core relation to the party, not the NPC's friendly disposition", () => {
+    expect(initiativeColorOf(token, "party")).toBe("hostile");
     expect(factions.relation).toHaveBeenCalledWith(token, { actor: { type: "character" }, disposition: 1 });
   });
   it("allies use the party's configured color rather than their own", () => {
     factions.relation.mockReturnValue("allied");
-    expect(initiativeColorOf(token, { byFaction: false })).toBe("#123456");
+    expect(initiativeColorOf(token, "party")).toBe("#123456");
   });
-  it("neutral creatures use gray", () => {
+  it("neutral creatures get no color (theme neutral)", () => {
     factions.relation.mockReturnValue("neutral");
-    expect(initiativeColorOf(token, { byFaction: false })).toBe("#888888");
+    expect(initiativeColorOf(token, "party")).toBe(null);
   });
   it("recognizes nested and dotted faction or stance changes", () => {
     expect(factionAppearanceChanged({ flags: { "dnd5e-combat": { faction: "undead" } } })).toBe(true);

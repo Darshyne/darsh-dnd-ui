@@ -383,9 +383,12 @@
         "Name": "Fenêtre de jet à la BG3",
         "Hint": "Quand le MJ demande un jet, il s'ouvre dans une fenêtre à la manière de Baldur's Gate 3 (DD, d20 à cliquer, bonus en tuiles, aides). Décoché : la fenêtre de jet de dnd5e."
       },
-      "friezeFactionColors": {
-        "Name": "Frise : couleurs des factions",
-        "Hint": "Activé : couleur configurée de chaque faction, gris sans faction. Désactivé : alliés de la couleur du groupe des PJ, ennemis rouges et neutres gris. Sans effet sur les couleurs du chat."
+      "friezeColors": {
+        "Name": "Frise : couleurs",
+        "Hint": "Disposition (par défaut) : le cadre habituel, d'après la disposition de chaque jeton. Faction : chaque créature prend la couleur de sa faction dans la table des factions de DAS · Core (couleur neutre sans faction). Camp face au groupe : alliés à la couleur de la faction des PJ, ennemis à la couleur hostile, les autres à la couleur neutre, d'après les relations, attitudes et rancunes du Core. Sans effet sur les couleurs du chat.",
+        "disposition": "Disposition (par défaut)",
+        "faction": "Faction",
+        "party": "Camp face au groupe"
       }
     },
     "Theme": {

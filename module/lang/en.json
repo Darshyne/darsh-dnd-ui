@@ -383,9 +383,12 @@
         "Name": "BG3-style roll window",
         "Hint": "When the GM requests a roll, it opens in a Baldur's Gate 3-style window (DC, clickable d20, bonuses as tiles, aids). Unchecked: dnd5e's roll window."
       },
-      "friezeFactionColors": {
-        "Name": "Strip: faction colors",
-        "Hint": "Enabled: each faction's configured color, or gray without a faction. Disabled: allies use the party faction's color, enemies red and neutral creatures gray. Chat card colors are unaffected."
+      "friezeColors": {
+        "Name": "Strip: colors",
+        "Hint": "Disposition (default): the usual frame, from each token's disposition. Faction: each creature wears its faction's color from DAS · Core's faction table (neutral color without one). Side against the party: allies wear the party faction's color, enemies the hostile color, others the neutral color, following the Core's relations, attitudes and grudges. Chat card colors are unaffected.",
+        "disposition": "Disposition (default)",
+        "faction": "Faction",
+        "party": "Side against the party"
       }
     },
     "Theme": {

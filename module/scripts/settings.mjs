@@ -84,6 +84,9 @@ export function registerSettings(rescale, refade) {
   });
 }
 
+/** Initiative Strip colours: the disposition frame (today's look), faction colours, or side against the party. */
+const FRIEZE_COLORS = Object.freeze(["disposition", "faction", "party"]);
+
 /** Réglages de la Frise (SPEC §7, §9). `redraw` : redessiner la Frise. */
 export function registerFriezeSettings(redraw) {
   const client = (key, def, extra = {}) => game.settings.register(MODULE_ID, key, {
@@ -104,7 +107,9 @@ export function registerFriezeSettings(redraw) {
   world("friezePrepToPlayers", true);
   world("friezeEnemyInitiative", true);
   world("friezeHideDefeated", false);
-  world("friezeFactionColors", true);
+  // Faction or party-side colours on the strip: off by default, the disposition frame stays.
+  world("friezeColors", "disposition", { type: String,
+    choices: Object.fromEntries(FRIEZE_COLORS.map(m => [m, `DDU.Settings.friezeColors.${m}`])) });
 }
 
 /**

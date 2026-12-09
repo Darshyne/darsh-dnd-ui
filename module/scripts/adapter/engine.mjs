@@ -15,27 +15,29 @@ export function factionAppearanceChanged(changes) {
     || Object.keys(changes).some(key => key === `flags.${ENGINE_ID}` || key.startsWith(`flags.${ENGINE_ID}.`));
 }
 
-/** Faction color, or side color relative to the PC party, for the Initiative Strip. */
-export function initiativeColorOf(token, { byFaction=true }={}) {
-  const gray = "#888888";
-  const valid = color => /^#[0-9a-f]{6}$/i.test(color ?? "");
+/**
+ * Initiative Strip colour of a token (setting `friezeColors`).
+ * - "faction": the colour of its faction in the Core's faction table;
+ * - "party": its relation to the PC party — allies wear the party faction's colour, enemies "hostile".
+ * @returns {string|null}  A "#rrggbb" colour, "hostile" (the theme's hostile colour), or null (the theme's neutral one).
+ */
+export function initiativeColorOf(token, mode) {
+  const valid = color => (/^#[0-9a-f]{6}$/i.test(color ?? "") ? color : null);
   const api = game.modules.get(ENGINE_ID)?.api?.factions;
-  if ( !api || !token ) return gray;
+  if ( !api || !token || !["faction", "party"].includes(mode) ) return null;
   try {
     const factions = api.list();
-    if ( byFaction ) {
+    if ( mode === "faction" ) {
       const faction = api.of(token);
-      const color = factions.find(f => f.id === faction)?.color;
-      return valid(color) ? color : gray;
+      return valid(factions.find(f => f.id === faction)?.color);
     }
     // A virtual party token applies the Core's matrix, attitudes and grudges.
     const relation = api.relation(token, { actor: { type: "character" }, disposition: 1 });
-    if ( relation === "hostile" ) return "#c43c3c";
-    const party = factions.find(f => f.id === api.PARTY)?.color;
-    return (relation === "allied" && valid(party)) ? party : gray;
+    if ( relation === "hostile" ) return "hostile";
+    return (relation === "allied") ? valid(factions.find(f => f.id === api.PARTY)?.color) : null;
   } catch ( err ) {
     log.warn("engine: faction color failed", err);
-    return gray;
+    return null;
   }
 }
 

@@ -379,9 +379,12 @@
         "Name": "Finestra di tiro in stile BG3",
         "Hint": "Quando il GM richiede un tiro, questo si apre in una finestra in stile Baldur's Gate 3 (CD, d20 cliccabile, bonus sotto forma di tessere, aiuti). Deselezionato: la finestra di tiro di dnd5e."
       },
-      "friezeFactionColors": {
-        "Name": "Striscia: colori delle fazioni",
-        "Hint": "Attivo: colore configurato di ogni fazione, grigio senza fazione. Disattivo: alleati del colore del gruppo dei PG, nemici rossi e neutrali grigi. I colori delle carte chat non cambiano."
+      "friezeColors": {
+        "Name": "Striscia: colori",
+        "Hint": "Disposizione (predefinito): la cornice abituale, secondo la disposizione di ogni token. Fazione: ogni creatura prende il colore della sua fazione nella tabella delle fazioni di DAS · Core (colore neutrale senza fazione). Schieramento rispetto al gruppo: alleati del colore della fazione dei PG, nemici del colore ostile, gli altri del colore neutrale, secondo relazioni, atteggiamenti e rancori del Core. I colori delle carte chat non cambiano.",
+        "disposition": "Disposizione (predefinito)",
+        "faction": "Fazione",
+        "party": "Schieramento rispetto al gruppo"
       }
     },
     "Theme": {

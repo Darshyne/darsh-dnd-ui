@@ -383,9 +383,12 @@
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
       },
-      "friezeFactionColors": {
-        "Name": "Faixa: cores das faccoes",
-        "Hint": "Ativado: cor configurada de cada faccao, cinza sem faccao. Desativado: aliados usam a cor do grupo dos PJs, inimigos vermelhos e neutros cinza. Nao altera as cores dos cartoes de chat."
+      "friezeColors": {
+        "Name": "Faixa: cores",
+        "Hint": "Disposição (padrão): a moldura de sempre, conforme a disposição de cada token. Facção: cada criatura usa a cor da sua facção na tabela de facções do DAS · Core (cor neutra sem facção). Lado em relação ao grupo: aliados com a cor da facção dos PJs, inimigos com a cor hostil, os demais com a cor neutra, conforme as relações, atitudes e rancores do Core. Não altera as cores dos cartões de chat.",
+        "disposition": "Disposição (padrão)",
+        "faction": "Facção",
+        "party": "Lado em relação ao grupo"
       }
     },
     "Theme": {
