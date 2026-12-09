@@ -29,8 +29,8 @@ const STAGE = Object.freeze({
 });
 
 const ACTORS = {
-  "Guerrière": { pack: PHB, base: "phbprgFighter000", keepItems: true, disposition: 1, owners: ["claude player"], token: { sight: { enabled: true } } },
-  "Mage": { pack: PHB, base: "phbprgWizard0000", keepItems: true, disposition: 1, owners: ["claude player"], token: { sight: { enabled: true } } },
+  "Guerrière": { pack: PHB, base: "phbprgFighter000", keepItems: true, disposition: 1, system: {}, owners: ["claude player"], token: { sight: { enabled: true } } },
+  "Mage": { pack: PHB, base: "phbprgWizard0000", keepItems: true, disposition: 1, system: {}, owners: ["claude player"], token: { sight: { enabled: true } } },
   "Garde": { base: "mmCommoner000000", keepItems: true, disposition: 1 },
   "Gobelin": { base: "mmGoblinWarrior0", keepItems: true, disposition: -1 },
   "Ogre": { base: "mmOgre0000000000", keepItems: true, disposition: -1 },
@@ -72,11 +72,18 @@ try {
 
     // #44: Wizard spells added unprepared (dnd5e 6.x: system.prepared 0), the pre-generated ones left as they are.
     const mage = game.actors.get(args.mage);
-    const wanted = ["Burning Hands", "Charm Person", "Feather Fall", "Thunderwave", "Misty Step", "Mirror Image", "Web"];
+    // Found by dnd5e identifier, not by name: Babele translates the names in a French client.
+    const wanted = ["burning-hands", "charm-person", "feather-fall", "misty-step", "mirror-image", "web"];
+    const spellPack = game.packs.get("dnd-players-handbook.spells");
+    const index = spellPack ? await spellPack.getIndex({ fields: ["system.identifier"] }) : [];
     const added = [];
-    for ( const name of wanted ) {
-      const data = await findItem([name], p => p.metadata.packageName === "dnd-players-handbook");
-      if ( !data ) continue;
+    for ( const identifier of wanted ) {
+      if ( mage.items.some(i => (i.type === "spell") && (i.system.identifier === identifier) && i.system.prepared) ) continue;
+      const hit = index.find(e => e.system?.identifier === identifier);
+      if ( !hit ) continue;
+      const doc = await spellPack.getDocument(hit._id);
+      const data = doc.toObject(); delete data._id;
+      data._stats = { ...(data._stats ?? {}), compendiumSource: doc.uuid };
       const done = await upsert(mage, data, { "system.prepared": 0, "system.method": "spell" });
       if ( done ) added.push(done);
     }
