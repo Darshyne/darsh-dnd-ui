@@ -137,7 +137,25 @@ export class Party {
     if ( !collapsed ) {
       const list = document.createElement("ol");
       list.className = "ddu-party__list";
-      for ( const entry of entries ) list.append(this.#member(entry, combat, current));
+      // Un personnage et ses compagnons sur une même rangée : les compagnons à côté du portrait, côté écran.
+      let row = null;
+      for ( const entry of entries ) {
+        const member = this.#member(entry, combat, current);
+        if ( !entry.companion || !row ) {
+          row = document.createElement("li");
+          row.className = "ddu-party__row";
+          row.append(member);
+          list.append(row);
+          continue;
+        }
+        let side = row.querySelector(":scope > .ddu-party__companions");
+        if ( !side ) {
+          side = document.createElement("div");
+          side.className = "ddu-party__companions";
+          row.append(side);
+        }
+        side.append(member);
+      }
       this.element.append(list);
       this.markAwaited();
     }
@@ -178,7 +196,7 @@ export class Party {
   /* -------------------------------------------- */
 
   #member({ key, actor, token, companion }, combat, current) {
-    const li = document.createElement("li");
+    const li = document.createElement("div");
     li.className = "ddu-party__member";
     li.classList.toggle("ddu-party__member--companion", companion);
     li.dataset.key = key;
