@@ -24,6 +24,7 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   left: 50%;
   transform: translate(-50%, -50%);
   box-sizing: border-box;
+  width: max-content;               /* not the half width left of « left: 50% » */
   max-width: calc(100vw - 16px);
   display: flex;
   flex-wrap: wrap;
