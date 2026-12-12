@@ -14,7 +14,7 @@
 import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
-import { POSITION_PARTS, magnetAt, magnetZones, normalizePositions, partySave, partySideAfter, positionsChanged, toFraction }
+import { magnetAt, magnetZones, normalizePositions, partySave, partySideAfter, positionsChanged, toFraction }
   from "../core/layout-position.mjs";
 import { alongAt, currentZone, placeComponents } from "./layout-place.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
