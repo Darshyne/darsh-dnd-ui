@@ -39,6 +39,20 @@ const PRELUDE = `
     fire(f, "pointerdown", 0, 0); fire(window, "pointermove", dx / 2, dy / 2); fire(window, "pointermove", dx, dy); fire(window, "pointerup", dx, dy);
     await pause(400);
   };
+  // A5: a drag that ends with the pointer at (tx, ty), held before the release to read the magnets.
+  const dragTo = async (p, tx, ty) => {
+    const f = frame(p); const r = f.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.bottom - 6;
+    const fire = (target, type, px, py) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: px, clientY: py }));
+    const lit = () => [...root().querySelectorAll(".ddu-layout__magnet")].filter(m => !m.hidden)
+      .map(m => m.dataset.edge + (m.classList.contains("ddu-layout__magnet--on") ? "*" : ""));
+    fire(f, "pointerdown", x, y); fire(window, "pointermove", (x + tx) / 2, (y + ty) / 2);
+    const away = lit();
+    fire(window, "pointermove", tx, ty);
+    const during = lit();
+    fire(window, "pointerup", tx, ty); await pause(400);
+    return { away, during, after: lit(), free: document.querySelector(".ddu-" + p)?.classList.contains("ddu-free") };
+  };
   // A component's box on screen, against the allowed zone and its stored centre; what the pointer finds at its centre.
   const inspect = p => {
     const el = document.querySelector(".ddu-" + p); const r = el?.getBoundingClientRect();
@@ -194,5 +208,42 @@ export default {
         ctx.log(`Bar: Foundry's hotbar ${JSON.stringify(after?.hotbar)} (before the move: ${JSON.stringify(setup.bar.hotbar)})`);
       }
     }
+
+    // 10–12 (A5, magnets). The Bar and the Strip are free here (saved above).
+    const m = await script(`${control} await open();
+      const H = window.innerHeight, sideLeft = document.getElementById("sidebar").getBoundingClientRect().left;
+      const strip = document.querySelector(".ddu-frieze").getBoundingClientRect();
+      const out = await dragTo("frieze", strip.left + strip.width / 2, H / 2);           // ends outside: stays free
+      const strip2 = document.querySelector(".ddu-frieze").getBoundingClientRect();
+      const top = await dragTo("frieze", strip2.left + strip2.width / 2, 20);             // ends in the top band
+      const bar = document.querySelector(".ddu-bar").getBoundingClientRect();
+      const bottom = await dragTo("bar", bar.left + bar.width / 2, H - 20);               // ends in the bottom band
+      await click("save");
+      const s = stored();
+      return { out, top, bottom, stored: s, barVars: document.querySelector(".ddu-bar").style.getPropertyValue("--ddu-free-left"),
+        friezeVars: document.querySelector(".ddu-frieze").style.getPropertyValue("--ddu-free-left"), sideLeft };`, { token: token.id });
+    ctx.log(`10. magnets: ${JSON.stringify(m)}`);
+    ctx.expect(m?.out?.during?.join() === "top" && m.out.after.length === 0 && m.out.free,
+      "10. Strip dragged to mid-screen: only its top edge shown during the drag, none after, it stays free");
+    ctx.expect(m?.top?.away?.join() === "top" && m.top.during.join() === "top*" && m.top.after.length === 0 && !m.top.free,
+      "11. Strip dropped in its top band: the edge lit during the drag only, back into Foundry's flow (no free class)");
+    ctx.expect(m?.bottom?.during?.join() === "bottom*" && !m.bottom.free && !m.stored?.bar && !m.stored?.frieze && !m.barVars && !m.friezeVars,
+      "11. Bar dropped in its bottom band, then « Enregistrer »: Bar and Strip in the never-moved state (no class, no variable, nothing stored)");
+
+    const side = await script(`await open();
+      const before = game.settings.get("${UI_ID}", "partyPosition");
+      const sideLeft = document.getElementById("sidebar").getBoundingClientRect().left;
+      const d = await dragTo("party", sideLeft - 20, window.innerHeight / 2);
+      const unsaved = game.settings.get("${UI_ID}", "partyPosition");
+      await click("save"); await pause(600);
+      const r = document.querySelector(".ddu-party").getBoundingClientRect();
+      return { before, d, unsaved, after: game.settings.get("${UI_ID}", "partyPosition"), stored: stored(),
+        free: document.querySelector(".ddu-party").classList.contains("ddu-free"), right: Math.round(r.right), sideLeft: Math.round(sideLeft) };`);
+    ctx.log(`12. Party to the right: ${JSON.stringify(side)}`);
+    if ( side?.before ) ctx.restore(() => script(`await game.settings.set("${UI_ID}", "partyPosition", args.v); return true;`, { v: side.before }));
+    ctx.expect(side?.d?.during?.join() === "left,right*" && side.unsaved === side.before,
+      "12. Party dragged to the right edge: both sides shown, the right lit; the side setting untouched before « Enregistrer »");
+    ctx.expect(side?.after === "right" && !side.stored?.party && !side.free && (side.sideLeft - side.right) <= 40,
+      "12. « Enregistrer »: side setting « right », no free position, the Party in its own placement on the right");
   }
 };
