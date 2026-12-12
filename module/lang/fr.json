@@ -689,7 +689,20 @@
       "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir.",
       "Unnamed": "sans nom",
       "StandIn": "(exemple)",
-      "Grip": "Glisser pour déplacer ce bandeau"
+      "Grip": "Glisser pour déplacer ce bandeau",
+      "Named": "Dispositions enregistrées",
+      "NamedPick": "Dispositions enregistrées…",
+      "TableEntry": "Disposition de la table",
+      "SaveAs": "Enregistrer sous",
+      "Rename": "Nouveau nom pour la disposition chargée",
+      "Delete": "Suppression de la disposition chargée",
+      "NameLabel": "Nom",
+      "NameRefused": "Nom refusé : vide, ou déjà pris par une autre disposition.",
+      "NamedFull": "{max} dispositions enregistrées au plus sur ce navigateur.",
+      "NamedNone": "D'abord, charger une disposition de la liste.",
+      "ReplaceConfirm": "Une disposition « {name} » existe déjà. La remplacer ?",
+      "DeleteConfirm": "Supprimer la disposition « {name} » de ce navigateur ?",
+      "NamedSaved": "Disposition enregistrée sous « {name} »."
     },
     "Pack": {
       "Title": "Pack d'icônes et de pointeurs",

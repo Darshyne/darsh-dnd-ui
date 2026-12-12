@@ -90,6 +90,8 @@ export function registerSettings(rescale, refade, recalendar) {
   game.settings.register(MODULE_ID, "layoutTable", {
     scope: "world", config: false, type: Object, default: {}, onChange: () => { if ( followsTable() ) replayLayout(); }
   });
+  // A7b: this browser's named layouts (core/layout-named.mjs); config: false, so the settings form never stores one by itself.
+  game.settings.register(MODULE_ID, "layoutNamed", { scope: "client", config: false, type: Array, default: [] });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {
     name: "DDU.Settings.calendarsHideInCombat.Name", hint: "DDU.Settings.calendarsHideInCombat.Hint",

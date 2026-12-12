@@ -689,7 +689,20 @@
       "Imported": "Layout « {name} » loaded: « Save » to keep it, « Cancel » to go back.",
       "Unnamed": "unnamed",
       "StandIn": "(example)",
-      "Grip": "Drag to move this banner"
+      "Grip": "Drag to move this banner",
+      "Named": "Saved layouts",
+      "NamedPick": "Saved layouts…",
+      "TableEntry": "The table's layout",
+      "SaveAs": "Save as",
+      "Rename": "Rename the loaded layout",
+      "Delete": "Delete the loaded layout",
+      "NameLabel": "Name",
+      "NameRefused": "Name refused: empty, or already taken by another layout.",
+      "NamedFull": "At most {max} saved layouts in this browser.",
+      "NamedNone": "Load a saved layout from the list first.",
+      "ReplaceConfirm": "A layout named « {name} » already exists. Replace it?",
+      "DeleteConfirm": "Delete the layout « {name} » from this browser?",
+      "NamedSaved": "Layout saved as « {name} »."
     },
     "Pack": {
       "Title": "Icon and pointer pack",

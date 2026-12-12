@@ -8,6 +8,8 @@
  * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
  * #47 correction: an absent component is shown as a stand-in (apps/layout-standins.mjs); the banner opens at the centre of the
  * window, above the frames, and moves by its title.
+ * A7b: named layouts kept per browser — a list in the banner loads one into the draft (the file import's path), « Enregistrer
+ * sous » stores the draft under a name, rename and delete act on the one loaded.
  */
 import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
@@ -15,7 +17,10 @@ import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, ste
 import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
   partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
-import { downloadLayout, makeTableLayout, pickLayoutFile, readLayoutFile, tellLoaded } from "./layout-files.mjs";
+import { TABLE_ENTRY, askName, askSure, downloadLayout, makeTableLayout, namedLayouts, namedOptions, pickLayoutFile, readLayoutFile,
+  tellLoaded } from "./layout-files.mjs";
+import { cleanName, exportLayout } from "../core/layout-file.mjs";
+import { NAMED_MAX, deleteNamed, renameNamed, storeNamed } from "../core/layout-named.mjs";
 import { clearStandIns, isStandIn, syncStandIns } from "./layout-standins.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
@@ -51,6 +56,7 @@ export class LayoutMode {
     this.positions = { ...this.initialPositions };
     this.partySide = setting("partyPosition");    // A5: the Party's side, set by its last gesture (core partySideAfter)
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
+    this.named = "";    // A7b: the name of the layout last loaded (a named one, or a file's), proposed by « Enregistrer sous »
     this.#build();
     document.body.classList.add(BODY_CLASS);
     this.#watch();
@@ -82,6 +88,10 @@ export class LayoutMode {
     this.root.innerHTML = `
       <div class="ddu-layout__banner" role="toolbar">
         <strong data-tooltip="${loc("Layout.Grip")}">${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
+        <select name="named" aria-label="${loc("Layout.Named")}" data-tooltip="${loc("Layout.Named")}">${namedOptions("")}</select>
+        <button type="button" data-action="saveAs"><i class="fa-solid fa-floppy-disk"></i> ${loc("Layout.SaveAs")}</button>
+        <button type="button" data-action="rename" data-tooltip="${loc("Layout.Rename")}" aria-label="${loc("Layout.Rename")}"><i class="fa-solid fa-pen"></i></button>
+        <button type="button" data-action="delete" data-tooltip="${loc("Layout.Delete")}" aria-label="${loc("Layout.Delete")}"><i class="fa-solid fa-trash"></i></button>
         ${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
         <button type="button" data-action="export" data-tooltip="${loc("Layout.Export")}" aria-label="${loc("Layout.Export")}"><i class="fa-solid fa-file-export"></i></button>
         <button type="button" data-action="import" data-tooltip="${loc("Layout.Import")}" aria-label="${loc("Layout.Import")}"><i class="fa-solid fa-file-import"></i></button>
@@ -90,6 +100,7 @@ export class LayoutMode {
       </div>${frames}
       ${["top", "bottom", "left", "right"].map(edge => `<div class="ddu-layout__magnet" data-edge="${edge}" hidden></div>`).join("")}`;
     this.root.addEventListener("click", event => this.#onClick(event));
+    this.root.addEventListener("change", event => { if ( event.target.name === "named" ) this.#choose(event.target.value); });
     for ( const handle of this.root.querySelectorAll(".ddu-layout__handle") ) {
       handle.addEventListener("pointerdown", event => this.#drag(event, handle.dataset.part));
     }
@@ -125,6 +136,9 @@ export class LayoutMode {
     if ( action === "table" ) return this.#makeTable();
     if ( action === "export" ) return this.#export();
     if ( action === "import" ) return this.#import();
+    if ( action === "saveAs" ) return this.#saveAs();
+    if ( action === "rename" ) return this.#rename();
+    if ( action === "delete" ) return this.#delete();
     if ( action === "reset" ) return this.#reset(part);
     const keys = LAYOUT_PARTS.find(p => p.part === part);
     if ( !keys ) return;
@@ -240,7 +254,7 @@ export class LayoutMode {
 
   /** A7: the draft saved as a layout file (apps/layout-files.mjs). */
   #export() {
-    downloadLayout(this.#values());
+    downloadLayout(this.#values(), this.named);    // A7b: the name of the layout loaded, if any
   }
 
   /** A7: a layout file chosen by the user, then loaded into the draft. */
@@ -257,8 +271,56 @@ export class LayoutMode {
     const read = readLayoutFile(data);
     if ( !read ) return null;
     for ( const { part } of LAYOUT_PARTS ) this.#apply(read.layout, part);
+    this.named = read.name;
     tellLoaded(read);
     return read;
+  }
+
+  /** A7b: a named layout, or the table's, chosen in the list: loaded into the draft by the file import's path. */
+  #choose(value) {
+    const entry = (value === TABLE_ENTRY) ? { name: "", layout: normalizeLayout(game.settings.get(MODULE_ID, "layoutTable")) }
+      : namedLayouts().find(e => e.name === value);
+    if ( entry && this.load(exportLayout(entry.layout, entry.name || loc("Layout.TableEntry"))) ) this.named = entry.name;
+  }
+
+  /** A7b: the draft stored under a name (asked, the same name asks before replacing); nothing else is applied or written. */
+  async #saveAs() {
+    const name = await askName("Layout.SaveAs", this.named);
+    if ( (name === null) || (name === undefined) ) return;
+    let result;
+    try { result = storeNamed(namedLayouts(), name, this.#values()); }
+    catch ( error ) { return ui.notifications.warn(error.message === "full" ? loc("Layout.NamedFull", { max: NAMED_MAX }) : loc("Layout.NameRefused")); }
+    if ( result.replaced && !(await askSure("DDU.Layout.ReplaceConfirm", result.name)) ) return;
+    await game.settings.set(MODULE_ID, "layoutNamed", result.list);
+    this.#named(result.name);
+    ui.notifications.info("DDU.Layout.NamedSaved", { format: { name: result.name } });
+  }
+
+  /** A7b: the named layout loaded, renamed (asked). */
+  async #rename() {
+    if ( !namedLayouts().some(e => e.name === this.named) ) return ui.notifications.warn(loc("Layout.NamedNone"));
+    const name = await askName("Layout.Rename", this.named);
+    if ( (name === null) || (name === undefined) ) return;
+    let list;
+    try { list = renameNamed(namedLayouts(), this.named, name); }
+    catch { return ui.notifications.warn(loc("Layout.NameRefused")); }
+    await game.settings.set(MODULE_ID, "layoutNamed", list);
+    this.#named(cleanName(name));    // the name renameNamed stored
+  }
+
+  /** A7b: the named layout loaded, deleted after a confirmation. */
+  async #delete() {
+    if ( !namedLayouts().some(e => e.name === this.named) ) return ui.notifications.warn(loc("Layout.NamedNone"));
+    if ( !(await askSure("DDU.Layout.DeleteConfirm", this.named)) ) return;
+    await game.settings.set(MODULE_ID, "layoutNamed", deleteNamed(namedLayouts(), this.named));
+    this.#named("");
+  }
+
+  /** A7b: the list drawn again, the given name selected. */
+  #named(name) {
+    this.named = name;
+    const select = this.root.querySelector('select[name="named"]');
+    if ( select ) select.innerHTML = namedOptions(name);
   }
 
   /** A6: the GM makes the draft the table's layout (apps/layout-files.mjs). */
