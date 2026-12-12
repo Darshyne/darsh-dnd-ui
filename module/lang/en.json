@@ -714,7 +714,7 @@
       "Refused": {
         "empty": "Empty path.",
         "long": "Path too long: 256 characters at most.",
-        "scheme": "Address refused: only a file of this Foundry's data fits (no « https: », « data: »…).",
+        "scheme": "Address refused: only a file of this Foundry's data, or of The Forge's assets library (https://assets.forge-vtt.com/…, as its file picker gives it), fits.",
         "absolute": "Path refused: it starts from Foundry's data, with no leading « / ».",
         "chars": "Character refused: no quote, parenthesis or backslash.",
         "segment": "Path refused: no « .. », « . » or « // ».",

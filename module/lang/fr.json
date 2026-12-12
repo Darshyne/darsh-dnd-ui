@@ -714,7 +714,7 @@
       "Refused": {
         "empty": "Chemin vide.",
         "long": "Chemin trop long : 256 caractères au plus.",
-        "scheme": "Adresse refusée : seul un fichier des données de ce Foundry convient (pas de « https: », « data: »…).",
+        "scheme": "Adresse refusée : seul un fichier des données de ce Foundry, ou de la bibliothèque d'assets de The Forge (https://assets.forge-vtt.com/…, telle que son sélecteur la donne), convient.",
         "absolute": "Chemin refusé : il part des données de Foundry, sans « / » au début.",
         "chars": "Caractère refusé : ni guillemet, ni parenthèse, ni barre oblique inverse.",
         "segment": "Chemin refusé : ni « .. », ni « . », ni « // ».",

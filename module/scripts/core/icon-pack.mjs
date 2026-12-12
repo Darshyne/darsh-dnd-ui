@@ -17,13 +17,20 @@ const HOTSPOT_MAX = 127;
 const IMAGE = /\.(?:svg|png|webp|jpe?g|gif|avif)$/i;
 /** Letters (accents too), digits, space and `_ - . / % ~ +`: no quote, parenthesis, backslash or colon (so no `javascript:`, `data:`). */
 const SAFE = /^[\p{L}\p{N} _\-./%~+]+$/u;
+/**
+ * The Forge's assets library: what its file picker returns (forge-vtt 1.17.0, `ASSETS_LIBRARY_URL_PREFIX` + owner id + path). The one
+ * absolute address kept, written exactly so (lower case, no port, no user info); its path passes the same rules as a local one.
+ */
+const FORGE = "https://assets.forge-vtt.com/";
 
 /**
  * Why a path is refused (B3 shows it): `empty`, `long` (over 256), `scheme` (a `:`, so `https:`, `data:`…), `absolute` (leading `/`),
  * `chars` (a quote, parenthesis, backslash…), `segment` (`..`, `.` or empty), `extension` (not an image); null when kept.
+ * An address of the Forge's assets library (`FORGE`) is judged by its path, so no query, fragment or port can follow.
  */
 export function pathError(path) {
-  const p = (typeof path === "string") ? path.trim() : "";
+  let p = (typeof path === "string") ? path.trim() : "";
+  if ( p.startsWith(FORGE) ) p = p.slice(FORGE.length);
   if ( !p ) return "empty";
   if ( p.length > 256 ) return "long";
   if ( p.includes(":") ) return "scheme";
@@ -35,7 +42,7 @@ export function pathError(path) {
 
 /** The address a browser loads for a pack's image (`route`: Foundry's getRoute); one place for the Bar, the board and the editor. */
 export function servedPath(path, route) {
-  return route(path);
+  return String(path).startsWith(FORGE) ? path : route(path);    // getRoute would put the route prefix before `https:`
 }
 
 /** A path of this Foundry's data kept as is (trimmed), else null: see `pathError`. */
@@ -103,7 +110,7 @@ export function cursorPlan(pack, kinds, route) {
     if ( !/^--[a-z0-9-]+$/.test(variable ?? "") ) continue;   // a custom property name, nothing else
     const entry = own(pack?.cursors, kind) ? pack.cursors[kind] : null;
     const served = entry ? String(servedPath(entry.image, route) ?? "") : "";
-    const safe = served && /^[\p{L}\p{N} _\-./%~+]+$/u.test(served);
+    const safe = served && SAFE.test(served.startsWith(FORGE) ? served.slice(FORGE.length) : served);    // the colon only in FORGE
     plan.push([variable, safe ? `url("${served}") ${entry.x} ${entry.y}` : null]);
   }
   return plan;
