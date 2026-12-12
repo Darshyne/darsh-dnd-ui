@@ -220,9 +220,12 @@ export class LayoutMode {
     applyPositions(this.positions);
   }
 
-  /** A7: the draft saved as a layout file, with Foundry's own download (the theme export's gesture). */
+  /**
+   * A7: the draft saved as a layout file, with Foundry's own download (the theme export's gesture). No name: a file meant for other
+   * tables holds nothing of this client or this world (named layouts, A7b, would bring one).
+   */
   #export() {
-    const data = exportLayout(this.#values(), game.user.name);
+    const data = exportLayout(this.#values(), "");
     foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", `${MODULE_ID}-layout.json`);
   }
 
@@ -231,6 +234,7 @@ export class LayoutMode {
     const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
     const file = await new Promise(resolve => {
       input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
+      input.addEventListener("cancel", () => resolve(null), { once: true });    // the picker closed without a file
       input.click();
     });
     if ( !file ) return;
@@ -255,7 +259,7 @@ export class LayoutMode {
     for ( const { part } of LAYOUT_PARTS ) this.#apply(read.layout, part);
     // The file's words reach the page only as format arguments, which Foundry escapes (notifications.mjs:113): text, never markup.
     if ( read.rejected.length ) ui.notifications.warn("DDU.Layout.ImportRejected", { format: { keys: read.rejected.join(", ") } });
-    ui.notifications.info("DDU.Layout.Imported", { format: { name: read.name || "—" } });
+    ui.notifications.info("DDU.Layout.Imported", { format: { name: read.name || loc("Layout.Unnamed") } });
     return read;
   }
 

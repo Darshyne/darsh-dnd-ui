@@ -681,7 +681,8 @@
       "ImportFormat": "Fichier refusé : ce n'est pas une disposition de DAS · Combat UI. Rien n'a changé.",
       "ImportVersion": "Fichier refusé : version de disposition inconnue. Rien n'a changé.",
       "ImportRejected": "Valeurs écartées du fichier : {keys}",
-      "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir."
+      "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir.",
+      "Unnamed": "sans nom"
     }
   }
 }

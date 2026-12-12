@@ -13,6 +13,11 @@ describe("layout file: round trip", () => {
     expect(file).toMatchObject({ format: LAYOUT_FORMAT, version: 1, name: "Soirée" });
     expect(importLayout(file)).toEqual({ name: "Soirée", layout, rejected: [] });
   });
+  it("the mode's export, with no name: exactly format, version, an empty name and the layout keys", () => {
+    const file = exportLayout({ ...layout, theme: "dark", user: "Alice" }, "");
+    expect(file).toEqual({ format: LAYOUT_FORMAT, version: 1, name: "", layout });
+    expect(Object.keys(file.layout).sort()).toEqual(["fadeBar", "fadeFrieze", "fadeParty", "layoutPositions", "partyPosition", "scaleBar", "scaleFrieze", "scaleParty"]);
+  });
   it("the export holds the layout only, never the theme or anything else", () => {
     expect(Object.keys(exportLayout({ ...layout, theme: "dark", portraitImage: "token" }).layout).sort())
       .toEqual(Object.keys(layout).sort());
