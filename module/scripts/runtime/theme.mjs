@@ -6,7 +6,8 @@ import { MODULE_ID, log, setting } from "../shared.mjs";
 import { applyTheme, migrateThemeToSuite } from "../adapter/theme.mjs";
 import { SUITE_THEME_HOOK, cursorKindsOf } from "../adapter/engine.mjs";
 import { loadPackIcons } from "../adapter/items.mjs";
-import { normalizePack, cursorPlan } from "../core/icon-pack.mjs";
+import { cursorPlan } from "../core/icon-pack.mjs";
+import { packInForce } from "../core/icon-packs.mjs";
 import { getBar } from "./bar.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
@@ -21,6 +22,8 @@ export function registerTheme() {
   hidden("themeLibrary", "user", Array, []);
   // #49 (B2): the table's icon and pointer pack (no window yet: B3), applied on every client at each change.
   game.settings.register(MODULE_ID, "iconPack", { scope: "world", config: false, type: Object, default: {}, onChange: () => applyIconPack() });
+  // #49 (B4): this browser's own named packs and the one in use (config: false, so the settings form never stores one by itself).
+  game.settings.register(MODULE_ID, "iconPacks", { scope: "client", config: false, type: Object, default: {}, onChange: () => applyIconPack() });
   game.settings.registerMenu(MODULE_ID, "themeMenu", {
     name: "DDU.Theme.Menu.Name", label: "DDU.Theme.Menu.Label", hint: "DDU.Theme.Menu.Hint",
     icon: "fa-solid fa-palette", type: ThemeEditor, restricted: false
@@ -46,7 +49,7 @@ export async function startTheme() {
  * lists no kind), then the Bar redrawn with the basic-action icons that loaded.
  */
 export async function applyIconPack() {
-  const pack = normalizePack(setting("iconPack"));
+  const pack = packInForce(setting("iconPacks"), setting("iconPack"));
   const root = document.documentElement;
   for ( const [variable, value] of cursorPlan(pack, cursorKindsOf(), p => foundry.utils.getRoute(p)) ) {
     if ( value ) root.style.setProperty(variable, value);

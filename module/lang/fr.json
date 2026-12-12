@@ -693,7 +693,7 @@
     },
     "Pack": {
       "Title": "Pack d'icônes et de pointeurs",
-      "Intro": "Le pack de la table : il remplace dans la Barre les icônes des actions de base, et sur le plateau les curseurs de situation, chez tous les joueurs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
+      "Intro": "Les packs d'icônes remplacent les icônes des actions de base dans la Barre et les curseurs de situation sur le plateau. Le pack de la table, choisi par le MJ, vaut pour tous ; chaque navigateur peut garder ses propres packs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
       "Actions": "Icônes des actions de base",
       "Cursors": "Curseurs du plateau",
       "CoreDefault": "Icône du Core",
@@ -704,7 +704,7 @@
       "SizeHint": "Image de 32 × 32 pixels conseillée, 128 × 128 au plus. Point actif : le pixel qui vise.",
       "NoCursors": "Curseurs remplaçables à partir d'une version plus récente du Core.",
       "Reading": "Lecture de l'image…",
-      "Missing": "Image introuvable : l'enregistrement est refusé.",
+      "Missing": "Image introuvable sur ce Foundry : l'icône ou le curseur du Core la remplace.",
       "Size": {
         "unknown": "Taille inconnue",
         "tooBig": "Image trop grande : {width} × {height} pixels, {max} × {max} au plus. L'enregistrement est refusé.",
@@ -723,9 +723,9 @@
       "Defaults": "Par défaut",
       "Cancel": "Annuler",
       "Save": "Enregistrer",
-      "Saved": "Pack de la table enregistré.",
+      "Saved": "Packs d'icônes enregistrés.",
       "StillReading": "Lecture d'une image en cours : enregistrement dans un instant.",
-      "SaveRefused": "Enregistrement refusé : une image de curseur est introuvable ou trop grande.",
+      "SaveRefused": "Enregistrement refusé : une image de curseur est trop grande.",
       "Action": {
         "dash": "Pointe",
         "disengage": "Désengagement",
@@ -746,7 +746,31 @@
         "spell": "Sort",
         "outOfRange": "Hors de portée",
         "invalid": "Action impossible"
-      }
+      },
+      "Packs": "Packs",
+      "Edited": "Pack affiché",
+      "Table": "Pack de la table",
+      "Add": "Nouveau pack",
+      "Copy": "Copie du pack de la table",
+      "Remove": "Suppression de ce pack",
+      "RemoveConfirm": "Supprimer le pack « {name} » de ce navigateur ? Rien n'est écrit avant « Enregistrer ».",
+      "Export": "Export de ce pack dans un fichier",
+      "Import": "Import d'un fichier de pack",
+      "Name": "Nom",
+      "Active": "En usage sur ce navigateur",
+      "InForce": "Un pack personnel remplace entièrement celui de la table : ses cases vides montrent l'icône ou le curseur du Core, pas ceux de la table.",
+      "TableLocked": "Le pack de la table est choisi par le MJ. Pour le modifier pour soi, le dupliquer.",
+      "NoBrowse": "Parcours des fichiers non autorisé : chemin à saisir, ou à choisir parmi ceux du pack de la table",
+      "NoBrowseHint": "Sans le droit de parcourir les fichiers : saisie d'un chemin, choix d'un chemin déjà utilisé par le pack de la table (liste dans chaque champ), ou import d'un fichier de pack.",
+      "NewName": "Mon pack",
+      "CopyName": "Copie du pack de la table",
+      "Unnamed": "Pack importé",
+      "NameTaken": "Nom refusé : vide, ou déjà pris par un autre pack.",
+      "TooMany": "{max} packs au plus par navigateur.",
+      "ImportFormat": "Fichier refusé : ce n'est pas un fichier de pack d'icônes. Rien n'a changé.",
+      "ImportVersion": "Fichier refusé : version de pack inconnue. Rien n'a changé.",
+      "ImportRejected": "Entrées écartées du fichier : {keys}",
+      "Imported": "Pack « {name} » chargé : « Enregistrer » pour le garder, « Annuler » pour revenir."
     }
   }
 }

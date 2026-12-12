@@ -19,10 +19,10 @@ describe("fenêtre de réglages", () => {
     expect(new Set(placed).size).toBe(placed.length);
     expect([...placed].sort()).toEqual(visibleKeys().sort());
   });
-  it("every tool has an id; colours and layout are open to all, the table's icon pack is the GM's (#49)", () => {
+  it("every tool has an id, every one open to all (#49 B4: each user keeps icon packs of their own)", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
     expect(tools.map(t => t.id)).toEqual(["theme", "layout", "iconPack"]);
-    expect(tools.filter(t => t.everyone).map(t => t.id)).toEqual(["theme", "layout"]);
+    expect(tools.filter(t => t.everyone).map(t => t.id)).toEqual(["theme", "layout", "iconPack"]);
   });
   it("shows death saves to everyone by default", () => {
     const previousGame = globalThis.game;

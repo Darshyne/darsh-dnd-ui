@@ -693,7 +693,7 @@
     },
     "Pack": {
       "Title": "Icon and pointer pack",
-      "Intro": "The table's pack: it replaces the basic actions' icons in the Bar and the board's situational cursors, for every player. Sheets keep their icons. Nothing changes before saving.",
+      "Intro": "Icon packs replace the basic-action icons in the Bar and the situational cursors on the board. The table's pack is set by the GM for everyone; each browser can keep packs of its own. Sheets keep their icons. Nothing changes before saving.",
       "Actions": "Basic action icons",
       "Cursors": "Board cursors",
       "CoreDefault": "Core icon",
@@ -704,7 +704,7 @@
       "SizeHint": "32 × 32 pixel image advised, 128 × 128 at most. Hotspot: the pixel that aims.",
       "NoCursors": "Cursors can be replaced with a more recent Core.",
       "Reading": "Reading the image…",
-      "Missing": "Image not found: saving is refused.",
+      "Missing": "Image not found on this Foundry: the Core's icon or cursor shows instead.",
       "Size": {
         "unknown": "Unknown size",
         "tooBig": "Image too large: {width} × {height} pixels, {max} × {max} at most. Saving is refused.",
@@ -723,9 +723,9 @@
       "Defaults": "Defaults",
       "Cancel": "Cancel",
       "Save": "Save",
-      "Saved": "Table pack saved.",
+      "Saved": "Icon packs saved.",
       "StillReading": "An image is still being read: save again in a moment.",
-      "SaveRefused": "Saving refused: a cursor image is missing or too large.",
+      "SaveRefused": "Not saved: a cursor image is too large.",
       "Action": {
         "dash": "Dash",
         "disengage": "Disengage",
@@ -746,7 +746,31 @@
         "spell": "Spell",
         "outOfRange": "Out of range",
         "invalid": "Impossible action"
-      }
+      },
+      "Packs": "Packs",
+      "Edited": "Pack shown",
+      "Table": "The table's pack",
+      "Add": "New pack",
+      "Copy": "Duplicate the table's pack",
+      "Remove": "Delete this pack",
+      "RemoveConfirm": "Delete the pack « {name} » from this browser? Nothing is written before « Save ».",
+      "Export": "Export this pack to a file",
+      "Import": "Import a pack file",
+      "Name": "Name",
+      "Active": "In use in this browser",
+      "InForce": "A pack of your own replaces the table's whole: its empty entries show the Core's icon or cursor, not the table's.",
+      "TableLocked": "The table's pack is set by the GM. To change it for yourself, duplicate it.",
+      "NoBrowse": "File browsing not allowed for you: type a path, or pick one the table's pack uses",
+      "NoBrowseHint": "Without the right to browse files: type a path, pick one the table's pack already uses (list in each field), or import a pack file.",
+      "NewName": "My pack",
+      "CopyName": "Copy of the table's pack",
+      "Unnamed": "Imported pack",
+      "NameTaken": "Name refused: empty, or already taken by another pack.",
+      "TooMany": "At most {max} packs per browser.",
+      "ImportFormat": "File refused: not an icon pack file. Nothing changed.",
+      "ImportVersion": "File refused: unknown pack version. Nothing changed.",
+      "ImportRejected": "Entries left out of the file: {keys}",
+      "Imported": "Pack « {name} » loaded: « Save » to keep it, « Cancel » to go back."
     }
   }
 }
