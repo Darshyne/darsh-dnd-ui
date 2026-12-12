@@ -87,16 +87,16 @@ export class LayoutMode {
       </div>`).join("");
     this.root.innerHTML = `
       <div class="ddu-layout__banner" role="toolbar">
-        <strong data-tooltip="${loc("Layout.Grip")}">${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
-        <select name="named" aria-label="${loc("Layout.Named")}" data-tooltip="${loc("Layout.Named")}">${namedOptions("")}</select>
+        <div class="ddu-layout__head"><strong data-tooltip="${loc("Layout.Grip")}">${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span></div>
+        <div class="ddu-layout__line"><select name="named" aria-label="${loc("Layout.Named")}" data-tooltip="${loc("Layout.Named")}">${namedOptions("")}</select>
         <button type="button" data-action="saveAs"><i class="fa-solid fa-floppy-disk"></i> ${loc("Layout.SaveAs")}</button>
         <button type="button" data-action="rename" data-tooltip="${loc("Layout.Rename")}" aria-label="${loc("Layout.Rename")}"><i class="fa-solid fa-pen"></i></button>
-        <button type="button" data-action="delete" data-tooltip="${loc("Layout.Delete")}" aria-label="${loc("Layout.Delete")}"><i class="fa-solid fa-trash"></i></button>
-        ${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
+        <button type="button" data-action="delete" data-tooltip="${loc("Layout.Delete")}" aria-label="${loc("Layout.Delete")}"><i class="fa-solid fa-trash"></i></button></div>
+        <div class="ddu-layout__line">${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
         <button type="button" data-action="export" data-tooltip="${loc("Layout.Export")}" aria-label="${loc("Layout.Export")}"><i class="fa-solid fa-file-export"></i></button>
         <button type="button" data-action="import" data-tooltip="${loc("Layout.Import")}" aria-label="${loc("Layout.Import")}"><i class="fa-solid fa-file-import"></i></button>
         <button type="button" data-action="save"><i class="fa-solid fa-check"></i> ${loc("Layout.Save")}</button>
-        <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button>
+        <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button></div>
       </div>${frames}
       ${["top", "bottom", "left", "right"].map(edge => `<div class="ddu-layout__magnet" data-edge="${edge}" hidden></div>`).join("")}`;
     this.root.addEventListener("click", event => this.#onClick(event));

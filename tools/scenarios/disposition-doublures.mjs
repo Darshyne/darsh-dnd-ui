@@ -81,7 +81,8 @@ export default {
       await open();
       const banner = root()?.querySelector(".ddu-layout__banner"); const b = box(banner);
       const hit = b ? document.elementFromPoint(b.x, b.y) : null;
-      const out = { banner: b, view: { w: window.innerWidth, h: window.innerHeight }, onTop: !!hit && banner.contains(hit) };
+      const out = { banner: b, view: { w: window.innerWidth, h: window.innerHeight }, onTop: !!hit && banner.contains(hit),
+        cap: Math.round(34 * parseFloat(getComputedStyle(document.documentElement).fontSize)) + 1 };    // the banner's 34rem cap
       // #47: every frame control whole on screen (the Party's frame is against the right edge).
       out.cut = [...root().querySelectorAll(".ddu-layout__frame:not([hidden]) > .ddu-layout__name, .ddu-layout__frame:not([hidden]) > .ddu-layout__row")]
         .map(r => r.getBoundingClientRect()).filter(r => (r.left < 0) || (r.top < 0) || (r.right > window.innerWidth) || (r.bottom > window.innerHeight))
@@ -99,8 +100,8 @@ export default {
     }
     ctx.expect(s2?.party?.portraits === 5 && s2?.frieze?.portraits === 5, "2. five sample portraits in the Party's and the Strip's stand-ins");
     const b = s2?.banner;
-    ctx.expect(!!b && Math.abs(b.x - (s2.view.w / 2)) <= 4 && Math.abs(b.y - (s2.view.h / 2)) <= 4 && s2.onTop && (b.w <= s2.view.w - 16) && (b.h < 60),
-      `2. the banner centred in the window (${b?.x}, ${b?.y} for ${s2?.view?.w} × ${s2?.view?.h}), on one line (${b?.w} × ${b?.h}), nothing over it`);
+    ctx.expect(!!b && Math.abs(b.x - (s2.view.w / 2)) <= 4 && Math.abs(b.y - (s2.view.h / 2)) <= 4 && s2.onTop && (b.w <= Math.min(s2.cap, s2.view.w - 16)) && (b.h <= s2.view.h - 16),
+      `2. the banner centred in the window (${b?.x}, ${b?.y} for ${s2?.view?.w} × ${s2?.view?.h}), a compact panel no wider than ${s2?.cap} px, whole on screen (${b?.w} × ${b?.h}), nothing over it`);
     ctx.expect(Array.isArray(s2?.cut) && !s2.cut.length, `2. every frame control whole on screen, the Party on the right (cut: ${JSON.stringify(s2?.cut)})`);
 
     // 3. « Annuler » leaves nothing behind.

@@ -16,7 +16,8 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   font-family: var(--ddu-font-text);
   color: var(--ddu-text);
 }
-/* #47: at the centre of the window (it sat at the top, over the Strip's place), above the frames; it wraps in a narrow window. */
+/* #47: a small panel at the centre of the window (it sat at the top, over the Strip's place), above the frames: the title with its
+   hint, then the named layouts, then table / export / import with Save and Cancel on the right. */
 .ddu-layout__banner {
   position: absolute;
   z-index: 1;
@@ -24,22 +25,21 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   left: 50%;
   transform: translate(-50%, -50%);
   box-sizing: border-box;
-  width: max-content;               /* not the half width left of « left: 50% » */
-  max-width: calc(100vw - 16px);
+  width: min(34rem, calc(100vw - 16px));
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 6px 12px;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 6px 10px 8px;
   background: var(--ddu-bg);
   border: 2px solid var(--ddu-gold);
   border-radius: 6px;
   pointer-events: auto;
 }
-.ddu-layout__banner span { color: var(--ddu-gold-dim); font-size: 0.9em; }
-/* A7b: the named layouts' list at its own width (Foundry's selects take the whole row), so the banner keeps one line. */
-.ddu-layout__banner select[name="named"] { flex: 0 1 auto; width: auto; max-width: 16rem; }
+.ddu-layout__head { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.ddu-layout__head span { color: var(--ddu-gold-dim); font-size: 0.85em; }
+.ddu-layout__line { display: flex; align-items: center; gap: 4px; }
+.ddu-layout__line select[name="named"] { flex: 1 1 auto; width: auto; min-width: 0; }
+.ddu-layout__line [data-action="save"] { margin-left: auto; }    /* Save and Cancel on the right */
 .ddu-layout__frame {
   position: absolute;
   box-sizing: border-box;
