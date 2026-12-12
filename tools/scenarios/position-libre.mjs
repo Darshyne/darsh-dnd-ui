@@ -228,8 +228,11 @@ export default {
       "10. Strip dragged to mid-screen: only its top edge shown during the drag, none after, it stays free");
     ctx.expect(m?.top?.away?.join() === "top" && m.top.during.join() === "top*" && m.top.after.length === 0 && !m.top.free,
       "11. Strip dropped in its top band: the edge lit during the drag only, back into Foundry's flow (no free class)");
-    ctx.expect(m?.bottom?.during?.join() === "bottom*" && !m.bottom.free && !m.stored?.bar && !m.stored?.frieze && !m.barVars && !m.friezeVars,
-      "11. Bar dropped in its bottom band, then « Enregistrer »: Bar and Strip in the never-moved state (no class, no variable, nothing stored)");
+    // #47 (magnets that slide): dropped in its band, a component is glued to its edge where it was dropped (`{ along }`, or nothing
+    // when dropped in the middle), never a free position.
+    const glued = v => (v === undefined) || ((v.x === undefined) && Number.isFinite(v.along));
+    ctx.expect(m?.bottom?.during?.join() === "bottom*" && !m.bottom.free && glued(m.stored?.bar) && glued(m.stored?.frieze) && !m.barVars && !m.friezeVars,
+      `11. Bar dropped in its bottom band, then « Enregistrer »: Bar and Strip glued to their edges, no free class or variable (${JSON.stringify(m?.stored)})`);
 
     const side = await script(`await open();
       const before = game.settings.get("${UI_ID}", "partyPosition");
