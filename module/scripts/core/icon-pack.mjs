@@ -4,7 +4,7 @@
  * Every reader goes through `normalizePack`: unknown keys dropped, hotspots clamped, paths kept only when `cleanPath` accepts them.
  * An empty pack changes nothing.
  */
-export const PACK_FORMAT = "darsh-dnd-ui-pack";
+export const PACK_FORMAT = "darsh-dnd-ui-icon-pack";
 export const PACK_VERSION = 1;
 
 /** The Core's basic actions, by their `basicAction` key (Core `content/actions.mjs`). */
