@@ -2,9 +2,12 @@
  * Colour themes (SPEC §45): settings, the « Interface colours » button in the module settings (open to all: everyone picks
  * their theme; the GM also picks the table's), applied on load, on each change, and when Foundry's light / dark scheme changes.
  */
-import { MODULE_ID, log } from "../shared.mjs";
+import { MODULE_ID, log, setting } from "../shared.mjs";
 import { applyTheme, migrateThemeToSuite } from "../adapter/theme.mjs";
-import { SUITE_THEME_HOOK } from "../adapter/engine.mjs";
+import { SUITE_THEME_HOOK, cursorKindsOf } from "../adapter/engine.mjs";
+import { loadPackIcons } from "../adapter/items.mjs";
+import { normalizePack, cursorPlan } from "../core/icon-pack.mjs";
+import { getBar } from "./bar.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
 
@@ -16,6 +19,8 @@ export function registerTheme() {
   hidden("themeWorldLibrary", "world", Array, []);
   hidden("theme", "user", String, "");
   hidden("themeLibrary", "user", Array, []);
+  // #49 (B2): the table's icon and pointer pack (no window yet: B3), applied on every client at each change.
+  game.settings.register(MODULE_ID, "iconPack", { scope: "world", config: false, type: Object, default: {}, onChange: () => applyIconPack() });
   game.settings.registerMenu(MODULE_ID, "themeMenu", {
     name: "DDU.Theme.Menu.Name", label: "DDU.Theme.Menu.Label", hint: "DDU.Theme.Menu.Hint",
     icon: "fa-solid fa-palette", type: ThemeEditor, restricted: false
@@ -33,4 +38,20 @@ export async function startTheme() {
   applyTheme();
   try { await migrateThemeToSuite(); } catch ( err ) { log.warn("theme: move to the suite's theme failed", err); }
   applyTheme();
+  await applyIconPack();
+}
+
+/**
+ * #49: the pack in force — the Core's cursor variables set on the root (or removed: no entry, an empty pack, an older Core that
+ * lists no kind), then the Bar redrawn with the basic-action icons that loaded.
+ */
+export async function applyIconPack() {
+  const pack = normalizePack(setting("iconPack"));
+  const root = document.documentElement;
+  for ( const [variable, value] of cursorPlan(pack, cursorKindsOf(), p => foundry.utils.getRoute(p)) ) {
+    if ( value ) root.style.setProperty(variable, value);
+    else root.style.removeProperty(variable);
+  }
+  await loadPackIcons(pack.actions);
+  getBar()?.render();
 }

@@ -422,6 +422,12 @@ export function rollBreakdown(actor, request) {
 /** Issue #35 (moteur §381, `api.ui.awaiting`) : le hook que le moteur appelle sur chaque client quand la liste des attentes change. */
 export const AWAITING_HOOK = `${ENGINE_ID}.awaiting`;
 
+/** #49 (Core #417, `api.ui.cursorKinds`): the board's situational cursor kinds `[{ kind, variable, … }]`; [] with an older Core. */
+export function cursorKindsOf() {
+  const list = read("cursorKinds");
+  return Array.isArray(list) ? list : [];
+}
+
 /**
  * Qui la table attend (moteur §381) : la liste publique du moteur, avec ce que ce client en montre (`shown`). Vide avec un moteur plus
  * ancien ou en veille.
