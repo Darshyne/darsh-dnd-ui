@@ -12,6 +12,7 @@
  * Actions de base du moteur : items portant flags["dnd5e-combat"].basicAction (SPEC §4.1).
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
+import { servedPath } from "../core/icon-pack.mjs";
 import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, basicActionOf, isEngineObject, ritualOf } from "./engine.mjs";
 import { log } from "../shared.mjs";
 
@@ -29,7 +30,7 @@ export async function loadPackIcons(actions) {
     const img = new Image();
     img.onload = () => resolve([key, path]);
     img.onerror = () => { log.warn(`icon pack: ${path} could not be loaded, the Core's icon stays`); resolve(null); };
-    img.src = foundry.utils.getRoute(path);
+    img.src = servedPath(path, p => foundry.utils.getRoute(p));
   })));
   packIcons = new Map(loaded.filter(Boolean));
 }

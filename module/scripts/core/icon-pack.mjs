@@ -33,6 +33,11 @@ export function pathError(path) {
   return IMAGE.test(p) ? null : "extension";
 }
 
+/** The address a browser loads for a pack's image (`route`: Foundry's getRoute); one place for the Bar, the board and the editor. */
+export function servedPath(path, route) {
+  return route(path);
+}
+
 /** A path of this Foundry's data kept as is (trimmed), else null: see `pathError`. */
 export function cleanPath(path) {
   return pathError(path) ? null : path.trim();
@@ -97,7 +102,7 @@ export function cursorPlan(pack, kinds, route) {
   for ( const { kind, variable } of Array.isArray(kinds) ? kinds : [] ) {
     if ( !/^--[a-z0-9-]+$/.test(variable ?? "") ) continue;   // a custom property name, nothing else
     const entry = own(pack?.cursors, kind) ? pack.cursors[kind] : null;
-    const served = entry ? String(route(entry.image) ?? "") : "";
+    const served = entry ? String(servedPath(entry.image, route) ?? "") : "";
     const safe = served && /^[\p{L}\p{N} _\-./%~+]+$/u.test(served);
     plan.push([variable, safe ? `url("${served}") ${entry.x} ${entry.y}` : null]);
   }

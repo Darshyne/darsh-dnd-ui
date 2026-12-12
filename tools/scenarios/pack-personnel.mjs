@@ -8,6 +8,8 @@
  *  5. Import from a given object: it lands in the draft as a new pack (unknown keys listed), nothing written before « Enregistrer »;
  *     saved: the browser's packs hold it.
  *  6. A refused file (another format, an unknown version): nothing changes.
+ *  7. A personal pack never shown in the window holds a 512 × 512 cursor: « Enregistrer » is refused all the same (every pack's
+ *     cursor images are read before judging), the window stays open, nothing written.
  * Restored: `iconPack`, `iconPacks`, the token's control.
  */
 const UI_ID = "darsh-dnd-ui";
@@ -126,5 +128,18 @@ export default {
       return { a, b, same: JSON.stringify(start) === JSON.stringify(end), stored: mine().packs.length };`);
     ctx.log(`6. ${JSON.stringify(s6)}`);
     ctx.expect(s6 && s6.a === null && s6.b === null && s6.same && s6.stored === 2, "6. another format, an unknown version: refused, nothing changes");
+
+    // 7. A too-big cursor in a pack not shown.
+    const s7 = await script(`
+      const packs = mine().packs.concat([{ name: "Gros", actions: {}, cursors: { melee: { image: "icons/vtt.png", x: 0, y: 0 } } }]);
+      await game.settings.set("${UI_ID}", "iconPacks", { packs, active: "" });
+      const before = JSON.stringify(mine());
+      await open();
+      const shown = app().element.querySelector('select[name="edit"]')?.value;
+      await press("save"); await pause(800);
+      const open7 = !!app()?.rendered; await app()?.close();
+      return { shown, open: open7, same: JSON.stringify(mine()) === before };`);
+    ctx.log(`7. ${JSON.stringify(s7)}`);
+    ctx.expect(s7?.shown !== "Gros" && s7.open && s7.same, "7. a 512 × 512 cursor in a pack not shown: « Enregistrer » refused, nothing written");
   }
 };

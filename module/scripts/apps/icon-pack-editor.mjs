@@ -8,10 +8,13 @@
  * field), delete (confirmed), choose the one in use here or « the table's »; export and import a pack file (into the draft).
  */
 import { MODULE_ID, loc } from "../shared.mjs";
-import { PACK_ACTIONS, normalizePack, pathError, sizeVerdict, hotspotAt, withEntry, CURSOR_SIZE } from "../core/icon-pack.mjs";
+import { PACK_ACTIONS, normalizePack, pathError, servedPath, sizeVerdict, hotspotAt, withEntry, CURSOR_SIZE } from "../core/icon-pack.mjs";
 import { PACKS_MAX, exportPack, freeName, importPack, normalizePacks } from "../core/icon-packs.mjs";
 import { cleanName } from "../core/layout-file.mjs";
 import { cursorKindsOf } from "../adapter/engine.mjs";
+
+/** The address loaded for a pack's image, as the Bar and the board load it. */
+const served = path => servedPath(path, p => foundry.utils.getRoute(p));
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -39,6 +42,7 @@ export class IconPackEditor extends ApplicationV2 {
   #errors = new Map();
   /** Image sizes read in the browser, by path: `{ width, height }`, `null` while reading, `false` when it failed. */
   #sizes = new Map();
+  #reads = new Map();    // path → the promise of its size being read
 
   get #draft() { return this.#edit ? this.#mine.packs.find(p => p.name === this.#edit) : this.#table; }
   set #draft(pack) {
@@ -68,7 +72,7 @@ export class IconPackEditor extends ApplicationV2 {
       <button type="button" class="icon fa-solid fa-xmark" data-action="clear" data-key="${key}" data-tooltip="${esc(loc("Pack.Clear"))}"${off}></button></div>`;
     const actions = PACK_ACTIONS.map(k => {
       const path = this.#draft.actions[k] ?? "";
-      const img = path ? `<img class="ddu-pack-editor__icon" src="${esc(path)}" alt="">` : `<i class="ddu-pack-editor__icon fa-solid fa-dice-d20"></i>`;
+      const img = path ? `<img class="ddu-pack-editor__icon" src="${esc(served(path))}" alt="">` : `<i class="ddu-pack-editor__icon fa-solid fa-dice-d20"></i>`;
       return `<div class="form-group"><label>${esc(loc(`Pack.Action.${k}`))}</label>${field(`actions.${k}`, path, img)}${note(`actions.${k}`, path, false)}</div>`;
     }).join("");
     const kinds = cursorKindsOf();
@@ -78,7 +82,7 @@ export class IconPackEditor extends ApplicationV2 {
       const size = this.#sizes.get(src);
       const mark = entry && size ? `<span class="ddu-pack-editor__spot" style="left:${(entry.x + 0.5) * PREVIEW / size.width}px;top:${(entry.y + 0.5) * PREVIEW / size.height}px"></span>` : "";
       const preview = `<span class="ddu-pack-editor__cursor" ${entry && !off ? `data-action="hotspot" data-kind="${kind}" data-tooltip="${esc(loc("Pack.HotspotClick"))}"` : ""}>
-        <img src="${esc(src)}" alt="" draggable="false">${mark}</span>`;
+        <img src="${esc(served(src))}" alt="" draggable="false">${mark}</span>`;
       const spot = entry ? `<div class="form-fields ddu-pack-editor__xy"><label>${esc(loc("Pack.Hotspot"))}</label>
         <input type="number" name="cursors.${kind}.x" value="${entry.x}" min="0" max="127" step="1"${off}>
         <input type="number" name="cursors.${kind}.y" value="${entry.y}" min="0" max="127" step="1"${off}></div>` : "";
@@ -158,14 +162,22 @@ export class IconPackEditor extends ApplicationV2 {
     this.render();
   }
 
-  /** An image's size, read once per path in the browser; the window is drawn again once it is known (or missing). */
+  /**
+   * An image's size, read once per path in the browser; the window is drawn again once it is known (or missing). Resolves when it is
+   * known (`#save` waits for every pack's cursor images).
+   */
   #measure(path) {
-    if ( !path || this.#sizes.has(path) ) return;
+    if ( !path ) return Promise.resolve();
+    if ( this.#reads.has(path) ) return this.#reads.get(path);
     this.#sizes.set(path, null);
-    const img = new Image();
-    img.onload = () => { this.#sizes.set(path, { width: img.naturalWidth, height: img.naturalHeight }); this.render(); };
-    img.onerror = () => { this.#sizes.set(path, false); this.render(); };
-    img.src = foundry.utils.getRoute(path);
+    const read = new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { this.#sizes.set(path, { width: img.naturalWidth, height: img.naturalHeight }); this.render(); resolve(); };
+      img.onerror = () => { this.#sizes.set(path, false); this.render(); resolve(); };
+      img.src = served(path);
+    });
+    this.#reads.set(path, read);
+    return read;
   }
 
   /** What the window says of a cursor image's size: reading, missing, refused above 128 px, 32 × 32 advised. */
@@ -275,12 +287,13 @@ export class IconPackEditor extends ApplicationV2 {
   }
 
   /**
-   * Written only if no cursor image is still being read or too big (a missing one is kept: the Core's cursor shows instead).
+   * Written only if no cursor image of any pack is too big (each read first, opened in this window or not; a missing one is kept:
+   * the Core's cursor shows instead).
    * This browser's packs always (if changed); the table's pack by the GM only (if changed).
    */
   static async #save() {
     const images = [this.#table, ...this.#mine.packs].flatMap(p => Object.values(p.cursors).map(c => c.image));
-    if ( images.some(p => this.#sizes.get(p) === null) ) return ui.notifications.warn(loc("Pack.StillReading"));
+    await Promise.all(images.map(p => this.#measure(p)));
     if ( images.some(p => this.#isTooBig(p)) ) return ui.notifications.warn(loc("Pack.SaveRefused"));
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const mine = normalizePacks(this.#mine);
