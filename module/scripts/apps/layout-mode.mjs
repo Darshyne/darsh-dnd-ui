@@ -33,6 +33,7 @@ export class LayoutMode {
   }
 
   constructor({ redraw, place }) {
+    LayoutMode.current = this;    // before the first watch and frame pass, which check it
     this.redraw = redraw;
     this.place = place;
     this.initial = draftFrom(Object.fromEntries(LAYOUT_PARTS.flatMap(p => [[p.scaleKey, setting(p.scaleKey)], [p.fadeKey, setting(p.fadeKey)]])));
@@ -40,6 +41,8 @@ export class LayoutMode {
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
     this.#build();
     document.body.classList.add(BODY_CLASS);
+    this.#watch();
+    this.watcher = setInterval(() => this.#watch(), 250);    // a timer, not a frame: it also runs in a hidden tab
     this.#tick();
   }
 
@@ -104,24 +107,33 @@ export class LayoutMode {
       ? loc("Settings.FadeInherit") : `${this.draft[fadeKey]} %`;
   }
 
-  /** Each frame follows its component (size changes, renders, scene changes); the turn watch closes the mode. */
+  /** Keeps the three components inert (a re-rendered one too), and closes without saving when the character's turn starts. */
+  #watch() {
+    if ( LayoutMode.current !== this ) return;
+    for ( const { part } of LAYOUT_PARTS ) {
+      const element = this.#component(part);
+      if ( element && !element.inert ) element.inert = true;
+    }
+    const turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
+    if ( turn && !this.turn ) {
+      ui.notifications.info(loc("Layout.TurnClosed"));
+      this.cancel();
+      return;
+    }
+    this.turn = turn;
+  }
+
+  /** Each frame follows its component, every frame drawn (size changes, renders, scene changes). */
   #tick() {
     if ( LayoutMode.current !== this ) return;
     for ( const { part } of LAYOUT_PARTS ) {
       const element = this.#component(part);
-      if ( element && !element.inert ) element.inert = true;    // re-rendered elements come back inert too
       const frame = this.root.querySelector(`.ddu-layout__frame[data-part="${part}"]`);
       const rect = element?.getBoundingClientRect();
       const shown = !!rect && (rect.width > 0) && (rect.height > 0);
       frame.hidden = !shown;
       if ( shown ) Object.assign(frame.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
     }
-    const turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
-    if ( turn && !this.turn ) {
-      ui.notifications.info(loc("Layout.TurnClosed"));
-      return this.cancel();
-    }
-    this.turn = turn;
     requestAnimationFrame(() => this.#tick());
   }
 
@@ -141,6 +153,7 @@ export class LayoutMode {
 
   #close() {
     LayoutMode.current = null;
+    clearInterval(this.watcher);
     document.body.classList.remove(BODY_CLASS);
     for ( const { part } of LAYOUT_PARTS ) {
       const element = this.#component(part);
