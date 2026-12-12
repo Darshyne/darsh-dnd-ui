@@ -6,6 +6,7 @@
  * the unchanged settings. Escape is never listened to. The mode closes without saving when the character's turn starts.
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
  * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
+ * #47 correction: an absent component is shown as a stand-in (apps/layout-standins.mjs).
  */
 import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
@@ -14,6 +15,7 @@ import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magn
   partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
 import { exportLayout, importLayout } from "../core/layout-file.mjs";
+import { clearStandIns, isStandIn, syncStandIns } from "./layout-standins.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -67,7 +69,8 @@ export class LayoutMode {
       + `aria-label="${loc(label)}" data-tooltip="${loc(label)}"><i class="fa-solid ${icon}"></i></button>`;
     const frames = LAYOUT_PARTS.map(({ part }) => `
       <div class="ddu-layout__frame" data-part="${part}">
-        <span class="ddu-layout__name">${loc(LABELS[part])} ${button("reset", part, "Layout.Reset", "fa-arrows-to-dot")}</span>
+        <span class="ddu-layout__name">${loc(LABELS[part])} <span class="ddu-layout__sample">${loc("Layout.StandIn")}</span>
+          ${button("reset", part, "Layout.Reset", "fa-arrows-to-dot")}</span>
         <span class="ddu-layout__row">${loc("Layout.Size")} ${button("size", part, "Layout.Smaller", "fa-minus")}
           <output data-value="size"></output>${button("size+", part, "Layout.Larger", "fa-plus")}</span>
         <span class="ddu-layout__row">${loc("Layout.Opacity")} ${button("fade", part, "Layout.Fainter", "fa-minus")}
@@ -291,6 +294,7 @@ export class LayoutMode {
   /** Keeps the three components inert (a re-rendered one too), and closes without saving when the character's turn starts. */
   #watch() {
     if ( LayoutMode.current !== this ) return;
+    if ( syncStandIns(this.place).length ) applyPositions(this.positions);    // #47: an absent component, or one emptied again
     for ( const { part } of LAYOUT_PARTS ) {
       const element = this.#component(part);
       if ( element && !element.inert ) element.inert = true;
@@ -313,6 +317,7 @@ export class LayoutMode {
       const rect = element?.getBoundingClientRect();
       const shown = !!rect && (rect.width > 0) && (rect.height > 0);
       frame.hidden = !shown;
+      frame.classList.toggle("ddu-layout__frame--sample", shown && isStandIn(element));
       if ( shown ) Object.assign(frame.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
     }
     requestAnimationFrame(() => this.#tick());
@@ -366,6 +371,7 @@ export class LayoutMode {
       const element = this.#component(part);
       if ( element ) element.inert = false;
     }
+    clearStandIns();
     this.root.remove();
   }
 }

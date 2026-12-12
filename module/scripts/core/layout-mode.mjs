@@ -84,3 +84,17 @@ export function stepFade(value, direction, generalPercent) {
 export function layoutChanges(initial, draft) {
   return LAYOUT_KEYS.filter(k => String(initial?.[k]) !== String(draft?.[k])).map(k => [k, draft[k]]);
 }
+
+/** #47: how many sample entries a stand-in holds (portraits for the Party, combatants for the Strip). */
+export const SAMPLE_COUNT = 5;
+
+/**
+ * #47: the components the layout mode shows as stand-ins: switched on by their settings, yet not drawn (no combat, no party
+ * member, no character). One switched off by a setting gets none: the user chose not to see it, and a place stored for it
+ * would suggest it will appear.
+ * @param {Record<string, {enabled: boolean, drawn: boolean}>} state   By part (`bar`, `party`, `frieze`).
+ * @returns {string[]}
+ */
+export function standInParts(state) {
+  return LAYOUT_PARTS.map(p => p.part).filter(part => !!state?.[part]?.enabled && !state[part].drawn);
+}

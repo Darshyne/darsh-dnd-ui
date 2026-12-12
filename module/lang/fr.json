@@ -682,7 +682,8 @@
       "ImportVersion": "Fichier refusé : version de disposition inconnue. Rien n'a changé.",
       "ImportRejected": "Valeurs écartées du fichier : {keys}",
       "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir.",
-      "Unnamed": "sans nom"
+      "Unnamed": "sans nom",
+      "StandIn": "(exemple)"
     }
   }
 }

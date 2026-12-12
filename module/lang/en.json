@@ -682,7 +682,8 @@
       "ImportVersion": "File refused: unknown layout version. Nothing changed.",
       "ImportRejected": "Values left out of the file: {keys}",
       "Imported": "Layout « {name} » loaded: « Save » to keep it, « Cancel » to go back.",
-      "Unnamed": "unnamed"
+      "Unnamed": "unnamed",
+      "StandIn": "(example)"
     }
   }
 }

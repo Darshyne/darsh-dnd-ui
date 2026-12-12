@@ -101,3 +101,11 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   background: color-mix(in srgb, var(--ddu-gold) 25%, transparent);
   box-shadow: inset 0 0 12px var(--ddu-gold);
 }
+
+/* #47: a frame over a stand-in says so; the stand-in's samples, quiet. */
+.ddu-layout__sample { display: none; font-weight: normal; font-style: italic; color: var(--ddu-gold-dim); }
+.ddu-layout__frame--sample .ddu-layout__sample { display: inline; }
+.ddu-standin .ddu-portrait { opacity: 0.6; }
+.ddu-standin .ddu-portrait__image img { width: 100%; height: 100%; object-fit: contain; }
+/* The Bar's stand-in: the size of an ordinary character's Bar, in cells (measured on a bench character, 2026-12-12). */
+.ddu-standin__cells { width: calc(var(--ddu-cell) * 25); height: calc(var(--ddu-cell) * 4.2); }
