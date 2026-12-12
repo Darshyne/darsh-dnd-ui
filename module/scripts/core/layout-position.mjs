@@ -121,3 +121,23 @@ export function magnetAt(point, zones) {
   const distance = z => ({ top: point.y - z.top, bottom: z.bottom - point.y, left: point.x - z.left, right: z.right - point.x })[z.edge];
   return inside.sort((a, b) => distance(a) - distance(b))[0]?.edge ?? null;
 }
+
+/**
+ * The Party's side in the draft follows the last gesture only: a drop on a side's magnet gives that side; a drop outside any
+ * magnet, or « Réinitialiser », gives back the stored side.
+ * @param {string} storedSide          The setting `partyPosition`.
+ * @param {string|null} [edge]         The magnet the Party was dropped on, if any.
+ * @returns {string}
+ */
+export function partySideAfter(storedSide, edge = null) {
+  return edge ?? storedSide;
+}
+
+/**
+ * What « Enregistrer » writes for the Party: a side other than the stored one is written and the free position dropped (the
+ * Party's own placement takes it there); otherwise no side, and the free position as drafted.
+ * @returns {{side: string|null, keepPosition: boolean}}
+ */
+export function partySave(draftSide, storedSide) {
+  return draftSide !== storedSide ? { side: draftSide, keepPosition: false } : { side: null, keepPosition: true };
+}

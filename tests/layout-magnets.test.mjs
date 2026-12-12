@@ -2,7 +2,7 @@
  * Layout step A5: magnets (core/layout-position.mjs).
  */
 import { describe, it, expect } from "vitest";
-import { MAGNET_DEPTH, allowedZone, magnetAt, magnetZones } from "../module/scripts/core/layout-position.mjs";
+import { MAGNET_DEPTH, allowedZone, magnetAt, magnetZones, partySave, partySideAfter } from "../module/scripts/core/layout-position.mjs";
 
 const zone = allowedZone({ width: 1920, height: 1080, controlsRight: 88, sidebarLeft: 1620 });
 
@@ -33,5 +33,22 @@ describe("magnets: each component its own edge", () => {
   });
   it("an unknown component has no magnet", () => {
     expect(magnetZones("other", zone)).toEqual([]);
+  });
+});
+
+describe("magnets: what « Enregistrer » writes for the Party (side follows the last gesture)", () => {
+  const stored = "left";
+  const save = (...edges) => partySave(edges.reduce((_, e) => partySideAfter(stored, e), stored), stored);
+  it("snapped on the other side: that side written, no free position", () => {
+    expect(save("right")).toEqual({ side: "right", keepPosition: false });
+  });
+  it("snapped on the other side, then dropped outside any magnet: free position kept, side unchanged", () => {
+    expect(save("right", null)).toEqual({ side: null, keepPosition: true });
+  });
+  it("snapped on the other side, then « Réinitialiser »: nothing written for the side", () => {
+    expect(save("right", undefined)).toEqual({ side: null, keepPosition: true });
+  });
+  it("snapped on the other side, then back on its own side: nothing written for the side", () => {
+    expect(save("right", "left")).toEqual({ side: null, keepPosition: true });
   });
 });

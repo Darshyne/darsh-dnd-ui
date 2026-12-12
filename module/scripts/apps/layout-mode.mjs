@@ -10,8 +10,8 @@
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
-import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions,
-  positionsChanged, toFraction } from "../core/layout-position.mjs";
+import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
+  partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -44,7 +44,7 @@ export class LayoutMode {
     this.draft = { ...this.initial };
     this.initialPositions = normalizePositions(setting("layoutPositions"));
     this.positions = { ...this.initialPositions };
-    this.partySide = setting("partyPosition");    // A5: the Party's side, changed by a drop on the other side's magnet
+    this.partySide = setting("partyPosition");    // A5: the Party's side, set by its last gesture (core partySideAfter)
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
     this.#build();
     document.body.classList.add(BODY_CLASS);
@@ -101,6 +101,7 @@ export class LayoutMode {
     if ( action === "cancel" ) return this.cancel();
     if ( action === "reset" ) {
       delete this.positions[part];
+      if ( part === "party" ) this.partySide = partySideAfter(setting("partyPosition"));
       return applyPositions(this.positions);
     }
     const keys = LAYOUT_PARTS.find(p => p.part === part);
@@ -159,6 +160,7 @@ export class LayoutMode {
       for ( const m of magnets ) m.classList.toggle("ddu-layout__magnet--on", m.dataset.edge === edge);
     }, () => {
       for ( const m of magnets ) { m.hidden = true; m.classList.remove("ddu-layout__magnet--on"); }
+      if ( part === "party" ) this.partySide = partySideAfter(setting("partyPosition"), edge);
       if ( edge ) this.#snap(part, edge, view);
     });
   }
@@ -171,10 +173,8 @@ export class LayoutMode {
   #snap(part, edge, view) {
     if ( (part !== "party") || (edge === setting("partyPosition")) ) {
       delete this.positions[part];
-      if ( part === "party" ) this.partySide = edge;
       return applyPositions(this.positions);
     }
-    this.partySide = edge;
     const zone = currentZone();
     const width = this.#component(part)?.getBoundingClientRect().width ?? 0;
     this.positions[part] = toFraction({ x: edge === "right" ? zone.right - (width / 2) : zone.left + (width / 2), y: view.height / 2 }, view);
@@ -238,8 +238,8 @@ export class LayoutMode {
     }
     this.#close();
     for ( const [key, value] of changes ) await game.settings.set(MODULE_ID, key, value);
-    const side = this.partySide !== setting("partyPosition") ? this.partySide : null;
-    if ( side ) delete positions.party;    // A5: the Party snapped to its other side goes back to its own placement there
+    const { side, keepPosition } = partySave(this.partySide, setting("partyPosition"));
+    if ( !keepPosition ) delete positions.party;    // A5: the Party snapped to its other side goes back to its own placement there
     if ( positionsChanged(this.initialPositions, positions) ) await game.settings.set(MODULE_ID, "layoutPositions", normalizePositions(positions));
     if ( side ) await game.settings.set(MODULE_ID, "partyPosition", side);
     this.redraw();
