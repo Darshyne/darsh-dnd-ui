@@ -8,7 +8,7 @@
  *  5. Import from a given object: it lands in the draft as a new pack (unknown keys listed), nothing written before « Enregistrer »;
  *     saved: the browser's packs hold it.
  *  6. A refused file (another format, an unknown version): nothing changes.
- * Restored: `iconPack`, `iconPacks`, the token's control, Foundry's download helper.
+ * Restored: `iconPack`, `iconPacks`, the token's control.
  */
 const UI_ID = "darsh-dnd-ui";
 
@@ -41,7 +41,6 @@ export default {
       has: game.settings.settings.has("${UI_ID}.iconPacks"), mine: game.settings.settings.has("${UI_ID}.iconPacks") ? mine() : null };`);
     ctx.restore(() => script(`
       await app()?.close();
-      if ( globalThis.__dduSaved ) { foundry.utils.saveDataToFile = globalThis.__dduSaved; delete globalThis.__dduSaved; }
       await game.settings.set("${UI_ID}", "iconPack", args.table ?? {});
       if ( args.has ) await game.settings.set("${UI_ID}", "iconPacks", args.mine ?? {});
       canvas.tokens.releaseAll();
@@ -51,13 +50,13 @@ export default {
     // 1. The table's pack.
     const s1 = await script(`
       await game.settings.set("${UI_ID}", "iconPacks", {});
-      await game.settings.set("${UI_ID}", "iconPack", { actions: { dash: "icons/svg/explosion.svg", dodge: "icons/svg/shield.svg" } });
+      await game.settings.set("${UI_ID}", "iconPack", { actions: { dash: "icons/svg/explosion.svg", dodge: "icons/svg/statue.svg" } });
       canvas.tokens.releaseAll();
       canvas.tokens.get(args.id)?.control({ releaseOthers: true });
       for ( const end = Date.now() + 10000; Date.now() < end; await pause(200) ) if ( bar.element.querySelector(".ddu-cell[data-ref]") ) break;
       return settle();`, { id: druid.id });
     ctx.log(`1. ${JSON.stringify(s1)}`);
-    ctx.expect(/explosion\.svg$/.test(s1?.dash ?? "") && /shield\.svg$/.test(s1?.dodge ?? ""), "1. the table's pack: Dash and Dodge on the Bar");
+    ctx.expect(/explosion\.svg$/.test(s1?.dash ?? "") && /statue\.svg$/.test(s1?.dodge ?? ""), "1. the table's pack: Dash and Dodge on the Bar");
 
     // 2. A personal pack made active: per pack.
     const s2 = await script(`
@@ -65,7 +64,7 @@ export default {
       return settle();`);
     ctx.log(`2. ${JSON.stringify(s2)}`);
     ctx.expect(/fire\.svg$/.test(s2?.dash ?? ""), "2. « Perso » in use: its Dash on the Bar");
-    ctx.expect(!!s2?.dodge && !/shield\.svg$/.test(s2.dodge), `2. Dodge: the Core's icon, not the table's (per pack) (${s2?.dodge})`);
+    ctx.expect(!!s2?.dodge && !/statue\.svg$/.test(s2.dodge), `2. Dodge: the Core's icon, not the table's (per pack) (${s2?.dodge})`);
 
     // 3. « Pack de la table » chosen again in the window.
     const s3 = await script(`
@@ -83,12 +82,18 @@ export default {
 
     // 4. Export caught.
     const s4 = await script(`
-      globalThis.__dduSaved = foundry.utils.saveDataToFile;
-      let caught = null;
-      foundry.utils.saveDataToFile = (data, type, name) => { caught = { data, type, name }; };
-      await open(); await choose("edit", "Perso"); await press("export");
-      foundry.utils.saveDataToFile = globalThis.__dduSaved; delete globalThis.__dduSaved;
-      return caught && { file: JSON.parse(caught.data), type: caught.type, name: caught.name };`);
+      await open(); await choose("edit", "Perso");
+      // foundry.utils is read-only: the download is caught at the Blob and the link Foundry's helper makes (as in disposition-fichier).
+      const blobUrl = URL.createObjectURL, make = document.createElement; let blob = null, name = null;
+      URL.createObjectURL = b => { blob = b; return blobUrl.call(URL, b); };
+      document.createElement = function(tag, ...rest) {
+        const element = make.call(document, tag, ...rest);
+        if ( String(tag).toLowerCase() === "a" ) element.addEventListener("click", e => { name = element.download; e.preventDefault(); });
+        return element;
+      };
+      try { await press("export"); }
+      finally { URL.createObjectURL = blobUrl; document.createElement = make; }
+      return blob && { file: JSON.parse(await blob.text()), type: blob.type, name };`);
     ctx.log(`4. ${JSON.stringify(s4)}`);
     ctx.expect(JSON.stringify(Object.keys(s4?.file ?? {}).sort()) === JSON.stringify(["actions", "cursors", "format", "name", "version"])
       && s4.file.name === "Perso" && s4.file.format === "darsh-dnd-ui-icon-pack" && s4.file.actions?.dash === "icons/svg/fire.svg",

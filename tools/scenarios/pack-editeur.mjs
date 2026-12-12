@@ -60,7 +60,7 @@ export default {
       const today = { dash: dash(), melee: cursor("melee") };
       const el = await open();
       if ( !el ) return { error: "window not open" };
-      return { today, classes: [...el.classList], rows: el.querySelectorAll("[name^=\"actions.\"]:not([name$=\".x\"]), input[name^=\"cursors.\"]:not([name$=\".x\"]):not([name$=\".y\"])").length };`, { id: druid.id }));
+      return { today, classes: [...el.classList], rows: el.querySelectorAll("input[type=text][name^='actions.'], input[type=text][name^='cursors.']").length };`, { id: druid.id }));
     if ( !one.error ) Object.assign(one, await step("fields", `
       await put("actions.dash", "icons/svg/explosion.svg");
       await put("actions.dodge", "https://example.org/a.png");
