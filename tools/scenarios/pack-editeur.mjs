@@ -48,8 +48,10 @@ export default {
       canvas.tokens.releaseAll();
       return true;`, { value: before?.value ?? {} }));
 
-    // 1. Opened from a fresh pack, fields set.
-    const one = await script(`
+    // 1. Opened from a fresh pack, fields set (short page scripts: the window's state carries over between them).
+    const one = {};
+    const step = async (label, code, args) => { const r = await script(code, args); ctx.log(`${label}: ${JSON.stringify(r)}`); return r; };
+    Object.assign(one, await step("open", `
       await game.settings.set("${UI_ID}", "iconPack", {});
       canvas.tokens.releaseAll();
       canvas.tokens.get(args.id)?.control({ releaseOthers: true });
@@ -58,26 +60,26 @@ export default {
       const today = { dash: dash(), melee: cursor("melee") };
       const el = await open();
       if ( !el ) return { error: "window not open" };
-      const out = { today, classes: [...el.classList], rows: el.querySelectorAll(".form-group").length };
+      return { today, classes: [...el.classList], rows: el.querySelectorAll(".form-group").length };`, { id: druid.id }));
+    if ( !one.error ) Object.assign(one, await step("fields", `
       await put("actions.dash", "icons/svg/explosion.svg");
       await put("actions.dodge", "https://example.org/a.png");
-      out.refused = { dodge: field("actions.dodge"), notes: notes() };
+      const refused = { dodge: field("actions.dodge"), notes: notes() };
       await put("cursors.melee", "${CURSOR}");
       await pause(800);
       await put("cursors.melee.x", "5");
       await put("cursors.melee.y", "6");
       await put("cursors.ranged", "icons/svg/sword.svg");
       await pause(1000);
-      out.big = notes();
-      out.whileOpen = { stored: stored(), melee: cursor("melee"), dash: dash() };
+      return { refused, big: notes(), whileOpen: { stored: stored(), melee: cursor("melee"), dash: dash() } };`));
+    if ( !one.error ) Object.assign(one, await step("save", `
       await press("save");
-      out.refusedSave = { open: !!app()?.rendered, stored: stored() };
+      const refusedSave = { open: !!app()?.rendered, stored: stored() };
       await put("cursors.ranged", "");
       await press("save");
       await pause(1500);
       await showCommon();
-      out.saved = { open: !!app()?.rendered, stored: stored(), dash: dash(), melee: cursor("melee"), ranged: cursor("ranged") };
-      return out;`, { id: druid.id });
+      return { refusedSave, saved: { open: !!app()?.rendered, stored: stored(), dash: dash(), melee: cursor("melee"), ranged: cursor("ranged") } };`));
     ctx.log(`1–2. ${JSON.stringify(one)}`);
     if ( !ctx.expect(!!one && !one.error, `the window opened (${one?.error ?? ""})`) ) return;
     ctx.expect(one.classes?.includes("dnd5e2") && (one.rows === 17), `1. a dnd5e2 window, ten icons and seven cursors (${one.rows} rows)`);
