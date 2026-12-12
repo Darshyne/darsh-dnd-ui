@@ -15,7 +15,7 @@ import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, ste
 import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
   partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
-import { exportLayout, importLayout } from "../core/layout-file.mjs";
+import { downloadLayout, makeTableLayout, pickLayoutFile, readLayoutFile, tellLoaded } from "./layout-files.mjs";
 import { clearStandIns, isStandIn, syncStandIns } from "./layout-standins.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
@@ -238,28 +238,15 @@ export class LayoutMode {
     applyPositions(this.positions);
   }
 
-  /**
-   * A7: the draft saved as a layout file, with Foundry's own download (the theme export's gesture). No name: a file meant for other
-   * tables holds nothing of this client or this world (named layouts, A7b, would bring one).
-   */
+  /** A7: the draft saved as a layout file (apps/layout-files.mjs). */
   #export() {
-    const data = exportLayout(this.#values(), "");
-    foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", `${MODULE_ID}-layout.json`);
+    downloadLayout(this.#values());
   }
 
-  /** A7: a layout file chosen by the user, read with Foundry's helper, then loaded into the draft. */
+  /** A7: a layout file chosen by the user, then loaded into the draft. */
   async #import() {
-    const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
-    const file = await new Promise(resolve => {
-      input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
-      input.addEventListener("cancel", () => resolve(null), { once: true });    // the picker closed without a file
-      input.click();
-    });
-    if ( !file ) return;
-    let parsed = null;
-    try { parsed = JSON.parse(await foundry.utils.readTextFromFile(file)); }
-    catch { return ui.notifications.error(loc("Layout.ImportFormat"), { console: false }); }
-    this.load(parsed);
+    const parsed = await pickLayoutFile();
+    if ( parsed ) this.load(parsed);
   }
 
   /**
@@ -267,27 +254,16 @@ export class LayoutMode {
    * changes nothing. Returns what was loaded, or null.
    */
   load(data) {
-    let read;
-    try { read = importLayout(data); }
-    catch ( error ) {
-      // A refused file is the user's, not a fault of the module: told on screen, not logged as an error.
-      ui.notifications.error(loc(error.message === "version" ? "Layout.ImportVersion" : "Layout.ImportFormat"), { console: false });
-      return null;
-    }
+    const read = readLayoutFile(data);
+    if ( !read ) return null;
     for ( const { part } of LAYOUT_PARTS ) this.#apply(read.layout, part);
-    // The file's words reach the page only as format arguments, which Foundry escapes (notifications.mjs:113): text, never markup.
-    if ( read.rejected.length ) ui.notifications.warn("DDU.Layout.ImportRejected", { format: { keys: read.rejected.join(", ") } });
-    ui.notifications.info("DDU.Layout.Imported", { format: { name: read.name || loc("Layout.Unnamed") } });
+    tellLoaded(read);
     return read;
   }
 
-  /** A6: the GM makes the draft the table's layout, after a confirmation; players without a layout of their own follow it. */
-  async #makeTable() {
-    const ok = await foundry.applications.api.DialogV2.confirm({ classes: ["dnd5e2"], window: { title: loc("Layout.MakeTable") },
-      content: `<p>${loc("Layout.MakeTableConfirm")}</p>` });
-    if ( !ok || !game.user.isGM ) return;
-    await game.settings.set(MODULE_ID, "layoutTable", normalizeLayout(this.#values()));
-    ui.notifications.info(loc("Layout.TableSaved"));
+  /** A6: the GM makes the draft the table's layout (apps/layout-files.mjs). */
+  #makeTable() {
+    return makeTableLayout(this.#values());
   }
 
   /** Shows the draft of one component: its scale and resting opacity variables, and the values in its frame. */
