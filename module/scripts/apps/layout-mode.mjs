@@ -13,6 +13,7 @@ import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, ste
 import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
   partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
+import { exportLayout, importLayout } from "../core/layout-file.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -78,6 +79,8 @@ export class LayoutMode {
       <div class="ddu-layout__banner" role="toolbar">
         <strong>${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
         ${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
+        <button type="button" data-action="export" data-tooltip="${loc("Layout.Export")}" aria-label="${loc("Layout.Export")}"><i class="fa-solid fa-file-export"></i></button>
+        <button type="button" data-action="import" data-tooltip="${loc("Layout.Import")}" aria-label="${loc("Layout.Import")}"><i class="fa-solid fa-file-import"></i></button>
         <button type="button" data-action="save"><i class="fa-solid fa-check"></i> ${loc("Layout.Save")}</button>
         <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button>
       </div>${frames}
@@ -102,6 +105,8 @@ export class LayoutMode {
     if ( action === "save" ) return this.save();
     if ( action === "cancel" ) return this.cancel();
     if ( action === "table" ) return this.#makeTable();
+    if ( action === "export" ) return this.#export();
+    if ( action === "import" ) return this.#import();
     if ( action === "reset" ) return this.#reset(part);
     const keys = LAYOUT_PARTS.find(p => p.part === part);
     if ( !keys ) return;
@@ -194,7 +199,12 @@ export class LayoutMode {
 
   /** A6: « Réinitialiser » gives a component the table's values (size, opacity, position; the Party its side), else the defaults. */
   #reset(part) {
-    const table = { ...this.#defaults(), ...normalizeLayout(game.settings.get(MODULE_ID, "layoutTable")) };
+    this.#apply(normalizeLayout(game.settings.get(MODULE_ID, "layoutTable")), part);
+  }
+
+  /** Puts a layout's values for one component into the draft (its missing values: the defaults). A6 reset, A7 import. */
+  #apply(layout, part) {
+    const table = { ...this.#defaults(), ...layout };
     const { scaleKey, fadeKey } = LAYOUT_PARTS.find(p => p.part === part);
     Object.assign(this.draft, { [scaleKey]: table[scaleKey], [fadeKey]: table[fadeKey] });
     this.#preview(part);
@@ -208,6 +218,44 @@ export class LayoutMode {
       }
     }
     applyPositions(this.positions);
+  }
+
+  /** A7: the draft saved as a layout file, with Foundry's own download (the theme export's gesture). */
+  #export() {
+    const data = exportLayout(this.#values(), game.user.name);
+    foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", `${MODULE_ID}-layout.json`);
+  }
+
+  /** A7: a layout file chosen by the user, read with Foundry's helper, then loaded into the draft. */
+  async #import() {
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
+    const file = await new Promise(resolve => {
+      input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
+      input.click();
+    });
+    if ( !file ) return;
+    let parsed = null;
+    try { parsed = JSON.parse(await foundry.utils.readTextFromFile(file)); }
+    catch { return ui.notifications.error(loc("Layout.ImportFormat")); }
+    this.load(parsed);
+  }
+
+  /**
+   * A7: a layout file's content (already parsed, untrusted) into the draft: nothing written before « Enregistrer ». A refused file
+   * changes nothing. Returns what was loaded, or null.
+   */
+  load(data) {
+    let read;
+    try { read = importLayout(data); }
+    catch ( error ) {
+      ui.notifications.error(loc(error.message === "version" ? "Layout.ImportVersion" : "Layout.ImportFormat"));
+      return null;
+    }
+    for ( const { part } of LAYOUT_PARTS ) this.#apply(read.layout, part);
+    // The file's words reach the page only as format arguments, which Foundry escapes (notifications.mjs:113): text, never markup.
+    if ( read.rejected.length ) ui.notifications.warn("DDU.Layout.ImportRejected", { format: { keys: read.rejected.join(", ") } });
+    ui.notifications.info("DDU.Layout.Imported", { format: { name: read.name || "—" } });
+    return read;
   }
 
   /** A6: the GM makes the draft the table's layout, after a confirmation; players without a layout of their own follow it. */

@@ -21,8 +21,9 @@ export const PARTY_SIDES = Object.freeze(["left", "right"]);
 export function normalizeLayout(raw) {
   const out = {};
   if ( !raw || (typeof raw !== "object") ) return out;
+  const own = key => (Object.hasOwn(raw, key) ? raw[key] : undefined);    // never a value inherited from a prototype
   for ( const key of LAYOUT_KEYS ) {
-    const value = raw[key];
+    const value = own(key);
     if ( key.startsWith("scale") ) {
       if ( ((typeof value === "number") || ((typeof value === "string") && (value.trim() !== ""))) && Number.isFinite(Number(value)) ) {
         out[key] = clampScale(value);
@@ -30,8 +31,8 @@ export function normalizeLayout(raw) {
     }
     else if ( FADE_CHOICES.includes(String(value)) && (value !== null) && (value !== undefined) ) out[key] = String(value);
   }
-  if ( raw.layoutPositions && (typeof raw.layoutPositions === "object") ) out.layoutPositions = normalizePositions(raw.layoutPositions);
-  if ( PARTY_SIDES.includes(raw.partyPosition) ) out.partyPosition = raw.partyPosition;
+  if ( own("layoutPositions") && (typeof raw.layoutPositions === "object") ) out.layoutPositions = normalizePositions(raw.layoutPositions);
+  if ( PARTY_SIDES.includes(own("partyPosition")) ) out.partyPosition = raw.partyPosition;
   return out;
 }
 

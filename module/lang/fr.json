@@ -675,7 +675,13 @@
       "Reset": "Réinitialiser : retour à la disposition de la table",
       "MakeTable": "Disposition de la table",
       "MakeTableConfirm": "Cette disposition devient la disposition par défaut de la table : chaque joueur qui n'a pas la sienne la reçoit, et « Réinitialiser » y ramène tout le monde. Les dispositions déjà faites par les joueurs restent les leurs.",
-      "TableSaved": "Disposition de la table enregistrée."
+      "TableSaved": "Disposition de la table enregistrée.",
+      "Export": "Exporter cette disposition (fichier JSON)",
+      "Import": "Importer une disposition (fichier JSON)",
+      "ImportFormat": "Fichier refusé : ce n'est pas une disposition de DAS · Combat UI. Rien n'a changé.",
+      "ImportVersion": "Fichier refusé : version de disposition inconnue. Rien n'a changé.",
+      "ImportRejected": "Valeurs écartées du fichier : {keys}",
+      "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir."
     }
   }
 }

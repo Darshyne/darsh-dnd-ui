@@ -61,7 +61,7 @@ export function fromFraction({ x, y }, { width, height }) {
 export function normalizePositions(stored) {
   const out = {};
   for ( const part of POSITION_PARTS ) {
-    const p = stored?.[part];
+    const p = (stored && Object.hasOwn(stored, part)) ? stored[part] : undefined;    // own values only (A7: untrusted files)
     const ok = v => Number.isFinite(v) && (v >= 0) && (v <= 1);
     if ( p && ok(p.x) && ok(p.y) ) out[part] = { x: p.x, y: p.y };
   }

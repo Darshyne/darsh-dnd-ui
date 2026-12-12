@@ -675,7 +675,13 @@
       "Reset": "Reset: back to the table's layout",
       "MakeTable": "Table layout",
       "MakeTableConfirm": "This layout becomes the table's default layout: every player without a layout of their own gets it, and « Reset » brings everyone back to it. Layouts players already made stay theirs.",
-      "TableSaved": "Table layout saved."
+      "TableSaved": "Table layout saved.",
+      "Export": "Export this layout (JSON file)",
+      "Import": "Import a layout (JSON file)",
+      "ImportFormat": "File refused: not a DAS · Combat UI layout. Nothing changed.",
+      "ImportVersion": "File refused: unknown layout version. Nothing changed.",
+      "ImportRejected": "Values left out of the file: {keys}",
+      "Imported": "Layout « {name} » loaded: « Save » to keep it, « Cancel » to go back."
     }
   }
 }
