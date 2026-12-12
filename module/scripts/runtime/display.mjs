@@ -4,7 +4,7 @@
  * et sur la racine pour le reste, sans réglage) et `--ddu-fade-opacity`
  * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
  */
-import { scaleFor, fadeOpacity } from "../core/scale.mjs";
+import { scaleFor, fadeOpacity, componentFade, FADE_PARTS } from "../core/scale.mjs";
 import { MODULE_ID, SCALE_KEYS, setting } from "../shared.mjs";
 import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
@@ -51,9 +51,19 @@ export async function migrateScale() {
   await game.settings.set(MODULE_ID, "scale", 100);
 }
 
-/** Recalcule `--ddu-fade-opacity` (1 = pas de fondu). */
+/**
+ * Sets `--ddu-fade-opacity` (general setting, 1 = no fade) and, for each component with a value of its own (layout step A2),
+ * `--ddu-fade-opacity-<part>`; a component that follows the general setting has no variable of its own.
+ * @param {number} [percent]   The general setting (passed by its onChange).
+ */
 export function applyFade(percent = setting("fadeOpacity")) {
-  document.documentElement.style.setProperty("--ddu-fade-opacity", String(fadeOpacity(percent)));
+  const root = document.documentElement.style;
+  root.setProperty("--ddu-fade-opacity", String(fadeOpacity(percent)));
+  for ( const { key, variable } of FADE_PARTS ) {
+    const own = componentFade(setting(key));
+    if ( own === null ) root.removeProperty(variable);
+    else root.setProperty(variable, String(own));
+  }
 }
 
 /** Au ready, une fois les trois composants posés : suivi de la taille de la fenêtre, réveil au glisser. */

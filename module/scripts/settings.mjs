@@ -3,6 +3,7 @@
  * (SPEC §9).
  */
 import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
+import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { DEAD_MODES } from "./core/dead-mode.mjs";
@@ -73,6 +74,10 @@ export function registerSettings(rescale, refade, recalendar) {
     default: 50,
     onChange: refade
   });
+  // Layout step A2: a resting opacity per component; "inherit" (default) follows fadeOpacity above (core/scale.mjs).
+  game.settings.register(MODULE_ID, "fadeBar", { ...fadeChoice("fadeBar"), config: true, onChange: () => refade() });
+  game.settings.register(MODULE_ID, "fadeParty", { ...fadeChoice("fadeParty"), config: true, onChange: () => refade() });
+  game.settings.register(MODULE_ID, "fadeFrieze", { ...fadeChoice("fadeFrieze"), config: true, onChange: () => refade() });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {
     name: "DDU.Settings.calendarsHideInCombat.Name", hint: "DDU.Settings.calendarsHideInCombat.Hint",
@@ -215,4 +220,10 @@ export function registerBarSettings(redraw, hotbar) {
   game.settings.register(MODULE_ID, "barCollapsed", {
     scope: "client", config: false, type: Boolean, default: false, onChange: redraw
   });
+}
+
+/** The shared shape of a per-component resting opacity (layout step A2): a client choice, numbers shown as they are. */
+function fadeChoice(key) {
+  const choices = Object.fromEntries(FADE_CHOICES.map(v => [v, v === FADE_INHERIT ? "DDU.Settings.FadeInherit" : v]));
+  return { name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`, scope: "client", type: String, choices, default: FADE_INHERIT };
 }

@@ -249,8 +249,21 @@
         "Hint": "The interface grows and shrinks with the Foundry window: normal size in a 1920 × 1080 window, smaller below, larger above (60% to 200%)."
       },
       "FadeOpacity": {
-        "Name": "Opacity when not hovered (%)",
-        "Hint": "The Bar, the Party and the Strip each fade to this opacity while the mouse is not over them, and come back on hover. The Bar stays opaque during your character's turn. 100%: never faded. Speed and delay follow Foundry's own interface fade (Configure UI)."
+        "Name": "Faded opacity, general (%)",
+        "Hint": "The Bar, the Party and the Strip each fade to this opacity while the mouse is not over them, and come back on hover. The Bar stays opaque during your character's turn. 100%: never faded. Each of the three can have its own value just below. Speed and delay follow Foundry's own interface fade (Configure UI)."
+      },
+      "FadeInherit": "General setting",
+      "fadeBar": {
+        "Name": "Faded opacity: Bar (%)",
+        "Hint": "The Bar's opacity while the mouse is not over it. \"General setting\": the value just above."
+      },
+      "fadeParty": {
+        "Name": "Faded opacity: Party (%)",
+        "Hint": "The Party's opacity while the mouse is not over it. \"General setting\": the value above."
+      },
+      "fadeFrieze": {
+        "Name": "Faded opacity: Strip (%)",
+        "Hint": "The Strip's opacity while the mouse is not over it. \"General setting\": the value above."
       },
       "EnemyHealth": {
         "Name": "Creature Hit Points shown to players",

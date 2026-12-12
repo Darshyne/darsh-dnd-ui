@@ -249,8 +249,21 @@
         "Hint": "L'interface grandit et rétrécit avec la fenêtre de Foundry : taille normale dans une fenêtre de 1920 × 1080, plus petite en dessous, plus grande au-dessus (de 60 % à 200 %)."
       },
       "FadeOpacity": {
-        "Name": "Opacité hors survol (%)",
-        "Hint": "La Barre, le Groupe et la Frise s'estompent chacun jusqu'à cette opacité quand la souris ne les survole pas, et redeviennent nets au survol. La Barre reste nette pendant le tour de votre personnage. 100 % : jamais estompés. Vitesse et délai suivent le fondu de l'interface de Foundry (Configurer l'interface)."
+        "Name": "Opacité hors survol, réglage général (%)",
+        "Hint": "La Barre, le Groupe et la Frise s'estompent jusqu'à cette opacité quand la souris ne les survole pas, et redeviennent nets au survol. La Barre reste nette pendant le tour de votre personnage. 100 % : jamais estompés. Chacun des trois peut avoir sa propre valeur juste en dessous. Vitesse et délai suivent le fondu de l'interface de Foundry (Configurer l'interface)."
+      },
+      "FadeInherit": "Réglage général",
+      "fadeBar": {
+        "Name": "Opacité hors survol : Barre (%)",
+        "Hint": "Opacité de la Barre quand la souris ne la survole pas. « Réglage général » : la valeur juste au-dessus."
+      },
+      "fadeParty": {
+        "Name": "Opacité hors survol : Groupe (%)",
+        "Hint": "Opacité du Groupe quand la souris ne le survole pas. « Réglage général » : la valeur au-dessus."
+      },
+      "fadeFrieze": {
+        "Name": "Opacité hors survol : Frise (%)",
+        "Hint": "Opacité de la Frise quand la souris ne la survole pas. « Réglage général » : la valeur au-dessus."
       },
       "EnemyHealth": {
         "Name": "PV des créatures vus par les joueurs",
