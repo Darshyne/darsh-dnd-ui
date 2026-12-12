@@ -7,6 +7,8 @@
  *  4. Cancel: mode closed, nothing inert, the Bar's size and the Strip's opacity back, no setting written.
  *  5. Opened again, Party + (size) and − (opacity), Save: exactly those two settings written, mode closed.
  *  6. Opened again, the character's turn starts (class `ddu-bar--turn` put on the Bar): closed without saving, with a message.
+ *  7. (A3b) Opened again, the Party's resize handle dragged 20 px down by pointer events: the size shown in the frame and the
+ *     Party's scale follow the drag (same steps and bounds as − / +), nothing written; Cancel: size back, nothing written.
  * Restored: the six settings, the Bar's class, the mode closed.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "<this file>"` (on the bench: `npm run banc:passe -- "<this file>"`).
@@ -114,5 +116,37 @@ export default {
     ctx.log(`6. ${JSON.stringify(s6)}`);
     if ( s6?.skipped ) ctx.log("6. no Bar drawn on this client: turn check not played");
     else ctx.expect(s6 && !s6.on && s6.same, "6. the character's turn starts: mode closed without saving");
+
+    // 7. The Party's resize handle (A3b), dragged by pointer events (the window listens to the moves during the drag).
+    const s7 = await script(`
+      await open();
+      const handle = root()?.querySelector('.ddu-layout__handle[data-part="party"]');
+      const rect = part("party")?.getBoundingClientRect();
+      if ( !handle || !rect?.height ) { await click("cancel"); return { skipped: true }; }
+      const percent = game.settings.get("${UI_ID}", "scaleParty");
+      const scaleBefore = part("party").style.getPropertyValue("--ddu-scale");
+      const h = handle.getBoundingClientRect();
+      const x = h.left + 5, y = h.top + 5;
+      const fire = (target, type, dy) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: y + dy }));
+      fire(handle, "pointerdown", 0); fire(window, "pointermove", 10); fire(window, "pointermove", 20); fire(window, "pointerup", 20);
+      await pause(200);
+      const expected = Math.min(150, Math.max(50, Math.round((percent * (rect.height + 40) / rect.height) / 5) * 5));
+      const shown = root().querySelector('.ddu-layout__frame[data-part="party"] [data-value="size"]').textContent;
+      const scaleDragged = part("party").style.getPropertyValue("--ddu-scale");
+      const written = game.settings.get("${UI_ID}", "scaleParty");
+      fire(window, "pointermove", 80);    // after the end: no longer followed
+      await pause(100);
+      const afterEnd = root().querySelector('.ddu-layout__frame[data-part="party"] [data-value="size"]').textContent;
+      await click("cancel");
+      return { percent, height: rect.height, expected, shown, scaleBefore, scaleDragged, written, afterEnd,
+        scaleCancelled: part("party").style.getPropertyValue("--ddu-scale"), settingCancelled: game.settings.get("${UI_ID}", "scaleParty") };`);
+    ctx.log(`7. ${JSON.stringify(s7)}`);
+    if ( s7?.skipped ) ctx.log("7. no Party drawn on this client: handle check not played");
+    else {
+      ctx.expect(s7 && s7.shown === `${s7.expected} %` && s7.expected !== s7.percent && s7.scaleDragged !== s7.scaleBefore,
+        `7. handle dragged 20 px: size ${s7?.percent} → ${s7?.shown} (expected ${s7?.expected} %), previewed`);
+      ctx.expect(s7 && s7.written === s7.percent && s7.afterEnd === s7.shown, "7. nothing written during the drag, nothing followed after it");
+      ctx.expect(s7 && s7.settingCancelled === s7.percent && s7.scaleCancelled === s7.scaleBefore, "7. cancel: the Party's size back");
+    }
   }
 };
