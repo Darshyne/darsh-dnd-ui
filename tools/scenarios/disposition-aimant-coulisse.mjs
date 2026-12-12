@@ -120,7 +120,8 @@ export default {
     // 5. The Party slid down its right side.
     const s5 = await script(`
       await open(); const start = box("party");
-      const during = await dragTo("party", sidebar() - 20, start.cy + 150);
+      const pointerY = frame("party").getBoundingClientRect().bottom - 6;    // where dragTo grabs the frame
+      const during = await dragTo("party", sidebar() - 20, pointerY + 150);
       await click("save"); await pause(800);
       return { start, during, stored: stored(), party: box("party"), free: free("party") };`);
     ctx.log(`5. ${JSON.stringify(s5)}`);

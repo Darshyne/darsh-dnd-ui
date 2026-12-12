@@ -17,6 +17,8 @@ export function placeComponents(positions) {
     style.removeProperty("--ddu-slide");
     if ( positions?.[part]?.along !== undefined ) {    // #47: glued to its edge, slid along it
       element.classList.remove(FREE);
+      style.removeProperty("--ddu-free-left");
+      style.removeProperty("--ddu-free-top");
       style.setProperty("--ddu-slide", `${slidePixels(element, part, positions[part].along, zone)}px`);
       continue;
     }
