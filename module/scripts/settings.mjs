@@ -3,9 +3,6 @@
  * (SPEC §9).
  */
 import { MODULE_ID, SCALE_KEYS, followsTable, layoutWritten, replayLayout } from "./shared.mjs";
-
-/** A6: a layout setting's reaction, first told to the table-layout follower logic (shared.mjs layoutWritten). */
-const layout = (key, react) => value => { layoutWritten(key, value); return react?.(value); };
 import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
 import { applyPositions } from "./apps/layout-mode.mjs";
 import { POLICIES } from "./core/health.mjs";
@@ -13,6 +10,9 @@ import { GM_SELECT_MODES } from "./core/select.mjs";
 import { DEAD_MODES } from "./core/dead-mode.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
 import { Portrait } from "./apps/portrait.mjs";
+
+/** A6: a layout setting's reaction, first told to the table-layout follower logic (shared.mjs layoutWritten). */
+const layout = (key, react) => value => { layoutWritten(key, value); return react?.(value); };
 
 const refreshAll = () => Portrait.refreshFor(null, { flash: false });
 
