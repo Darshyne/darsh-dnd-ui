@@ -236,7 +236,7 @@ export class LayoutMode {
     if ( !file ) return;
     let parsed = null;
     try { parsed = JSON.parse(await foundry.utils.readTextFromFile(file)); }
-    catch { return ui.notifications.error(loc("Layout.ImportFormat")); }
+    catch { return ui.notifications.error(loc("Layout.ImportFormat"), { console: false }); }
     this.load(parsed);
   }
 
@@ -248,7 +248,8 @@ export class LayoutMode {
     let read;
     try { read = importLayout(data); }
     catch ( error ) {
-      ui.notifications.error(loc(error.message === "version" ? "Layout.ImportVersion" : "Layout.ImportFormat"));
+      // A refused file is the user's, not a fault of the module: told on screen, not logged as an error.
+      ui.notifications.error(loc(error.message === "version" ? "Layout.ImportVersion" : "Layout.ImportFormat"), { console: false });
       return null;
     }
     for ( const { part } of LAYOUT_PARTS ) this.#apply(read.layout, part);
