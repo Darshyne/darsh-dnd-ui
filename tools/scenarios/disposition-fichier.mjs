@@ -36,17 +36,22 @@ export default {
     // 1. Export.
     const s1 = await script(`
       if ( !document.querySelector(".ddu-party") ) return { noParty: true };
-      const before = snapshot();
+      const before = snapshot(), shown = drawn();
       await open(); await click("size+", "party");
       // foundry.utils is a module namespace (read-only): the download is caught where Foundry's helper ends, the Blob and the link.
-      const blobUrl = URL.createObjectURL, linkClick = HTMLAnchorElement.prototype.click; let blob = null, name = null;
+      // Foundry's helper dispatches a click on a link outside the page (client/utils/helpers.mjs:143): the link is caught when made.
+      const blobUrl = URL.createObjectURL, make = document.createElement; let blob = null, name = null;
       URL.createObjectURL = b => { blob = b; return blobUrl.call(URL, b); };
-      HTMLAnchorElement.prototype.click = function() { name = this.download; };
+      document.createElement = function(tag, ...rest) {
+        const element = make.call(document, tag, ...rest);
+        if ( String(tag).toLowerCase() === "a" ) element.addEventListener("click", e => { name = element.download; e.preventDefault(); });
+        return element;
+      };
       try { await click("export"); await pause(300); }
-      finally { URL.createObjectURL = blobUrl; HTMLAnchorElement.prototype.click = linkClick; }
+      finally { URL.createObjectURL = blobUrl; document.createElement = make; }
       const file = blob ? { data: await blob.text(), type: blob.type, name } : null;
       const m = await mode();
-      return { before, file, draft: m?.draft?.scaleParty ?? null };`);
+      return { before, shown, file, draft: m?.draft?.scaleParty ?? null };`);
     if ( s1?.noParty ) { ctx.log("no Party drawn on this client: not applicable"); return; }
     ctx.log(`1. ${JSON.stringify(s1)}`);
     const data = (() => { try { return JSON.parse(s1?.file?.data); } catch { return null; } })();
@@ -86,6 +91,6 @@ export default {
     // 4. « Annuler ».
     const s4 = await script(`await click("cancel"); await pause(300); return { written: snapshot(), now: drawn(), on: !!root() };`);
     ctx.log(`4. ${JSON.stringify(s4)}`);
-    ctx.expect(s4 && !s4.on && (s4.written === s1.before) && (s4.now === s2?.shown), "4. « Annuler »: nothing written, the preview back");
+    ctx.expect(s4 && !s4.on && (s4.written === s1.before) && (s4.now === s1.shown), "4. « Annuler »: nothing written, the preview back");
   }
 };
