@@ -672,7 +672,10 @@
       "Inherit": "Back to the general setting",
       "TurnClosed": "Interface layout closed without saving: your character's turn is starting.",
       "Handle": "Drag to make larger or smaller",
-      "Reset": "Reset: back to its original place"
+      "Reset": "Reset: back to the table's layout",
+      "MakeTable": "Table layout",
+      "MakeTableConfirm": "This layout becomes the table's default layout: every player without a layout of their own gets it, and « Reset » brings everyone back to it. Layouts players already made stay theirs.",
+      "TableSaved": "Table layout saved."
     }
   }
 }

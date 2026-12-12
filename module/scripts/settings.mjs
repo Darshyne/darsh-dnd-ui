@@ -2,7 +2,7 @@
  * Réglages du socle. Les réglages propres à la Barre, au Groupe et à la Frise arrivent avec eux
  * (SPEC §9).
  */
-import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
+import { MODULE_ID, SCALE_KEYS, hasOwnLayout, replayLayout } from "./shared.mjs";
 import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
 import { applyPositions } from "./apps/layout-mode.mjs";
 import { POLICIES } from "./core/health.mjs";
@@ -82,6 +82,10 @@ export function registerSettings(rescale, refade, recalendar) {
   // Layout step A4: free positions, centres in fractions of the window, set in the layout mode only (core/layout-position.mjs).
   game.settings.register(MODULE_ID, "layoutPositions", {
     scope: "client", config: false, type: Object, default: {}, onChange: () => applyPositions()
+  });
+  // A6: the table's layout, set by the GM in the layout mode; a client without a layout of its own follows it (shared.mjs setting).
+  game.settings.register(MODULE_ID, "layoutTable", {
+    scope: "world", config: false, type: Object, default: {}, onChange: () => { if ( !hasOwnLayout() ) replayLayout(); }
   });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {

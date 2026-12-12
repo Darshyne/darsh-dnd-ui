@@ -672,7 +672,10 @@
       "Inherit": "Retour au réglage général",
       "TurnClosed": "Disposition de l'interface fermée sans enregistrement : début du tour de votre personnage.",
       "Handle": "Glisser pour agrandir ou réduire",
-      "Reset": "Réinitialiser : retour à la place d'origine"
+      "Reset": "Réinitialiser : retour à la disposition de la table",
+      "MakeTable": "Disposition de la table",
+      "MakeTableConfirm": "Cette disposition devient la disposition par défaut de la table : chaque joueur qui n'a pas la sienne la reçoit, et « Réinitialiser » y ramène tout le monde. Les dispositions déjà faites par les joueurs restent les leurs.",
+      "TableSaved": "Disposition de la table enregistrée."
     }
   }
 }

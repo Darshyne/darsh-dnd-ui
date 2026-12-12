@@ -7,11 +7,12 @@
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
  * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
  */
-import { MODULE_ID, loc, setting } from "../shared.mjs";
+import { MODULE_ID, hasOwnLayout, loc, replayLayout, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
-import { LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
+import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
 import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
   partySideAfter, positionsChanged, toFraction } from "../core/layout-position.mjs";
+import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -76,6 +77,7 @@ export class LayoutMode {
     this.root.innerHTML = `
       <div class="ddu-layout__banner" role="toolbar">
         <strong>${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
+        ${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
         <button type="button" data-action="save"><i class="fa-solid fa-check"></i> ${loc("Layout.Save")}</button>
         <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button>
       </div>${frames}
@@ -99,11 +101,8 @@ export class LayoutMode {
     const { action, part } = target.dataset;
     if ( action === "save" ) return this.save();
     if ( action === "cancel" ) return this.cancel();
-    if ( action === "reset" ) {
-      delete this.positions[part];
-      if ( part === "party" ) this.partySide = partySideAfter(setting("partyPosition"));
-      return applyPositions(this.positions);
-    }
+    if ( action === "table" ) return this.#makeTable();
+    if ( action === "reset" ) return this.#reset(part);
     const keys = LAYOUT_PARTS.find(p => p.part === part);
     if ( !keys ) return;
     const up = action.endsWith("+") ? 1 : -1;
@@ -181,6 +180,45 @@ export class LayoutMode {
     applyPositions(this.positions);
   }
 
+  /** A6: the module default of every layout setting. */
+  #defaults() {
+    return Object.fromEntries(TABLE_KEYS.map(k => [k, game.settings.settings.get(`${MODULE_ID}.${k}`)?.default]));
+  }
+
+  /** A6: the layout of the draft, as « Enregistrer » would leave it (a Party held on its other side goes to its own placement). */
+  #values() {
+    const positions = { ...this.positions };
+    if ( !partySave(this.partySide, setting("partyPosition")).keepPosition ) delete positions.party;
+    return { ...this.draft, layoutPositions: normalizePositions(positions), partyPosition: this.partySide };
+  }
+
+  /** A6: « Réinitialiser » gives a component the table's values (size, opacity, position; the Party its side), else the defaults. */
+  #reset(part) {
+    const table = { ...this.#defaults(), ...normalizeLayout(game.settings.get(MODULE_ID, "layoutTable")) };
+    const { scaleKey, fadeKey } = LAYOUT_PARTS.find(p => p.part === part);
+    Object.assign(this.draft, { [scaleKey]: table[scaleKey], [fadeKey]: table[fadeKey] });
+    this.#preview(part);
+    const position = table.layoutPositions?.[part];
+    if ( position ) this.positions[part] = position;
+    else delete this.positions[part];
+    if ( part === "party" ) {
+      this.partySide = table.partyPosition;
+      if ( !position && (table.partyPosition !== setting("partyPosition")) ) {
+        return this.#snap(part, table.partyPosition, { width: window.innerWidth, height: window.innerHeight });
+      }
+    }
+    applyPositions(this.positions);
+  }
+
+  /** A6: the GM makes the draft the table's layout, after a confirmation; players without a layout of their own follow it. */
+  async #makeTable() {
+    const ok = await foundry.applications.api.DialogV2.confirm({ classes: ["dnd5e2"], window: { title: loc("Layout.MakeTable") },
+      content: `<p>${loc("Layout.MakeTableConfirm")}</p>` });
+    if ( !ok || !game.user.isGM ) return;
+    await game.settings.set(MODULE_ID, "layoutTable", normalizeLayout(this.#values()));
+    ui.notifications.info(loc("Layout.TableSaved"));
+  }
+
   /** Shows the draft of one component: its scale and resting opacity variables, and the values in its frame. */
   #preview(part) {
     const { scaleKey, fadeKey } = LAYOUT_PARTS.find(p => p.part === part);
@@ -229,7 +267,19 @@ export class LayoutMode {
 
   /** Writes the changed settings, then closes. A moved component is stored where it really is (inside the allowed zone). */
   async save() {
-    const changes = layoutChanges(this.initial, this.draft);
+    // A6: the table's layout exactly (after « Réinitialiser »): the client follows the table again, its own values cleared.
+    if ( (this.partySide !== "hidden") && matchesTable(this.#values(), game.settings.get(MODULE_ID, "layoutTable"), this.#defaults()) ) {
+      this.#close();
+      if ( hasOwnLayout() ) {
+        for ( const key of TABLE_KEYS ) game.settings.storage.get("client").removeItem(`${MODULE_ID}.${key}`);
+        replayLayout();
+      }
+      this.redraw();
+      return applyPositions();
+    }
+    // A6: a client following the table takes a whole copy of its layout at its first change.
+    const following = !hasOwnLayout();
+    const changes = following ? LAYOUT_KEYS.map(k => [k, this.draft[k]]) : layoutChanges(this.initial, this.draft);
     const view = { width: window.innerWidth, height: window.innerHeight };
     const positions = {};
     for ( const part of Object.keys(this.positions) ) {
@@ -240,8 +290,8 @@ export class LayoutMode {
     for ( const [key, value] of changes ) await game.settings.set(MODULE_ID, key, value);
     const { side, keepPosition } = partySave(this.partySide, setting("partyPosition"));
     if ( !keepPosition ) delete positions.party;    // A5: the Party snapped to its other side goes back to its own placement there
-    if ( positionsChanged(this.initialPositions, positions) ) await game.settings.set(MODULE_ID, "layoutPositions", normalizePositions(positions));
-    if ( side ) await game.settings.set(MODULE_ID, "partyPosition", side);
+    if ( following || positionsChanged(this.initialPositions, positions) ) await game.settings.set(MODULE_ID, "layoutPositions", normalizePositions(positions));
+    if ( side || following ) await game.settings.set(MODULE_ID, "partyPosition", side ?? this.partySide);
     this.redraw();
     applyPositions();
   }
