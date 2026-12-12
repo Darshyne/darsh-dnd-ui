@@ -113,7 +113,7 @@ export default {
       await game.settings.set("${UI_ID}", "layoutPositions", args.before ?? {});
       return true;`, { before: s1.before }));
     ctx.expect(!s1.free, "1. the Party has no free position at the start");
-    const home = { x: s1.x, y: s1.y };
+    const home = { x: s1.x, y: s1.y, left: s1.left };
 
     // 2. Drag, preview.
     const s2 = await script(`await open(); await drag(200, 0); return look();`);
@@ -151,7 +151,8 @@ export default {
     // 7. Reset.
     const s7 = await script(`await open(); await click("reset", "party"); await click("save"); return look();`);
     ctx.log(`7. ${JSON.stringify(s7)}`);
-    ctx.expect(s7 && !s7.free && !s7.stored?.party && Math.abs(s7.x - home.x) <= 2 && Math.abs(s7.y - home.y) <= 2,
+    // Since A6, « Réinitialiser » also gives the Party the table's size (else the default): its left edge, where it is anchored, is the check.
+    ctx.expect(s7 && !s7.free && !s7.stored?.party && Math.abs(s7.left - home.left) <= 2 && Math.abs(s7.y - home.y) <= 4,
       "7. « Réinitialiser » then « Enregistrer »: stored centre removed, the Party back in its place of today");
 
     // 8–9. The Bar and the Strip: a token controlled (the Bar draws), a combat started (the Strip draws).
