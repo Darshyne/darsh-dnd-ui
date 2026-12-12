@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { LAYOUT_KEYS, SCALE_RANGE, clampScale, draftFrom, layoutChanges, stepFade, stepScale } from "../module/scripts/core/layout-mode.mjs";
+import { LAYOUT_KEYS, SCALE_RANGE, clampScale, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../module/scripts/core/layout-mode.mjs";
 import { FADE_INHERIT } from "../module/scripts/core/scale.mjs";
 
 const today = { scaleBar: 75, scaleParty: 100, scaleFrieze: 140, fadeBar: "inherit", fadeParty: "40", fadeFrieze: "inherit" };
@@ -48,5 +48,28 @@ describe("layout mode: clamps", () => {
     expect(stepFade(FADE_INHERIT, 1, 100)).toBe("100");
     expect(stepFade("10", -1, 50)).toBe("10");
     expect(stepFade("95", 1, 50)).toBe("100");
+  });
+});
+
+describe("layout mode: resize handle (A3b)", () => {
+  it("grows the setting in the proportion of the displayed size, on both sides of a centred component", () => {
+    expect(scaleFromDrag(100, 400, 20)).toBe(110);     // 400 → 440 px: +10 %
+    expect(scaleFromDrag(100, 400, -20)).toBe(90);
+    expect(scaleFromDrag(100, 400, 10, 1)).toBe(105);  // one side only
+  });
+  it("cancels the window factor: the same drag on a component shown at 1.5× moves the setting the same way", () => {
+    // Setting 80 shown at 1.5 (Adapter à la fenêtre): 480 px wide; +48 px on each side is +20 % of what is shown → 96 → 95.
+    expect(scaleFromDrag(80, 480, 48)).toBe(95);
+    expect(scaleFromDrag(80, 320, 32)).toBe(95);        // same setting shown at 1: same result
+  });
+  it("uses the same steps and bounds as − / +", () => {
+    expect(scaleFromDrag(100, 400, 3)).toBe(100);       // +1.5 %: below half a step
+    expect(scaleFromDrag(140, 400, 400)).toBe(150);
+    expect(scaleFromDrag(60, 400, -190)).toBe(50);
+    expect(scaleFromDrag(100, 400, 2000)).toBe(stepScale(150, 1));
+  });
+  it("keeps the starting size when the component has no size or the distance is unreadable", () => {
+    expect(scaleFromDrag(85, 0, 50)).toBe(85);
+    expect(scaleFromDrag(85, 400, Number.NaN)).toBe(85);
   });
 });

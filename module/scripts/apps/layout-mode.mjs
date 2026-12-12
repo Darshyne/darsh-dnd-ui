@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
-import { LAYOUT_PARTS, draftFrom, layoutChanges, stepFade, stepScale } from "../core/layout-mode.mjs";
+import { LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -64,6 +64,7 @@ export class LayoutMode {
         <span class="ddu-layout__row">${loc("Layout.Opacity")} ${button("fade", part, "Layout.Fainter", "fa-minus")}
           <output data-value="fade"></output>${button("fade+", part, "Layout.Stronger", "fa-plus")}
           ${button("inherit", part, "Layout.Inherit", "fa-rotate-left")}</span>
+        <span class="ddu-layout__handle" data-part="${part}" data-tooltip="${loc("Layout.Handle")}"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span>
       </div>`).join("");
     this.root.innerHTML = `
       <div class="ddu-layout__banner" role="toolbar">
@@ -72,6 +73,9 @@ export class LayoutMode {
         <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button>
       </div>${frames}`;
     this.root.addEventListener("click", event => this.#onClick(event));
+    for ( const handle of this.root.querySelectorAll(".ddu-layout__handle") ) {
+      handle.addEventListener("pointerdown", event => this.#drag(event, handle.dataset.part));
+    }
     document.body.append(this.root);
     for ( const { part } of LAYOUT_PARTS ) this.#preview(part);
   }
@@ -89,6 +93,35 @@ export class LayoutMode {
     else if ( action.startsWith("fade") ) this.draft[keys.fadeKey] = stepFade(this.draft[keys.fadeKey], up, setting("fadeOpacity"));
     else if ( action === "inherit" ) this.draft[keys.fadeKey] = FADE_INHERIT;
     this.#preview(part);
+  }
+
+  /**
+   * Layout step A3b: a resize handle dragged (mouse, pen or finger). The Party follows the vertical distance, the Bar and the Strip
+   * the horizontal one; the size goes through `scaleFromDrag` (same steps and bounds as − / +) into the draft, previewed only.
+   * The move and end listeners live on the window for the drag alone (a fast pointer leaves the small handle).
+   */
+  #drag(event, part) {
+    const { scaleKey } = LAYOUT_PARTS.find(p => p.part === part);
+    const rect = this.#component(part)?.getBoundingClientRect();
+    if ( !rect || (event.button !== 0) ) return;
+    event.preventDefault();
+    const vertical = part === "party";
+    const at = e => (vertical ? e.clientY : e.clientX);
+    const start = { percent: this.draft[scaleKey], size: vertical ? rect.height : rect.width, at: at(event) };
+    const move = e => {
+      const next = scaleFromDrag(start.percent, start.size, at(e) - start.at);
+      if ( next === this.draft[scaleKey] ) return;
+      this.draft[scaleKey] = next;
+      this.#preview(part);
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
 
   /** Shows the draft of one component: its scale and resting opacity variables, and the values in its frame. */

@@ -55,3 +55,21 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
 .ddu-layout__name { font-weight: bold; color: var(--ddu-gold); }
 .ddu-layout__row output { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
 #ddu-layout-mode button { width: auto; min-height: 24px; line-height: 1; padding: 2px 8px; }
+
+/* Layout step A3b: the resize handle, in the frame's bottom-right corner (no browser scroll or zoom under a finger). */
+.ddu-layout__handle {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--ddu-gold);
+  color: var(--ddu-bg);
+  border-radius: 4px 0 4px 0;
+  cursor: nwse-resize;
+  touch-action: none;
+  pointer-events: auto;
+}

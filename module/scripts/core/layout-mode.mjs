@@ -46,6 +46,22 @@ export function stepScale(percent, direction) {
 }
 
 /**
+ * Layout step A3b: the size a resize handle gives. The component's displayed size at the start of the drag grows by the drag
+ * distance on each side it grows from (2 for a centred component: the Bar and the Strip across, the Party up and down), and the
+ * setting follows in the same proportion, so the factor of "Adapter à la fenêtre" cancels out. Same steps and bounds as − / +.
+ * @param {number} startPercent   The setting at the start of the drag.
+ * @param {number} startSize      The displayed width (Bar, Strip) or height (Party) at the start, in pixels.
+ * @param {number} delta          The pointer's distance from its start along that axis, in pixels (right or down: larger).
+ * @param {number} [sides=2]      How many sides the component grows from.
+ * @returns {number}
+ */
+export function scaleFromDrag(startPercent, startSize, delta, sides = 2) {
+  const size = Number(startSize);
+  if ( !(size > 0) || !Number.isFinite(Number(delta)) ) return clampScale(startPercent);
+  return clampScale((clampScale(startPercent) * (size + (sides * Number(delta)))) / size);
+}
+
+/**
  * One step up or down in resting opacity. From "inherit", the step starts at the general setting's value.
  * @param {string} value             A choice of FADE_CHOICES.
  * @param {number} direction         +1 or -1.
