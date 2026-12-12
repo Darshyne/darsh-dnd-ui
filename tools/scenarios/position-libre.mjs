@@ -245,5 +245,22 @@ export default {
       "12. Party dragged to the right edge: both sides shown, the right lit; the side setting untouched before « Enregistrer »");
     ctx.expect(side?.after === "right" && !side.stored?.party && !side.free && (side.sideLeft - side.right) <= 40,
       "12. « Enregistrer »: side setting « right », no free position, the Party in its own placement on the right");
+
+    // 13. The side follows the last gesture only: snapped on the other side (left), then dropped mid-screen, saved: the side is
+    //     unchanged and the Party stays at its free position.
+    const last = await script(`await open();
+      const before = game.settings.get("${UI_ID}", "partyPosition");
+      const left = document.getElementById("scene-controls").getBoundingClientRect().right;
+      const snapped = await dragTo("party", left + 20, window.innerHeight / 2);
+      const dropped = await dragTo("party", window.innerWidth / 2, window.innerHeight / 2);
+      await click("save"); await pause(600);
+      const r = document.querySelector(".ddu-party").getBoundingClientRect();
+      return { before, snapped, dropped, after: game.settings.get("${UI_ID}", "partyPosition"), stored: stored(),
+        free: document.querySelector(".ddu-party").classList.contains("ddu-free"), x: Math.round(r.left + r.width / 2), w: window.innerWidth };`);
+    ctx.log(`13. snapped left, then dropped mid-screen: ${JSON.stringify(last)}`);
+    ctx.expect(last?.snapped?.during?.join() === "left*,right" && !last.dropped?.during?.some(e => e.endsWith("*")),
+      "13. snapped on the other side, then dragged to mid-screen: no edge lit at the drop");
+    ctx.expect(last?.after === last?.before && last?.free && !!last.stored?.party && Math.abs(last.x - last.w / 2) <= 12 && Math.abs(last.stored.party.x * last.w - last.x) <= 5,
+      `13. « Enregistrer »: side setting unchanged (${last?.before} → ${last?.after}), the Party kept at its free position mid-screen`);
   }
 };
