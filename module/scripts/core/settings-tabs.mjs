@@ -6,7 +6,7 @@
 export const TABS = Object.freeze([
   { id: "appearance", icon: "fa-solid fa-palette",
     keys: ["portraitImage", "scaleBar", "scaleFrieze", "scaleParty", "scaleAuto", "fadeOpacity", "fadeBar", "fadeParty", "fadeFrieze", "enemyHealth", "rollWindow", "calendarsHideInCombat"],
-    tools: [{ id: "theme", icon: "fa-solid fa-palette", everyone: true }] },
+    tools: [{ id: "theme", icon: "fa-solid fa-palette", everyone: true }, { id: "layout", icon: "fa-solid fa-up-down-left-right", everyone: true }] },
   { id: "bar", icon: "fa-solid fa-table-cells", keys: ["bar", "barHideHotbar", "barGMHotbar", "barFullTooltips", "barLockPlayers", "barRememberTab", "weaponSets"] },
   { id: "frieze", icon: "fa-solid fa-list-ol",
     keys: ["frieze", "friezeRound", "friezeInitiativeText", "friezeAutoSelect", "friezeAutoSelectGM", "friezePrepToPlayers", "friezeEnemyInitiative", "friezeDeadMode", "friezeDeathSavesPublic", "friezeColors"] },

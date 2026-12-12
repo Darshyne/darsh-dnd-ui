@@ -8,9 +8,10 @@ import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
 import { TABS } from "../core/settings-tabs.mjs";
+import { openLayoutMode } from "./keys.mjs";
 import { settingsWindowRegistrar } from "../adapter/engine.mjs";
 
-const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true) });
+const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true), layout: openLayoutMode });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {

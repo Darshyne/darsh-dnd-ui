@@ -21,8 +21,8 @@ describe("fenêtre de réglages", () => {
   });
   it("chaque outil a un id ; l'éditeur de couleurs est ouvert à tous", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
-    expect(tools.map(t => t.id)).toEqual(["theme"]);
-    expect(tools[0].everyone).toBe(true);
+    expect(tools.map(t => t.id)).toEqual(["theme", "layout"]);
+    expect(tools.every(t => t.everyone)).toBe(true);
   });
   it("shows death saves to everyone by default", () => {
     const previousGame = globalThis.game;

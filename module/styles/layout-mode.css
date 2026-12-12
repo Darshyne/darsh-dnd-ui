@@ -1,0 +1,57 @@
+/*
+ * Layout step A3a (journal §95, #47): « Disposition de l'interface ». A banner at the top with Save / Cancel, and a frame over the
+ * Bar, the Party and the Strip with − / + for size and resting opacity (apps/layout-mode.mjs). Colours only through --ddu-*.
+ */
+
+/* While the mode is on, each component shows its resting opacity (hover no longer brings it to 1), without transition. */
+body.ddu-layout-mode .ddu-bar { opacity: var(--ddu-fade-opacity-bar, var(--ddu-fade-opacity)) !important; transition: none; }
+body.ddu-layout-mode .ddu-party { opacity: var(--ddu-fade-opacity-party, var(--ddu-fade-opacity)) !important; transition: none; }
+body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(--ddu-fade-opacity)) !important; transition: none; }
+
+#ddu-layout-mode {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;           /* only the banner and the frames' controls take the mouse: the board stays usable */
+  z-index: 60;                    /* above the three components (30 to 50) */
+  font-family: var(--ddu-font-text);
+  color: var(--ddu-text);
+}
+.ddu-layout__banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 6px 12px;
+  background: var(--ddu-bg);
+  border: 2px solid var(--ddu-gold);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.ddu-layout__banner span { color: var(--ddu-gold-dim); font-size: 0.9em; }
+.ddu-layout__frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--ddu-gold);
+  background: color-mix(in srgb, var(--ddu-shade) 25%, transparent);
+}
+.ddu-layout__frame[hidden] { display: none; }
+.ddu-layout__frame > .ddu-layout__name,
+.ddu-layout__frame > .ddu-layout__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  margin: 4px;
+  padding: 2px 6px;
+  background: var(--ddu-bg);
+  border: 1px solid var(--ddu-gold-dim);
+  border-radius: 4px;
+  pointer-events: auto;
+}
+.ddu-layout__name { font-weight: bold; color: var(--ddu-gold); }
+.ddu-layout__row output { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+#ddu-layout-mode button { width: auto; min-height: 24px; line-height: 1; padding: 2px 8px; }

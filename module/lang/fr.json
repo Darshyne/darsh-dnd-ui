@@ -184,7 +184,9 @@
         "escape": "Action : S'échapper"
       },
       "PrevWeapons": "Barre : jeu d'armes précédent",
-      "PrevWeaponsHint": "Passe au jeu d'armes précédent."
+      "PrevWeaponsHint": "Passe au jeu d'armes précédent.",
+      "LayoutMode": "Disposition de l'interface",
+      "LayoutModeHint": "Ouverture de la disposition : taille et opacité au repos de la Barre, du Groupe et de la Frise."
     },
     "D20": {
       "Checks": "Caractéristiques",
@@ -570,6 +572,11 @@
           "Name": "Couleurs de l'interface",
           "Hint": "Choisir les couleurs de la Barre, du Groupe et de la Frise : thèmes livrés, les vôtres, ou celui de la table.",
           "Button": "Modifier les couleurs"
+        },
+        "layout": {
+          "Name": "Disposition de l'interface",
+          "Hint": "Taille et opacité au repos de la Barre, du Groupe et de la Frise, réglées à l'écran puis enregistrées ou annulées. Pendant la disposition, leur contenu ne réagit à rien.",
+          "Button": "Ouvrir la disposition"
         }
       }
     },
@@ -647,6 +654,23 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
+    },
+    "Layout": {
+      "Title": "Disposition de l'interface",
+      "Hint": "Barre, Groupe et Frise inactifs jusqu'à l'enregistrement ou l'annulation.",
+      "Save": "Enregistrer",
+      "Cancel": "Annuler",
+      "Bar": "Barre",
+      "Party": "Groupe",
+      "Frieze": "Frise",
+      "Size": "Taille",
+      "Opacity": "Opacité au repos",
+      "Smaller": "Plus petit",
+      "Larger": "Plus grand",
+      "Fainter": "Plus estompé",
+      "Stronger": "Plus net",
+      "Inherit": "Retour au réglage général",
+      "TurnClosed": "Disposition de l'interface fermée sans enregistrement : début du tour de votre personnage."
     }
   }
 }

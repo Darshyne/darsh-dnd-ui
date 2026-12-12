@@ -184,7 +184,9 @@
         "escape": "Action: Escape"
       },
       "PrevWeapons": "Bar: previous weapon set",
-      "PrevWeaponsHint": "Switches to the previous weapon set."
+      "PrevWeaponsHint": "Switches to the previous weapon set.",
+      "LayoutMode": "Interface layout",
+      "LayoutModeHint": "Opens the layout: size and resting opacity of the Bar, the Party and the Strip."
     },
     "D20": {
       "Checks": "Ability Checks",
@@ -570,6 +572,11 @@
           "Name": "Interface colours",
           "Hint": "Choose the colours of the Bar, the Party and the Strip: built-in themes, your own, or the table's.",
           "Button": "Edit colours"
+        },
+        "layout": {
+          "Name": "Interface layout",
+          "Hint": "Size and resting opacity of the Bar, the Party and the Strip, set on screen, then saved or cancelled. While the layout is open, their content does not react.",
+          "Button": "Open the layout"
         }
       }
     },
@@ -647,6 +654,23 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
+    },
+    "Layout": {
+      "Title": "Interface layout",
+      "Hint": "Bar, Party and Strip inactive until you save or cancel.",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "Bar": "Bar",
+      "Party": "Party",
+      "Frieze": "Strip",
+      "Size": "Size",
+      "Opacity": "Resting opacity",
+      "Smaller": "Smaller",
+      "Larger": "Larger",
+      "Fainter": "More faded",
+      "Stronger": "Less faded",
+      "Inherit": "Back to the general setting",
+      "TurnClosed": "Interface layout closed without saving: your character's turn is starting."
     }
   }
 }
