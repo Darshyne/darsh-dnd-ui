@@ -14,8 +14,9 @@ const refreshAll = () => Portrait.refreshFor(null, { flash: false });
 /**
  * @param {Function} rescale   Recalculer l'échelle (`{ auto }` : la valeur qui vient de changer).
  * @param {Function} refade    Recalculer l'opacité hors survol (%).
+ * @param {Function} recalendar Re-apply the calendars-in-combat classes (runtime/calendars.mjs).
  */
-export function registerSettings(rescale, refade) {
+export function registerSettings(rescale, refade, recalendar) {
   // §54 : la fenêtre de jet à la BG3 quand le MJ demande un jet (runtime/roll-window.mjs) ; coupée, celle de dnd5e.
   game.settings.register(MODULE_ID, "rollWindow", {
     name: "DDU.Settings.rollWindow.Name", hint: "DDU.Settings.rollWindow.Hint", scope: "client", config: true, type: Boolean, default: true
@@ -71,6 +72,11 @@ export function registerSettings(rescale, refade) {
     range: { min: 10, max: 100, step: 5 },
     default: 50,
     onChange: refade
+  });
+  // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
+  game.settings.register(MODULE_ID, "calendarsHideInCombat", {
+    name: "DDU.Settings.calendarsHideInCombat.Name", hint: "DDU.Settings.calendarsHideInCombat.Hint",
+    scope: "client", config: true, type: Boolean, default: false, onChange: () => recalendar()
   });
 
   game.settings.register(MODULE_ID, "enemyHealth", {

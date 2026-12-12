@@ -319,6 +319,10 @@
         "edge": "Always against the screen edge",
         "beside": "Always beside the scene controls"
       },
+      "calendarsHideInCombat": {
+        "Name": "Calendars: hide in combat",
+        "Hint": "Hides the calendars of dnd5e, Calendaria and Simple Timekeeping & Calendar while a combat is started on the scene; they come back when it ends."
+      },
       "partyHideInCombat": {
         "Name": "Party: hide in combat",
         "Hint": "Hides the portrait column during combat (the strip is enough)."

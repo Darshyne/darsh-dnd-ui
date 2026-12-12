@@ -319,6 +319,10 @@
         "edge": "Toujours au bord de l'écran",
         "beside": "Toujours à côté des outils de scène"
       },
+      "calendarsHideInCombat": {
+        "Name": "Calendriers : masquer en combat",
+        "Hint": "Cache les calendriers de dnd5e, de Calendaria et de Simple Timekeeping & Calendar pendant un combat démarré sur la scène ; ils reviennent à la fin du combat."
+      },
       "partyHideInCombat": {
         "Name": "Groupe : masquer en combat",
         "Hint": "Cache la colonne des portraits pendant les combats (la frise suffit)."
