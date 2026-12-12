@@ -11,7 +11,8 @@
  *  4. Mode opened again, each frame dragged, the Bar made larger, « Enregistrer »: three centres stored, no stand-in left.
  *  5. The real components made to appear (the Party filled, a combat of five started, a token controlled): each one at its
  *     stored centre, within a few pixels.
- * Restored: `layoutPositions`, `scaleBar`, `partyConnectedOnly`, the combat created, the token released.
+ * The Party is put on the right side: its frame's controls must open toward the inside, whole on screen.
+ * Restored: `layoutPositions`, `scaleBar`, `partyConnectedOnly`, `partyPosition`, the combat created, the token released.
  *
  * Run on the bench: `npm run banc:passe -- --banc auto --module darsh-dnd-ui "<worktree>" "<this file>"`.
  */
@@ -52,7 +53,8 @@ export default {
       await closeNotes();
       if ( game.combats.some(c => c.scene?.id === canvas.scene?.id) ) return { busy: true };
       const before = { positions: stored(), scaleBar: game.settings.get("${UI_ID}", "scaleBar"),
-        connected: game.settings.get("${UI_ID}", "partyConnectedOnly") };
+        connected: game.settings.get("${UI_ID}", "partyConnectedOnly"), side: game.settings.get("${UI_ID}", "partyPosition") };
+      await game.settings.set("${UI_ID}", "partyPosition", "right");    // the Party's frame against the window's right edge
       await game.settings.set("${UI_ID}", "layoutPositions", {});
       await game.settings.set("${UI_ID}", "partyConnectedOnly", true);
       canvas.tokens.releaseAll();
@@ -70,6 +72,7 @@ export default {
       await game.settings.set("${UI_ID}", "layoutPositions", args.positions ?? {});
       await game.settings.set("${UI_ID}", "scaleBar", args.scaleBar);
       await game.settings.set("${UI_ID}", "partyConnectedOnly", args.connected);
+      await game.settings.set("${UI_ID}", "partyPosition", args.side);
       return true;`, s1.before));
     if ( !ctx.expect(PARTS.every(p => !s1.drawn[p]), "1. no combat, the Party empty, no token controlled: the three components absent") ) return;
 
@@ -79,6 +82,10 @@ export default {
       const banner = root()?.querySelector(".ddu-layout__banner"); const b = box(banner);
       const hit = b ? document.elementFromPoint(b.x, b.y) : null;
       const out = { banner: b, view: { w: window.innerWidth, h: window.innerHeight }, onTop: !!hit && banner.contains(hit) };
+      // #47: every frame control whole on screen (the Party's frame is against the right edge).
+      out.cut = [...root().querySelectorAll(".ddu-layout__frame:not([hidden]) > .ddu-layout__name, .ddu-layout__frame:not([hidden]) > .ddu-layout__row")]
+        .map(r => r.getBoundingClientRect()).filter(r => (r.left < 0) || (r.top < 0) || (r.right > window.innerWidth) || (r.bottom > window.innerHeight))
+        .map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]);
       for ( const p of ${JSON.stringify(PARTS)} ) {
         out[p] = { frame: !frame(p)?.hidden && box(frame(p)), comp: box(el(p)), standIn: el(p)?.querySelectorAll(".ddu-standin").length ?? 0,
           portraits: el(p)?.querySelectorAll(".ddu-standin .ddu-portrait").length ?? 0,
@@ -92,8 +99,9 @@ export default {
     }
     ctx.expect(s2?.party?.portraits === 5 && s2?.frieze?.portraits === 5, "2. five sample portraits in the Party's and the Strip's stand-ins");
     const b = s2?.banner;
-    ctx.expect(!!b && Math.abs(b.x - (s2.view.w / 2)) <= 4 && Math.abs(b.y - (s2.view.h / 2)) <= 4 && s2.onTop && (b.w <= s2.view.w - 16) && (b.h < 130),
-      `2. the banner centred in the window (${b?.x}, ${b?.y} for ${s2?.view?.w} × ${s2?.view?.h}), whole on screen in at most two lines (${b?.w} × ${b?.h}), nothing over it`);
+    ctx.expect(!!b && Math.abs(b.x - (s2.view.w / 2)) <= 4 && Math.abs(b.y - (s2.view.h / 2)) <= 4 && s2.onTop && (b.w <= s2.view.w - 16) && (b.h < 60),
+      `2. the banner centred in the window (${b?.x}, ${b?.y} for ${s2?.view?.w} × ${s2?.view?.h}), on one line (${b?.w} × ${b?.h}), nothing over it`);
+    ctx.expect(Array.isArray(s2?.cut) && !s2.cut.length, `2. every frame control whole on screen, the Party on the right (cut: ${JSON.stringify(s2?.cut)})`);
 
     // 3. « Annuler » leaves nothing behind.
     const s3 = await script(`

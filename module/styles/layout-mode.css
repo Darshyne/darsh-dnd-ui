@@ -38,6 +38,8 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   pointer-events: auto;
 }
 .ddu-layout__banner span { color: var(--ddu-gold-dim); font-size: 0.9em; }
+/* A7b: the named layouts' list at its own width (Foundry's selects take the whole row), so the banner keeps one line. */
+.ddu-layout__banner select[name="named"] { flex: 0 1 auto; width: auto; max-width: 16rem; }
 .ddu-layout__frame {
   position: absolute;
   box-sizing: border-box;
@@ -45,6 +47,10 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   background: color-mix(in srgb, var(--ddu-shade) 25%, transparent);
 }
 .ddu-layout__frame[hidden] { display: none; }
+/* #47: against the window's right or bottom edge, the controls open toward the inside (apps/layout-mode.mjs `#inside`). */
+.ddu-layout__frame--end, .ddu-layout__frame--up { display: flex; flex-direction: column; }
+.ddu-layout__frame--end { align-items: flex-end; }
+.ddu-layout__frame--up { justify-content: flex-end; }
 .ddu-layout__frame > .ddu-layout__name,
 .ddu-layout__frame > .ddu-layout__row {
   position: relative;

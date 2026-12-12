@@ -372,8 +372,18 @@ export class LayoutMode {
       frame.hidden = !shown;
       frame.classList.toggle("ddu-layout__frame--sample", shown && isStandIn(element));
       if ( shown ) Object.assign(frame.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      if ( shown ) this.#inside(frame, rect);
     }
     requestAnimationFrame(() => this.#tick());
+  }
+
+  /** #47: a frame's controls open toward the inside of the window when they would run off its right or bottom edge. */
+  #inside(frame, rect) {
+    const rows = [...frame.querySelectorAll(":scope > .ddu-layout__name, :scope > .ddu-layout__row")];
+    const width = Math.max(...rows.map(r => r.offsetWidth)) + 8;
+    const height = rows.reduce((sum, r) => sum + r.offsetHeight + 8, 0);
+    frame.classList.toggle("ddu-layout__frame--end", rect.left + width > window.innerWidth);
+    frame.classList.toggle("ddu-layout__frame--up", rect.top + height > window.innerHeight);
   }
 
   /** Writes the changed settings, then closes. A moved component is stored where it really is (inside the allowed zone). */
