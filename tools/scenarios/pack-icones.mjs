@@ -9,7 +9,7 @@
  */
 const UI_ID = "darsh-dnd-ui";
 const PACK = {
-  format: "darsh-dnd-ui-pack", version: 1,
+  format: "darsh-dnd-ui-icon-pack", version: 1,
   actions: { dash: "icons/svg/explosion.svg", dodge: "icons/svg/no-such-file.svg" },
   cursors: { melee: { image: "icons/svg/sword.svg", x: 4, y: 6 } }
 };
