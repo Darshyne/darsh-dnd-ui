@@ -67,6 +67,8 @@ export default {
       await dialog()?.close();
       args.items.forEach((v, i) => (v === null ? storage.removeItem("${UI_ID}." + KEYS[i]) : storage.setItem("${UI_ID}." + KEYS[i], v)));
       if ( args.has ) await game.settings.set("${UI_ID}", "layoutNamed", args.list ?? []);
+      // The raw values put back are drawn again (each layout setting's own reaction), as the next scenario measures them.
+      (await import("/modules/${UI_ID}/scripts/shared.mjs")).replayLayout();
       return true;`, s1));
     if ( !ctx.expect(s1?.has, "1. the client setting layoutNamed exists") ) return;
 
