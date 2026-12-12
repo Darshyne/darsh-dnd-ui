@@ -2,7 +2,10 @@
  * Réglages du socle. Les réglages propres à la Barre, au Groupe et à la Frise arrivent avec eux
  * (SPEC §9).
  */
-import { MODULE_ID, SCALE_KEYS, hasOwnLayout, replayLayout } from "./shared.mjs";
+import { MODULE_ID, SCALE_KEYS, followsTable, layoutWritten, replayLayout } from "./shared.mjs";
+
+/** A6: a layout setting's reaction, first told to the table-layout follower logic (shared.mjs layoutWritten). */
+const layout = (key, react) => value => { layoutWritten(key, value); return react?.(value); };
 import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
 import { applyPositions } from "./apps/layout-mode.mjs";
 import { POLICIES } from "./core/health.mjs";
@@ -51,7 +54,7 @@ export function registerSettings(rescale, refade, recalendar) {
       type: Number,
       range: { min: 50, max: 150, step: 5 },
       default: 100,
-      onChange: () => rescale()
+      onChange: layout(key, () => rescale())
     });
   }
 
@@ -76,16 +79,16 @@ export function registerSettings(rescale, refade, recalendar) {
     onChange: refade
   });
   // Layout step A2: a resting opacity per component; "inherit" (default) follows fadeOpacity above (core/scale.mjs).
-  game.settings.register(MODULE_ID, "fadeBar", { ...fadeChoice("fadeBar"), config: true, onChange: () => refade() });
-  game.settings.register(MODULE_ID, "fadeParty", { ...fadeChoice("fadeParty"), config: true, onChange: () => refade() });
-  game.settings.register(MODULE_ID, "fadeFrieze", { ...fadeChoice("fadeFrieze"), config: true, onChange: () => refade() });
+  game.settings.register(MODULE_ID, "fadeBar", { ...fadeChoice("fadeBar"), config: true, onChange: layout("fadeBar", () => refade()) });
+  game.settings.register(MODULE_ID, "fadeParty", { ...fadeChoice("fadeParty"), config: true, onChange: layout("fadeParty", () => refade()) });
+  game.settings.register(MODULE_ID, "fadeFrieze", { ...fadeChoice("fadeFrieze"), config: true, onChange: layout("fadeFrieze", () => refade()) });
   // Layout step A4: free positions, centres in fractions of the window, set in the layout mode only (core/layout-position.mjs).
   game.settings.register(MODULE_ID, "layoutPositions", {
-    scope: "client", config: false, type: Object, default: {}, onChange: () => applyPositions()
+    scope: "client", config: false, type: Object, default: {}, onChange: layout("layoutPositions", () => applyPositions())
   });
   // A6: the table's layout, set by the GM in the layout mode; a client without a layout of its own follows it (shared.mjs setting).
   game.settings.register(MODULE_ID, "layoutTable", {
-    scope: "world", config: false, type: Object, default: {}, onChange: () => { if ( !hasOwnLayout() ) replayLayout(); }
+    scope: "world", config: false, type: Object, default: {}, onChange: () => { if ( followsTable() ) replayLayout(); }
   });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {
@@ -156,7 +159,7 @@ export function registerPartySettings(redraw, reattach) {
       right: "DDU.Settings.partyPosition.right",
       hidden: "DDU.Settings.partyPosition.hidden"
     },
-    onChange: reattach
+    onChange: layout("partyPosition", reattach)
   });
   reg("partyPlacement", "client", String, "auto", {
     choices: {

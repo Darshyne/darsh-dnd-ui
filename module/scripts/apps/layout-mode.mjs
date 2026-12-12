@@ -7,7 +7,7 @@
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
  * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
  */
-import { MODULE_ID, hasOwnLayout, loc, replayLayout, setting } from "../shared.mjs";
+import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
 import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions, partySave,
@@ -270,15 +270,17 @@ export class LayoutMode {
     // A6: the table's layout exactly (after « Réinitialiser »): the client follows the table again, its own values cleared.
     if ( (this.partySide !== "hidden") && matchesTable(this.#values(), game.settings.get(MODULE_ID, "layoutTable"), this.#defaults()) ) {
       this.#close();
-      if ( hasOwnLayout() ) {
+      if ( !followsTable() ) {
         for ( const key of TABLE_KEYS ) game.settings.storage.get("client").removeItem(`${MODULE_ID}.${key}`);
+        setFollowsTable(true);
         replayLayout();
       }
       this.redraw();
       return applyPositions();
     }
     // A6: a client following the table takes a whole copy of its layout at its first change.
-    const following = !hasOwnLayout();
+    const following = followsTable();
+    if ( following ) setFollowsTable(false);    // the mode writes the whole copy itself, below
     const changes = following ? LAYOUT_KEYS.map(k => [k, this.draft[k]]) : layoutChanges(this.initial, this.draft);
     const view = { width: window.innerWidth, height: window.innerHeight };
     const positions = {};

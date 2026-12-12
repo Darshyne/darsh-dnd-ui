@@ -2,7 +2,7 @@
  * Layout step A6: the table's layout (core/layout-table.mjs).
  */
 import { describe, it, expect } from "vitest";
-import { TABLE_KEYS, layoutValue, matchesTable, normalizeLayout, ownsLayout } from "../module/scripts/core/layout-table.mjs";
+import { TABLE_KEYS, layoutValue, matchesTable, normalizeLayout, ownsLayout, settleFollower } from "../module/scripts/core/layout-table.mjs";
 
 const defaults = { scaleBar: 100, scaleParty: 100, scaleFrieze: 100, fadeBar: "inherit", fadeParty: "inherit", fadeFrieze: "inherit",
   layoutPositions: {}, partyPosition: "left" };
@@ -49,5 +49,29 @@ describe("table layout: « Réinitialiser » then « Enregistrer » follows the 
   it("one value apart: no match", () => {
     expect(matchesTable({ ...defaults, ...table, scaleBar: 125 }, table, defaults)).toBe(false);
     expect(matchesTable({ ...defaults, ...table, layoutPositions: {} }, table, defaults)).toBe(false);
+  });
+});
+
+describe("table layout: a follower's setting written outside the layout mode", () => {
+  const table = { scaleBar: 120, fadeFrieze: "70", layoutPositions: { bar: { x: 0.5, y: 0.8 } }, partyPosition: "right" };
+  it("one real change: every other key the table sets is copied, the client has its own layout", () => {
+    expect(settleFollower({ written: { fadeParty: "60" }, defaults, table })).toEqual({ following: false, remove: [],
+      write: [["scaleBar", 120], ["fadeFrieze", "70"], ["layoutPositions", { bar: { x: 0.5, y: 0.8 } }], ["partyPosition", "right"]] });
+  });
+  it("the settings window submitted untouched (every field at its default): removed again, still following", () => {
+    const untouched = { scaleBar: 100, fadeBar: "inherit", scaleParty: 100, fadeParty: "inherit", scaleFrieze: 100, fadeFrieze: "inherit", partyPosition: "left" };
+    expect(settleFollower({ written: untouched, defaults, table })).toEqual({ following: true, remove: Object.keys(untouched), write: [] });
+  });
+  it("the same window with one field changed: that field kept, the untouched ones replaced by the table's values", () => {
+    const r = settleFollower({ written: { scaleBar: 100, scaleParty: 90, fadeFrieze: "inherit" }, defaults, table });
+    expect(r.following).toBe(false);
+    expect(r.write).toEqual([["scaleBar", 120], ["fadeFrieze", "70"], ["layoutPositions", { bar: { x: 0.5, y: 0.8 } }], ["partyPosition", "right"]]);
+  });
+  it("the Party set to « hidden »: its side is the client's, sizes, opacities and positions copied", () => {
+    const r = settleFollower({ written: { partyPosition: "hidden" }, defaults, table });
+    expect(r.write.map(([k]) => k)).toEqual(["scaleBar", "fadeFrieze", "layoutPositions"]);
+  });
+  it("the table's layout empty: nothing copied", () => {
+    expect(settleFollower({ written: { fadeParty: "60" }, defaults, table: {} })).toEqual({ following: false, remove: [], write: [] });
   });
 });

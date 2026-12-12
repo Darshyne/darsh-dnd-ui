@@ -68,3 +68,20 @@ export function matchesTable(values, table, defaults) {
   const mine = { ...defaults, ...normalizeLayout(values) };
   return TABLE_KEYS.every(k => JSON.stringify(mine[k]) === JSON.stringify(target[k]));
 }
+
+/**
+ * What becomes of layout settings written, outside the layout mode, on a client that was following the table (the settings window
+ * writes every field it shows, even untouched: config.mjs:252, and client-settings.mjs:318 then stores it).
+ * - Only values equal to the module defaults (fields left as they were): they are removed again, the client still follows.
+ * - At least one real change: the client takes a whole copy of the table's layout for every other key, so nothing else moves; it
+ *   has its own layout from then on. A Party set to "hidden" is such a change: the side is then the client's, the rest copied.
+ * @param {{written: object, defaults: object, table: object}} state   `written`: key → value written while following.
+ * @returns {{following: boolean, remove: string[], write: Array<[string, *]>}}
+ */
+export function settleFollower({ written, defaults, table }) {
+  const keys = Object.keys(written ?? {}).filter(k => TABLE_KEYS.includes(k));
+  const real = keys.filter(k => JSON.stringify(written[k]) !== JSON.stringify(defaults?.[k]));
+  if ( !real.length ) return { following: true, remove: keys, write: [] };
+  const fromTable = normalizeLayout(table);
+  return { following: false, remove: [], write: TABLE_KEYS.filter(k => !real.includes(k) && (k in fromTable)).map(k => [k, fromTable[k]]) };
+}
