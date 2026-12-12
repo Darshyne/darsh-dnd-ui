@@ -20,17 +20,13 @@ const PRELUDE = `
   const parts = ${JSON.stringify(Object.keys(PARTS))};
   const el = part => document.querySelector(".ddu-" + part);
   const read = () => Object.fromEntries(parts.map(p => [p, Math.round(Number(getComputedStyle(el(p)).opacity) * 100) / 100]));
-  // Wait until the fade transition is over (Foundry's own UI fade delay and duration): two equal readings in a row.
+  // The fade transition is switched off on the three components for the whole scenario (inline style, removed at the end), so
+  // the computed opacity is the resting value at once; a component under the mouse or awake would read 1 by design: logged.
   const settle = async () => {
-    let last = null;
-    for ( let i = 0; i < 40; i++ ) {
-      await pause(150);
-      const now = JSON.stringify(read());
-      if ( now === last ) break;
-      last = now;
-    }
+    await pause(200);
     const root = document.documentElement.style;
-    return { opacity: read(), vars: parts.filter(p => root.getPropertyValue("--ddu-fade-opacity-" + p) !== "") };
+    const awake = parts.filter(p => el(p).matches(":hover, .ddu-awake, .ddu-bar--turn"));
+    return { opacity: read(), vars: parts.filter(p => root.getPropertyValue("--ddu-fade-opacity-" + p) !== ""), awake };
   };
   const set = async (values) => { for ( const [k, v] of Object.entries(values) ) await game.settings.set("${UI_ID}", k, v); return settle(); };
 `;
@@ -57,11 +53,13 @@ export default {
         document.body.prepend(div);
         standIns.push(p);
       }
+      for ( const p of parts ) { el(p).style.transition = "none"; el(p).dataset.dasBenchFade = "1"; }
       return { before, standIns };`);
     ctx.log(`start: ${JSON.stringify(start)}`);
     ctx.restore(() => script(`
       document.querySelectorAll('[data-das-bench="fade"]').forEach(e => e.remove());
       document.querySelectorAll(".ddu-bench-skip").forEach(e => e.classList.remove("ddu-bench-skip"));
+      document.querySelectorAll("[data-das-bench-fade]").forEach(e => { e.style.transition = ""; delete e.dataset.dasBenchFade; });
       for ( const [k, v] of Object.entries(args.before) ) await game.settings.set("${UI_ID}", k, v);
       return true;`, { before: start?.before ?? {} }));
 
