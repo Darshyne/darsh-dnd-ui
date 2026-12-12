@@ -319,6 +319,10 @@
         "edge": "Sempre junto à borda da tela",
         "beside": "Sempre ao lado dos controles da cena"
       },
+      "calendarsHideInCombat": {
+        "Name": "Calendários: ocultar durante o combate",
+        "Hint": "Oculta os calendários do dnd5e, do Calendaria e do Simple Timekeeping & Calendar enquanto houver um combate em andamento na cena; eles reaparecem quando ele termina."
+      },
       "partyHideInCombat": {
         "Name": "Grupo: ocultar durante o combate",
         "Hint": "Oculta a coluna de retratos durante o combate (a faixa de iniciativa já mostra os combatentes)."
