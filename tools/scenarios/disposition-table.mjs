@@ -3,8 +3,12 @@
  *  1. A fresh client: every layout setting removed from this client's storage, the table's layout empty.
  *  2. Mode opened, Party size +2 steps, « Disposition de la table », confirmed, « Annuler »: the table's layout holds the Party's
  *     size; nothing stored on the client; the client follows it (the Party's size in force and drawn).
- *  3. A client with a layout of its own (one setting written): the GM changes the table's layout again: this client does not move.
+ *  3. A client with a layout of its own (one setting changed, the rest copied from the table): the GM changes the table's layout
+ *     again: this client does not move.
  *  4. « Réinitialiser » on the three frames, « Enregistrer »: the client's own values cleared, it follows the table again.
+ *  5. The settings window submitted untouched (every field written with the value it shows, config.mjs:252): still following.
+ *  6. One layout setting written from outside the mode (as the settings window does): the client takes a whole copy of the table's
+ *     layout, the other components keep the table's values; a later change of the table's layout moves it no more.
  * Restored: this client's stored layout settings and the table's layout as they were, the page reloaded.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "<this file>"` (on the bench: `npm run banc:passe -- "<this file>"`).
@@ -52,6 +56,8 @@ export default {
       const raw = Object.fromEntries(KEYS.map(k => [k, storage.getItem("${UI_ID}." + k)]));
       const table = hasTable() ? game.settings.get("${UI_ID}", "layoutTable") : null;
       for ( const k of KEYS ) storage.removeItem("${UI_ID}." + k);
+      // As a fresh client: the module's in-memory follower state put back too (read once per load otherwise).
+      (await import("/modules/${UI_ID}/scripts/shared.mjs")).setFollowsTable?.(true);
       if ( hasTable() ) await game.settings.set("${UI_ID}", "layoutTable", {});
       await pause(300);
       return { raw, table, has: hasTable(), ...look() };`);
@@ -87,15 +93,15 @@ export default {
 
     // 3. A client with a layout of its own does not move when the table's layout changes.
     const s3 = await script(`
-      await game.settings.set("${UI_ID}", "scaleBar", 100);
-      await pause(300);
+      await game.settings.set("${UI_ID}", "scaleBar", 105);
+      await pause(800);
       const before = look();
       await game.settings.set("${UI_ID}", "layoutTable", { scaleParty: 130, partyPosition: "right" });
       await pause(600);
       return { before, after: look(), side: document.querySelector(".ddu-party").classList.contains("ddu-party--right") };`);
     ctx.log(`3. ${JSON.stringify(s3)}`);
-    ctx.expect(s3?.before?.stored?.join() === "scaleBar" && s3.before.drawn === s1.drawn,
-      "3. one setting written: the client has its own layout (its defaults, not the table's)");
+    ctx.expect(s3?.before?.stored?.includes("scaleBar") && s3.before.drawn === s2?.drawn && s3.before.table?.scaleParty === 110,
+      "3. one setting changed: the client has its own layout, a copy of the table's (the Party stays at the table's size)");
     ctx.expect(s3?.after?.drawn === s3?.before?.drawn && !s3.side, "3. the GM changes the table's layout: this client's Party does not move");
 
     // 4. « Réinitialiser » on the three frames, « Enregistrer »: follows the table again.
@@ -107,5 +113,29 @@ export default {
     ctx.log(`4. ${JSON.stringify(s4)}`);
     ctx.expect(s4 && !s4.stored.length, "4. « Réinitialiser » ×3 then « Enregistrer »: the client's own values cleared");
     ctx.expect(s4?.drawn !== s3?.after?.drawn && s4.side, `4. it follows the table again: Party at the table's size (${s4?.drawn}) and on its side (right)`);
+    // 5. The settings window submitted untouched: each layout field written with the value it shows.
+    const s5 = await script(`
+      await game.settings.set("${UI_ID}", "layoutTable", { scaleBar: 120, scaleParty: 130, fadeFrieze: "70", partyPosition: "right" });
+      await pause(400);
+      for ( const k of ["scaleBar", "fadeBar", "scaleParty", "fadeParty", "scaleFrieze", "fadeFrieze", "partyPosition"] ) {
+        await game.settings.set("${UI_ID}", k, game.settings.get("${UI_ID}", k));
+      }
+      await pause(800);
+      return { ...look(), side: document.querySelector(".ddu-party").classList.contains("ddu-party--right") };`);
+    ctx.log(`5. ${JSON.stringify(s5)}`);
+    ctx.expect(s5 && !s5.stored.length && s5.side, `5. settings window submitted untouched: nothing stays stored, still following (${s5?.stored})`);
+
+    // 6. One real change from outside the mode.
+    const s6 = await script(`
+      await game.settings.set("${UI_ID}", "fadeParty", "60");
+      await pause(800);
+      const raw = Object.fromEntries(KEYS.map(k => [k, game.settings.get("${UI_ID}", k)]));
+      await game.settings.set("${UI_ID}", "layoutTable", { scaleBar: 140 });
+      await pause(600);
+      return { ...look(), raw, after: game.settings.get("${UI_ID}", "scaleBar"), side: document.querySelector(".ddu-party").classList.contains("ddu-party--right") };`);
+    ctx.log(`6. ${JSON.stringify(s6)}`);
+    ctx.expect(s6?.raw?.fadeParty === "60" && s6.raw.scaleBar === 120 && s6.raw.scaleParty === 130 && s6.raw.fadeFrieze === "70"
+      && s6.raw.partyPosition === "right", "6. one setting written outside the mode: the other values are the table's, copied on the client");
+    ctx.expect(s6?.after === 120 && s6.side, "6. the table's layout changed afterwards: this client keeps its copy");
   }
 };
