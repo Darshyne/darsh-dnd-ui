@@ -52,3 +52,33 @@ describe("icon and pointer pack (#49, B2)", () => {
     expect(cursorPlan(pack, KINDS.slice(0, 1), () => 'x") 0 0, auto')).toEqual([["--dnd5e-combat-cursor-move", null]]);
   });
 });
+
+describe("icon pack editor, pure part (#49, B3)", async () => {
+  const { pathError, sizeVerdict, hotspotAt, withEntry } = await import("../module/scripts/core/icon-pack.mjs");
+
+  it("the reason a path is refused", () => {
+    expect(["", "a".repeat(260) + ".png", "https://x.org/a.png", "/icons/a.png", 'a".png', "icons/../a.png", "icons/a.txt"].map(pathError))
+      .toEqual(["empty", "long", "scheme", "absolute", "chars", "segment", "extension"]);
+    expect(pathError("icons/svg/sword.svg")).toBeNull();
+  });
+
+  it("a cursor image's size: unknown, refused above 128, large above 32", () => {
+    expect([[0, 0], [129, 20], [20, 200], [64, 64], [32, 32], [128, 128]].map(([w, h]) => sizeVerdict(w, h)))
+      .toEqual(["unknown", "tooBig", "tooBig", "large", "ok", "large"]);
+  });
+
+  it("a click on the enlarged preview gives a hotspot inside the image", () => {
+    expect(hotspotAt(40, 100, { width: 128, height: 128 }, { width: 32, height: 32 })).toEqual({ x: 10, y: 25 });
+    expect(hotspotAt(500, -3, { width: 128, height: 128 }, { width: 32, height: 32 })).toEqual({ x: 31, y: 0 });
+  });
+
+  it("the draft: an entry set, a refused one not kept, removed; « Par défaut » is the empty pack", () => {
+    let draft = withEntry({}, "actions", "dash", "icons/a.svg");
+    draft = withEntry(draft, "cursors", "melee", { image: "icons/b.svg", x: 4, y: 300 });
+    expect(draft.actions).toEqual({ dash: "icons/a.svg" });
+    expect(draft.cursors).toEqual({ melee: { image: "icons/b.svg", x: 4, y: 127 } });
+    expect(withEntry(draft, "actions", "dodge", "javascript:x.png").actions).toEqual({ dash: "icons/a.svg" });
+    expect(withEntry(draft, "actions", "dash", null).actions).toEqual({});
+    expect(normalizePack({})).toEqual({ format: PACK_FORMAT, version: 1, actions: {}, cursors: {} });
+  });
+});

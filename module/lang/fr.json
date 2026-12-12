@@ -577,6 +577,11 @@
           "Name": "Disposition de l'interface",
           "Hint": "Taille et opacité au repos de la Barre, du Groupe et de la Frise, réglées à l'écran puis enregistrées ou annulées. Pendant la disposition, leur contenu ne réagit à rien.",
           "Button": "Ouvrir la disposition"
+        },
+        "iconPack": {
+          "Name": "Pack d'icônes et de pointeurs",
+          "Hint": "Les icônes des actions de base dans la Barre et les curseurs du plateau, pour toute la table.",
+          "Button": "Modifier le pack"
         }
       }
     },
@@ -685,6 +690,63 @@
       "Unnamed": "sans nom",
       "StandIn": "(exemple)",
       "Grip": "Glisser pour déplacer ce bandeau"
+    },
+    "Pack": {
+      "Title": "Pack d'icônes et de pointeurs",
+      "Intro": "Le pack de la table : il remplace dans la Barre les icônes des actions de base, et sur le plateau les curseurs de situation, chez tous les joueurs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
+      "Actions": "Icônes des actions de base",
+      "Cursors": "Curseurs du plateau",
+      "CoreDefault": "Icône du Core",
+      "Pick": "Choisir un fichier",
+      "Clear": "Revenir à l'image du Core",
+      "Hotspot": "Point actif (x, y)",
+      "HotspotClick": "Clic sur l'image : point actif",
+      "SizeHint": "Image de 32 × 32 pixels conseillée, 128 × 128 au plus. Point actif : le pixel qui vise.",
+      "NoCursors": "Curseurs remplaçables à partir d'une version plus récente du Core.",
+      "Reading": "Lecture de l'image…",
+      "Missing": "Image introuvable : l'enregistrement est refusé.",
+      "Size": {
+        "unknown": "Taille inconnue",
+        "tooBig": "Image trop grande : {width} × {height} pixels, {max} × {max} au plus. L'enregistrement est refusé.",
+        "large": "{width} × {height} pixels : {best} × {best} conseillé.",
+        "ok": "{width} × {height} pixels"
+      },
+      "Refused": {
+        "empty": "Chemin vide.",
+        "long": "Chemin trop long : 256 caractères au plus.",
+        "scheme": "Adresse refusée : seul un fichier des données de ce Foundry convient (pas de « https: », « data: »…).",
+        "absolute": "Chemin refusé : il part des données de Foundry, sans « / » au début.",
+        "chars": "Caractère refusé : ni guillemet, ni parenthèse, ni barre oblique inverse.",
+        "segment": "Chemin refusé : ni « .. », ni « . », ni « // ».",
+        "extension": "Fichier refusé : une image (svg, png, webp, jpg, gif, avif)."
+      },
+      "Defaults": "Par défaut",
+      "Cancel": "Annuler",
+      "Save": "Enregistrer",
+      "Saved": "Pack de la table enregistré.",
+      "StillReading": "Lecture d'une image en cours : enregistrement dans un instant.",
+      "SaveRefused": "Enregistrement refusé : une image de curseur est introuvable ou trop grande.",
+      "Action": {
+        "dash": "Pointe",
+        "disengage": "Désengagement",
+        "dodge": "Esquive",
+        "escape": "S'échapper",
+        "ready": "Intention",
+        "improvised": "Arme improvisée",
+        "hide": "Furtivité",
+        "search": "Chercher",
+        "help": "Soutien",
+        "unarmed": "Attaque à mains nues"
+      },
+      "Cursor": {
+        "move": "Déplacement",
+        "stairs": "Escalier",
+        "melee": "Attaque au contact",
+        "ranged": "Attaque à distance",
+        "spell": "Sort",
+        "outOfRange": "Hors de portée",
+        "invalid": "Action impossible"
+      }
     }
   }
 }

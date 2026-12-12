@@ -577,6 +577,11 @@
           "Name": "Interface layout",
           "Hint": "Size and resting opacity of the Bar, the Party and the Strip, set on screen, then saved or cancelled. While the layout is open, their content does not react.",
           "Button": "Open the layout"
+        },
+        "iconPack": {
+          "Name": "Icon and pointer pack",
+          "Hint": "The basic actions' icons in the Bar and the board's cursors, for the whole table.",
+          "Button": "Edit the pack"
         }
       }
     },
@@ -685,6 +690,63 @@
       "Unnamed": "unnamed",
       "StandIn": "(example)",
       "Grip": "Drag to move this banner"
+    },
+    "Pack": {
+      "Title": "Icon and pointer pack",
+      "Intro": "The table's pack: it replaces the basic actions' icons in the Bar and the board's situational cursors, for every player. Sheets keep their icons. Nothing changes before saving.",
+      "Actions": "Basic action icons",
+      "Cursors": "Board cursors",
+      "CoreDefault": "Core icon",
+      "Pick": "Choose a file",
+      "Clear": "Back to the Core's image",
+      "Hotspot": "Hotspot (x, y)",
+      "HotspotClick": "Click on the image: hotspot",
+      "SizeHint": "32 × 32 pixel image advised, 128 × 128 at most. Hotspot: the pixel that aims.",
+      "NoCursors": "Cursors can be replaced with a more recent Core.",
+      "Reading": "Reading the image…",
+      "Missing": "Image not found: saving is refused.",
+      "Size": {
+        "unknown": "Unknown size",
+        "tooBig": "Image too large: {width} × {height} pixels, {max} × {max} at most. Saving is refused.",
+        "large": "{width} × {height} pixels: {best} × {best} advised.",
+        "ok": "{width} × {height} pixels"
+      },
+      "Refused": {
+        "empty": "Empty path.",
+        "long": "Path too long: 256 characters at most.",
+        "scheme": "Address refused: only a file of this Foundry's data fits (no « https: », « data: »…).",
+        "absolute": "Path refused: it starts from Foundry's data, with no leading « / ».",
+        "chars": "Character refused: no quote, parenthesis or backslash.",
+        "segment": "Path refused: no « .. », « . » or « // ».",
+        "extension": "File refused: an image (svg, png, webp, jpg, gif, avif)."
+      },
+      "Defaults": "Defaults",
+      "Cancel": "Cancel",
+      "Save": "Save",
+      "Saved": "Table pack saved.",
+      "StillReading": "An image is still being read: save again in a moment.",
+      "SaveRefused": "Saving refused: a cursor image is missing or too large.",
+      "Action": {
+        "dash": "Dash",
+        "disengage": "Disengage",
+        "dodge": "Dodge",
+        "escape": "Escape",
+        "ready": "Ready",
+        "improvised": "Improvised Weapon",
+        "hide": "Hide",
+        "search": "Search",
+        "help": "Help",
+        "unarmed": "Unarmed Strike"
+      },
+      "Cursor": {
+        "move": "Move",
+        "stairs": "Stairs",
+        "melee": "Melee attack",
+        "ranged": "Ranged attack",
+        "spell": "Spell",
+        "outOfRange": "Out of range",
+        "invalid": "Impossible action"
+      }
     }
   }
 }

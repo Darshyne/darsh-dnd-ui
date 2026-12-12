@@ -58,7 +58,8 @@
   ],
   "styles": [
     "styles/darsh-dnd-ui.css",
-    "styles/layout-mode.css"
+    "styles/layout-mode.css",
+    "styles/icon-pack-editor.css"
   ],
   "languages": [
     {

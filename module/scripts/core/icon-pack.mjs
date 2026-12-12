@@ -19,14 +19,46 @@ const IMAGE = /\.(?:svg|png|webp|jpe?g|gif|avif)$/i;
 const SAFE = /^[\p{L}\p{N} _\-./%~+]+$/u;
 
 /**
- * A path of this Foundry's data kept as is, else null: a relative path (no leading `/`, no `..` segment, no scheme), of safe
- * characters only, ending with an image extension, at most 256 characters.
+ * Why a path is refused (B3 shows it): `empty`, `long` (over 256), `scheme` (a `:`, so `https:`, `data:`…), `absolute` (leading `/`),
+ * `chars` (a quote, parenthesis, backslash…), `segment` (`..`, `.` or empty), `extension` (not an image); null when kept.
  */
+export function pathError(path) {
+  const p = (typeof path === "string") ? path.trim() : "";
+  if ( !p ) return "empty";
+  if ( p.length > 256 ) return "long";
+  if ( p.includes(":") ) return "scheme";
+  if ( p.startsWith("/") ) return "absolute";
+  if ( !SAFE.test(p) ) return "chars";
+  if ( p.split("/").some(part => (part === "..") || (part === ".") || !part) ) return "segment";
+  return IMAGE.test(p) ? null : "extension";
+}
+
+/** A path of this Foundry's data kept as is (trimmed), else null: see `pathError`. */
 export function cleanPath(path) {
-  if ( typeof path !== "string" ) return null;
-  const p = path.trim();
-  if ( !p || (p.length > 256) || p.startsWith("/") || !SAFE.test(p) || !IMAGE.test(p) ) return null;
-  return p.split("/").some(part => (part === "..") || (part === ".") || !part) ? null : p;
+  return pathError(path) ? null : path.trim();
+}
+
+/** B3: a cursor image's size verdict — `unknown` (not read), `tooBig` (over 128 px a side: refused), `large` (over 32), `ok`. */
+export const CURSOR_SIZE = Object.freeze({ recommended: 32, max: HOTSPOT_MAX + 1 });
+export function sizeVerdict(width, height) {
+  if ( !(width > 0) || !(height > 0) ) return "unknown";
+  if ( (width > CURSOR_SIZE.max) || (height > CURSOR_SIZE.max) ) return "tooBig";
+  return ((width > CURSOR_SIZE.recommended) || (height > CURSOR_SIZE.recommended)) ? "large" : "ok";
+}
+
+/** B3: the hotspot of a click at (x, y) on a preview `shown` px wide showing an image of `size` px: inside the image, whole numbers. */
+export function hotspotAt(x, y, shown, size) {
+  const at = v => Math.min(Math.max(Math.floor(v * size.width / shown.width), 0), size.width - 1, HOTSPOT_MAX);
+  const atY = v => Math.min(Math.max(Math.floor(v * size.height / shown.height), 0), size.height - 1, HOTSPOT_MAX);
+  return { x: at(x), y: atY(y) };
+}
+
+/** B3: the draft with one entry changed (null removes it), normalised again: nothing the normaliser refuses stays. */
+export function withEntry(pack, part, key, value) {
+  const next = { ...normalizePack(pack), actions: { ...pack?.actions }, cursors: { ...pack?.cursors } };
+  if ( value === null ) delete next[part][key];
+  else next[part][key] = value;
+  return normalizePack(next);
 }
 
 const own = (obj, key) => !!obj && (typeof obj === "object") && Object.hasOwn(obj, key);
