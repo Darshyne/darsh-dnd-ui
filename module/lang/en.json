@@ -671,7 +671,8 @@
       "Stronger": "Less faded",
       "Inherit": "Back to the general setting",
       "TurnClosed": "Interface layout closed without saving: your character's turn is starting.",
-      "Handle": "Drag to make larger or smaller"
+      "Handle": "Drag to make larger or smaller",
+      "Reset": "Reset: back to its original place"
     }
   }
 }

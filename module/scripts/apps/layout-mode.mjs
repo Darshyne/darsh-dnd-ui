@@ -5,13 +5,17 @@
  * a preview on the CSS variables only. "Save" writes the changed settings (their own onChange redraws); "Cancel" redraws from
  * the unchanged settings. Escape is never listened to. The mode closes without saving when the character's turn starts.
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
+ * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
+import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, normalizePositions, positionsChanged, toFraction }
+  from "../core/layout-position.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
+const FREE = "ddu-free";
 
 /** The mode, one at a time. */
 export class LayoutMode {
@@ -38,6 +42,8 @@ export class LayoutMode {
     this.place = place;
     this.initial = draftFrom(Object.fromEntries(LAYOUT_PARTS.flatMap(p => [[p.scaleKey, setting(p.scaleKey)], [p.fadeKey, setting(p.fadeKey)]])));
     this.draft = { ...this.initial };
+    this.initialPositions = normalizePositions(setting("layoutPositions"));
+    this.positions = { ...this.initialPositions };
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
     this.#build();
     document.body.classList.add(BODY_CLASS);
@@ -58,7 +64,7 @@ export class LayoutMode {
       + `aria-label="${loc(label)}" data-tooltip="${loc(label)}"><i class="fa-solid ${icon}"></i></button>`;
     const frames = LAYOUT_PARTS.map(({ part }) => `
       <div class="ddu-layout__frame" data-part="${part}">
-        <span class="ddu-layout__name">${loc(LABELS[part])}</span>
+        <span class="ddu-layout__name">${loc(LABELS[part])} ${button("reset", part, "Layout.Reset", "fa-arrows-to-dot")}</span>
         <span class="ddu-layout__row">${loc("Layout.Size")} ${button("size", part, "Layout.Smaller", "fa-minus")}
           <output data-value="size"></output>${button("size+", part, "Layout.Larger", "fa-plus")}</span>
         <span class="ddu-layout__row">${loc("Layout.Opacity")} ${button("fade", part, "Layout.Fainter", "fa-minus")}
@@ -76,6 +82,11 @@ export class LayoutMode {
     for ( const handle of this.root.querySelectorAll(".ddu-layout__handle") ) {
       handle.addEventListener("pointerdown", event => this.#drag(event, handle.dataset.part));
     }
+    for ( const frame of this.root.querySelectorAll(".ddu-layout__frame") ) {
+      frame.addEventListener("pointerdown", event => {
+        if ( !event.target.closest("button, .ddu-layout__handle") ) this.#move(event, frame.dataset.part);
+      });
+    }
     document.body.append(this.root);
     for ( const { part } of LAYOUT_PARTS ) this.#preview(part);
   }
@@ -86,6 +97,10 @@ export class LayoutMode {
     const { action, part } = target.dataset;
     if ( action === "save" ) return this.save();
     if ( action === "cancel" ) return this.cancel();
+    if ( action === "reset" ) {
+      delete this.positions[part];
+      return applyPositions(this.positions);
+    }
     const keys = LAYOUT_PARTS.find(p => p.part === part);
     if ( !keys ) return;
     const up = action.endsWith("+") ? 1 : -1;
@@ -108,20 +123,28 @@ export class LayoutMode {
     const vertical = part === "party";
     const at = e => (vertical ? e.clientY : e.clientX);
     const start = { percent: this.draft[scaleKey], size: vertical ? rect.height : rect.width, at: at(event) };
-    const move = e => {
+    follow(e => {
       const next = scaleFromDrag(start.percent, start.size, at(e) - start.at);
       if ( next === this.draft[scaleKey] ) return;
       this.draft[scaleKey] = next;
       this.#preview(part);
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    });
+  }
+
+  /**
+   * Layout step A4: a frame dragged moves its component's centre by the pointer's distance (preview only); `applyPositions` keeps
+   * it inside the allowed zone. The centre is stored as dragged; « Enregistrer » stores where the component really is.
+   */
+  #move(event, part) {
+    const rect = this.#component(part)?.getBoundingClientRect();
+    if ( !rect || (event.button !== 0) ) return;
+    event.preventDefault();
+    const start = { x: rect.left + (rect.width / 2), y: rect.top + (rect.height / 2), px: event.clientX, py: event.clientY };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    follow(e => {
+      this.positions[part] = toFraction({ x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py }, view);
+      applyPositions(this.positions);
+    });
   }
 
   /** Shows the draft of one component: its scale and resting opacity variables, and the values in its frame. */
@@ -170,18 +193,27 @@ export class LayoutMode {
     requestAnimationFrame(() => this.#tick());
   }
 
-  /** Writes the changed settings, then closes. */
+  /** Writes the changed settings, then closes. A moved component is stored where it really is (inside the allowed zone). */
   async save() {
     const changes = layoutChanges(this.initial, this.draft);
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const positions = {};
+    for ( const part of Object.keys(this.positions) ) {
+      const r = this.#component(part)?.getBoundingClientRect();
+      if ( r?.width ) positions[part] = toFraction({ x: r.left + (r.width / 2), y: r.top + (r.height / 2) }, view);
+    }
     this.#close();
     for ( const [key, value] of changes ) await game.settings.set(MODULE_ID, key, value);
+    if ( positionsChanged(this.initialPositions, positions) ) await game.settings.set(MODULE_ID, "layoutPositions", normalizePositions(positions));
     this.redraw();
+    applyPositions();
   }
 
-  /** Closes without writing anything: size and opacity redrawn from the settings, unchanged. */
+  /** Closes without writing anything: size, opacity and positions redrawn from the settings, unchanged. */
   cancel() {
     this.#close();
     this.redraw();
+    applyPositions();
   }
 
   #close() {
@@ -193,5 +225,52 @@ export class LayoutMode {
       if ( element ) element.inert = false;
     }
     this.root.remove();
+  }
+}
+
+/** Follows a pointer drag: move and end listeners on the window for the drag alone (a fast pointer leaves the small target). */
+function follow(onMove) {
+  const end = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+}
+
+/**
+ * Layout step A4: puts each component at its free position (the mode's draft while it is on, else the stored one), kept inside
+ * the allowed zone; a component without one gets Foundry's own flow back (no class, no variable). Called on load, window resize,
+ * sidebar folded or unfolded, scene controls drawn and a component's own size change (runtime/display.mjs).
+ * @param {Record<string, {x: number, y: number}>} [positions]
+ */
+export function applyPositions(positions = LayoutMode.current?.positions ?? normalizePositions(setting("layoutPositions"))) {
+  const view = { width: window.innerWidth, height: window.innerHeight };
+  const rectOf = id => document.getElementById(id)?.getBoundingClientRect();
+  const zone = allowedZone({ ...view, controlsRight: rectOf("scene-controls")?.right, sidebarLeft: rectOf("sidebar")?.left });
+  for ( const part of POSITION_PARTS ) {
+    const element = document.querySelector(`.ddu-${part}`);
+    if ( !element ) continue;
+    const style = element.style;
+    if ( !positions?.[part] ) {
+      element.classList.remove(FREE);
+      style.removeProperty("--ddu-free-left");
+      style.removeProperty("--ddu-free-top");
+      continue;
+    }
+    // Put at 0, 0 first: the box shows its size out of the flow and where its containing block starts, and that block's scale
+    // (Bar and Strip sit in Foundry's `#ui-middle`, transformed by the UI scale).
+    element.classList.add(FREE);
+    style.setProperty("--ddu-free-left", "0px");
+    style.setProperty("--ddu-free-top", "0px");
+    const r = element.getBoundingClientRect();
+    if ( !r.width ) continue;
+    const size = { width: r.width, height: r.height };
+    const centre = clampCentre(fromFraction(positions[part], view), size, zone);
+    const { left, top } = boxOffset(centre, size, { x: r.left, y: r.top }, element.offsetWidth ? r.width / element.offsetWidth : 1);
+    style.setProperty("--ddu-free-left", `${left}px`);
+    style.setProperty("--ddu-free-top", `${top}px`);
   }
 }

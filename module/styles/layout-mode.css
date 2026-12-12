@@ -73,3 +73,16 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   touch-action: none;
   pointer-events: auto;
 }
+
+/* Layout step A4: a component at a free position leaves Foundry's flow; left / top are in its containing block's pixels
+   (apps/layout-mode.mjs `applyPositions`), over the Party's own inline placement. */
+.ddu-free {
+  position: fixed !important;
+  left: var(--ddu-free-left, 0) !important;
+  top: var(--ddu-free-top, 0) !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+}
+.ddu-party.ddu-free { transform: none !important; }
+.ddu-layout__frame { pointer-events: auto; cursor: move; touch-action: none; }

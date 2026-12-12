@@ -671,7 +671,8 @@
       "Stronger": "Plus net",
       "Inherit": "Retour au réglage général",
       "TurnClosed": "Disposition de l'interface fermée sans enregistrement : début du tour de votre personnage.",
-      "Handle": "Glisser pour agrandir ou réduire"
+      "Handle": "Glisser pour agrandir ou réduire",
+      "Reset": "Réinitialiser : retour à la place d'origine"
     }
   }
 }

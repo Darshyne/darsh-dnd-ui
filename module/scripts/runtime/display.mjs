@@ -5,6 +5,8 @@
  * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
  */
 import { scaleFor, fadeOpacity, componentFade, FADE_PARTS } from "../core/scale.mjs";
+import { applyPositions } from "../apps/layout-mode.mjs";
+import { route } from "./router.mjs";
 import { MODULE_ID, SCALE_KEYS, setting } from "../shared.mjs";
 import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
@@ -69,6 +71,15 @@ export function applyFade(percent = setting("fadeOpacity")) {
 /** Au ready, une fois les trois composants posés : suivi de la taille de la fenêtre, réveil au glisser. */
 export function startDisplay() {
   window.addEventListener("resize", foundry.utils.debounce(() => applyScale(), 50));
+
+  // Layout step A4 (§97): free positions kept in view. The sidebar animates its width: fitted again once it has settled.
+  const refit = foundry.utils.debounce(() => applyPositions(), 30);
+  window.addEventListener("resize", refit);
+  route("collapseSidebar", "free positions", () => { refit(); setTimeout(refit, 500); });
+  route("renderSceneControls", "free positions", refit);
+  const observer = new ResizeObserver(refit);
+  for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) if ( element ) observer.observe(element);
+  applyPositions();
 
   for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) {
     if ( !element ) continue;

@@ -4,6 +4,7 @@
  */
 import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
 import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
+import { applyPositions } from "./apps/layout-mode.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { DEAD_MODES } from "./core/dead-mode.mjs";
@@ -78,6 +79,10 @@ export function registerSettings(rescale, refade, recalendar) {
   game.settings.register(MODULE_ID, "fadeBar", { ...fadeChoice("fadeBar"), config: true, onChange: () => refade() });
   game.settings.register(MODULE_ID, "fadeParty", { ...fadeChoice("fadeParty"), config: true, onChange: () => refade() });
   game.settings.register(MODULE_ID, "fadeFrieze", { ...fadeChoice("fadeFrieze"), config: true, onChange: () => refade() });
+  // Layout step A4: free positions, centres in fractions of the window, set in the layout mode only (core/layout-position.mjs).
+  game.settings.register(MODULE_ID, "layoutPositions", {
+    scope: "client", config: false, type: Object, default: {}, onChange: () => applyPositions()
+  });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {
     name: "DDU.Settings.calendarsHideInCombat.Name", hint: "DDU.Settings.calendarsHideInCombat.Hint",
