@@ -10,8 +10,8 @@
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
-import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, normalizePositions, positionsChanged, toFraction }
-  from "../core/layout-position.mjs";
+import { POSITION_PARTS, allowedZone, boxOffset, clampCentre, fromFraction, magnetAt, magnetZones, normalizePositions,
+  positionsChanged, toFraction } from "../core/layout-position.mjs";
 
 const BODY_CLASS = "ddu-layout-mode";
 const LABELS = { bar: "Layout.Bar", party: "Layout.Party", frieze: "Layout.Frieze" };
@@ -44,6 +44,7 @@ export class LayoutMode {
     this.draft = { ...this.initial };
     this.initialPositions = normalizePositions(setting("layoutPositions"));
     this.positions = { ...this.initialPositions };
+    this.partySide = setting("partyPosition");    // A5: the Party's side, changed by a drop on the other side's magnet
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
     this.#build();
     document.body.classList.add(BODY_CLASS);
@@ -77,7 +78,8 @@ export class LayoutMode {
         <strong>${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
         <button type="button" data-action="save"><i class="fa-solid fa-check"></i> ${loc("Layout.Save")}</button>
         <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${loc("Layout.Cancel")}</button>
-      </div>${frames}`;
+      </div>${frames}
+      ${["top", "bottom", "left", "right"].map(edge => `<div class="ddu-layout__magnet" data-edge="${edge}" hidden></div>`).join("")}`;
     this.root.addEventListener("click", event => this.#onClick(event));
     for ( const handle of this.root.querySelectorAll(".ddu-layout__handle") ) {
       handle.addEventListener("pointerdown", event => this.#drag(event, handle.dataset.part));
@@ -141,10 +143,42 @@ export class LayoutMode {
     event.preventDefault();
     const start = { x: rect.left + (rect.width / 2), y: rect.top + (rect.height / 2), px: event.clientX, py: event.clientY };
     const view = { width: window.innerWidth, height: window.innerHeight };
+    // A5: the component's own edges light up during the drag; the one under the pointer is « on ».
+    const zones = magnetZones(part, currentZone());
+    const magnets = [...this.root.querySelectorAll(".ddu-layout__magnet")];
+    for ( const m of magnets ) {
+      const z = zones.find(z => z.edge === m.dataset.edge);
+      m.hidden = !z;
+      if ( z ) Object.assign(m.style, { left: `${z.left}px`, top: `${z.top}px`, width: `${z.right - z.left}px`, height: `${z.bottom - z.top}px` });
+    }
+    let edge = null;
     follow(e => {
       this.positions[part] = toFraction({ x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py }, view);
       applyPositions(this.positions);
+      edge = magnetAt({ x: e.clientX, y: e.clientY }, zones);
+      for ( const m of magnets ) m.classList.toggle("ddu-layout__magnet--on", m.dataset.edge === edge);
+    }, () => {
+      for ( const m of magnets ) { m.hidden = true; m.classList.remove("ddu-layout__magnet--on"); }
+      if ( edge ) this.#snap(part, edge, view);
     });
+  }
+
+  /**
+   * A5: dropped on its edge, a component goes back to its place of today: Bar and Strip into Foundry's flow (no free position), the
+   * Party to its side. On the side it already has, likewise; on the other side, it is held against that edge as a preview, and
+   * « Enregistrer » writes the side setting `partyPosition` and lets the Party back into its own placement there.
+   */
+  #snap(part, edge, view) {
+    if ( (part !== "party") || (edge === setting("partyPosition")) ) {
+      delete this.positions[part];
+      if ( part === "party" ) this.partySide = edge;
+      return applyPositions(this.positions);
+    }
+    this.partySide = edge;
+    const zone = currentZone();
+    const width = this.#component(part)?.getBoundingClientRect().width ?? 0;
+    this.positions[part] = toFraction({ x: edge === "right" ? zone.right - (width / 2) : zone.left + (width / 2), y: view.height / 2 }, view);
+    applyPositions(this.positions);
   }
 
   /** Shows the draft of one component: its scale and resting opacity variables, and the values in its frame. */
@@ -204,7 +238,10 @@ export class LayoutMode {
     }
     this.#close();
     for ( const [key, value] of changes ) await game.settings.set(MODULE_ID, key, value);
+    const side = this.partySide !== setting("partyPosition") ? this.partySide : null;
+    if ( side ) delete positions.party;    // A5: the Party snapped to its other side goes back to its own placement there
     if ( positionsChanged(this.initialPositions, positions) ) await game.settings.set(MODULE_ID, "layoutPositions", normalizePositions(positions));
+    if ( side ) await game.settings.set(MODULE_ID, "partyPosition", side);
     this.redraw();
     applyPositions();
   }
@@ -229,8 +266,9 @@ export class LayoutMode {
 }
 
 /** Follows a pointer drag: move and end listeners on the window for the drag alone (a fast pointer leaves the small target). */
-function follow(onMove) {
+function follow(onMove, onEnd) {
   const end = () => {
+    onEnd?.();
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
@@ -248,8 +286,7 @@ function follow(onMove) {
  */
 export function applyPositions(positions = LayoutMode.current?.positions ?? normalizePositions(setting("layoutPositions"))) {
   const view = { width: window.innerWidth, height: window.innerHeight };
-  const rectOf = id => document.getElementById(id)?.getBoundingClientRect();
-  const zone = allowedZone({ ...view, controlsRight: rectOf("scene-controls")?.right, sidebarLeft: rectOf("sidebar")?.left });
+  const zone = currentZone();
   for ( const part of POSITION_PARTS ) {
     const element = document.querySelector(`.ddu-${part}`);
     if ( !element ) continue;
@@ -273,4 +310,11 @@ export function applyPositions(positions = LayoutMode.current?.positions ?? norm
     style.setProperty("--ddu-free-left", `${left}px`);
     style.setProperty("--ddu-free-top", `${top}px`);
   }
+}
+
+/** The allowed zone of this window: between the scene controls and the sidebar (core/layout-position.mjs). */
+function currentZone() {
+  const rectOf = id => document.getElementById(id)?.getBoundingClientRect();
+  return allowedZone({ width: window.innerWidth, height: window.innerHeight, controlsRight: rectOf("scene-controls")?.right,
+    sidebarLeft: rectOf("sidebar")?.left });
 }

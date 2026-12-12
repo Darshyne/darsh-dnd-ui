@@ -82,3 +82,42 @@ export function boxOffset(centre, size, origin, scale = 1) {
   const s = scale > 0 ? scale : 1;
   return { left: (centre.x - (size.width / 2) - origin.x) / s, top: (centre.y - (size.height / 2) - origin.y) / s };
 }
+
+/*
+ * Layout step A5 (journal §98): magnets. Each component snaps only to its own edge of the allowed zone: the Strip to the top, the
+ * Bar to the bottom, the Party to the left or the right. Dropped with the pointer in that edge's band, the component goes back to
+ * its place of today (Bar and Strip: Foundry's flow; Party: its side, left or right).
+ */
+
+/** The edges each component may snap to. */
+export const MAGNET_EDGES = Object.freeze({ bar: Object.freeze(["bottom"]), frieze: Object.freeze(["top"]),
+  party: Object.freeze(["left", "right"]) });
+
+/** Depth of an edge's band, in pixels. */
+export const MAGNET_DEPTH = 64;
+
+/**
+ * The named bands a component may snap to, inside the allowed zone.
+ * @returns {Array<{edge: string, left: number, top: number, right: number, bottom: number}>}
+ */
+export function magnetZones(part, zone, depth = MAGNET_DEPTH) {
+  const band = {
+    top: { left: zone.left, top: zone.top, right: zone.right, bottom: zone.top + depth },
+    bottom: { left: zone.left, top: zone.bottom - depth, right: zone.right, bottom: zone.bottom },
+    left: { left: zone.left, top: zone.top, right: zone.left + depth, bottom: zone.bottom },
+    right: { left: zone.right - depth, top: zone.top, right: zone.right, bottom: zone.bottom }
+  };
+  return (MAGNET_EDGES[part] ?? []).map(edge => ({ edge, ...band[edge] }));
+}
+
+/**
+ * The edge whose band holds the pointer, or null; when bands overlap (a narrow window), the edge nearest to the pointer.
+ * @param {{x: number, y: number}} point
+ * @param {ReturnType<typeof magnetZones>} zones
+ * @returns {string|null}
+ */
+export function magnetAt(point, zones) {
+  const inside = zones.filter(z => (point.x >= z.left) && (point.x <= z.right) && (point.y >= z.top) && (point.y <= z.bottom));
+  const distance = z => ({ top: point.y - z.top, bottom: z.bottom - point.y, left: point.x - z.left, right: z.right - point.x })[z.edge];
+  return inside.sort((a, b) => distance(a) - distance(b))[0]?.edge ?? null;
+}

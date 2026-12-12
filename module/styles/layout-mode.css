@@ -86,3 +86,18 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
 }
 .ddu-party.ddu-free { transform: none !important; }
 .ddu-layout__frame { pointer-events: auto; cursor: move; touch-action: none; }
+
+/* Layout step A5: a component's own edges during a drag of its frame; the one under the pointer lights up. */
+.ddu-layout__magnet {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--ddu-gold-dim);
+  background: color-mix(in srgb, var(--ddu-gold) 8%, transparent);
+  pointer-events: none;
+}
+.ddu-layout__magnet[hidden] { display: none; }
+.ddu-layout__magnet--on {
+  border: 2px solid var(--ddu-gold);
+  background: color-mix(in srgb, var(--ddu-gold) 25%, transparent);
+  box-shadow: inset 0 0 12px var(--ddu-gold);
+}
