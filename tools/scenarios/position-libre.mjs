@@ -156,8 +156,11 @@ export default {
       return { bar: inspect("bar"), frieze: inspect("frieze") };`, { token: token.id, actor: token.actorId });
     ctx.log(`8. before: ${JSON.stringify(setup)}`);
     ctx.restore(() => script(`
+      // The combat ended while the token is still controlled, so the Bar redraws out of its turn before it is hidden.
       for ( const c of game.combats.filter(c => c.getFlag?.("world", "dasBenchPosition")) ) await c.delete();
+      await pause(1500);
       canvas.tokens.get(args.token)?.release();
+      await pause(500);
       return true;`, { token: token.id }));
     if ( setup?.busy ) { ctx.log("8. a combat already exists on this scene: Bar and Strip not played"); return; }
     if ( !ctx.expect(setup?.bar?.drawn && setup?.frieze?.drawn, "8. token controlled and combat started: the Bar and the Strip are drawn") ) return;
