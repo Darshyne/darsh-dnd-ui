@@ -683,7 +683,8 @@
       "ImportRejected": "Valeurs écartées du fichier : {keys}",
       "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir.",
       "Unnamed": "sans nom",
-      "StandIn": "(exemple)"
+      "StandIn": "(exemple)",
+      "Grip": "Glisser pour déplacer ce bandeau"
     }
   }
 }

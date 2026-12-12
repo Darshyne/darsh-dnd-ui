@@ -6,7 +6,8 @@
  * the unchanged settings. Escape is never listened to. The mode closes without saving when the character's turn starts.
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
  * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
- * #47 correction: an absent component is shown as a stand-in (apps/layout-standins.mjs).
+ * #47 correction: an absent component is shown as a stand-in (apps/layout-standins.mjs); the banner opens at the centre of the
+ * window, above the frames, and moves by its title.
  */
 import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
@@ -80,7 +81,7 @@ export class LayoutMode {
       </div>`).join("");
     this.root.innerHTML = `
       <div class="ddu-layout__banner" role="toolbar">
-        <strong>${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
+        <strong data-tooltip="${loc("Layout.Grip")}">${loc("Layout.Title")}</strong><span>${loc("Layout.Hint")}</span>
         ${game.user.isGM ? `<button type="button" data-action="table"><i class="fa-solid fa-users"></i> ${loc("Layout.MakeTable")}</button>` : ""}
         <button type="button" data-action="export" data-tooltip="${loc("Layout.Export")}" aria-label="${loc("Layout.Export")}"><i class="fa-solid fa-file-export"></i></button>
         <button type="button" data-action="import" data-tooltip="${loc("Layout.Import")}" aria-label="${loc("Layout.Import")}"><i class="fa-solid fa-file-import"></i></button>
@@ -98,7 +99,21 @@ export class LayoutMode {
       });
     }
     document.body.append(this.root);
+    this.#grip(this.root.querySelector(".ddu-layout__banner"));
     for ( const { part } of LAYOUT_PARTS ) this.#preview(part);
+  }
+
+  /** #47: the banner, at the centre of the window when the mode opens, moves by its title (its place is not stored). */
+  #grip(banner) {
+    banner.querySelector("strong").addEventListener("pointerdown", event => {
+      if ( event.button !== 0 ) return;
+      event.preventDefault();
+      const r = banner.getBoundingClientRect();
+      const offset = { x: event.clientX - r.left, y: event.clientY - r.top };
+      const within = (v, size, max) => Math.round(Math.min(Math.max(v, 0), Math.max(max - size, 0)));
+      follow(e => Object.assign(banner.style, { transform: "none",
+        left: `${within(e.clientX - offset.x, r.width, window.innerWidth)}px`, top: `${within(e.clientY - offset.y, r.height, window.innerHeight)}px` }));
+    });
   }
 
   #onClick(event) {

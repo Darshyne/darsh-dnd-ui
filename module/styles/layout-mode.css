@@ -16,12 +16,18 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   font-family: var(--ddu-font-text);
   color: var(--ddu-text);
 }
+/* #47: at the centre of the window (it sat at the top, over the Strip's place), above the frames; it wraps in a narrow window. */
 .ddu-layout__banner {
   position: absolute;
-  top: 8px;
+  z-index: 1;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.6rem;
   padding: 6px 12px;
@@ -102,7 +108,8 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   box-shadow: inset 0 0 12px var(--ddu-gold);
 }
 
-/* #47: a frame over a stand-in says so; the stand-in's samples, quiet. */
+/* #47: the banner's title is its grip; a frame over a stand-in says so; the stand-in's samples, quiet. */
+.ddu-layout__banner > strong { cursor: move; touch-action: none; user-select: none; }
 .ddu-layout__sample { display: none; font-weight: normal; font-style: italic; color: var(--ddu-gold-dim); }
 .ddu-layout__frame--sample .ddu-layout__sample { display: inline; }
 .ddu-standin .ddu-portrait { opacity: 0.6; }
