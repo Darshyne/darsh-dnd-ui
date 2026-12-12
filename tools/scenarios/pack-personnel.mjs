@@ -131,7 +131,7 @@ export default {
 
     // 7. A too-big cursor in a pack not shown.
     const s7 = await script(`
-      const packs = mine().packs.concat([{ name: "Gros", actions: {}, cursors: { melee: { image: "icons/vtt.png", x: 0, y: 0 } } }]);
+      const packs = mine().packs.concat([{ name: "Gros", actions: {}, cursors: { ranged: { image: "icons/svg/sword.svg", x: 0, y: 0 } } }]);    // drawn 512 x 512 (pack-editeur)
       await game.settings.set("${UI_ID}", "iconPacks", { packs, active: "" });
       const before = JSON.stringify(mine());
       await open();
