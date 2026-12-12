@@ -8,7 +8,11 @@
  *  5. The GM page reloaded: the Party comes back at the stored centre.
  *  6. Dragged far to the left: kept right of the scene controls (allowed zone); « Annuler ».
  *  7. « Réinitialiser », « Enregistrer »: the stored centre removed, the Party back in its place of today.
- * Restored: `layoutPositions`, the mode closed.
+ *  8–9. The Bar (a token controlled) and the Strip (a combat started), each: frame dragged, « Enregistrer », page reloaded; its
+ *     on-screen box inside the allowed zone at the stored centre, the element under its centre belongs to it (it takes the
+ *     pointer), Foundry's hotbar noted. For the Bar, a filter button found at its point and clicked: the Bar's own handler
+ *     toggles it (clicked twice, back as it was).
+ * Restored: `layoutPositions`, the mode closed, the combat created, the token released.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "<this file>"` (on the bench: `npm run banc:passe -- "<this file>"`).
  */
@@ -19,7 +23,7 @@ const PRELUDE = `
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const party = () => document.querySelector(".ddu-party");
   const root = () => document.getElementById("ddu-layout-mode");
-  const frame = () => root()?.querySelector('.ddu-layout__frame[data-part="party"]');
+  const frame = (p = "party") => root()?.querySelector(\`.ddu-layout__frame[data-part="\${p}"]\`);
   const open = async () => { game.keybindings.actions.get("${UI_ID}.layoutMode").onDown({}); await pause(300); };
   const click = async (action, p) => {
     root()?.querySelector(\`button[data-action="\${action}"]\${p ? \`[data-part="\${p}"]\` : ""}\`)?.click();
@@ -28,12 +32,38 @@ const PRELUDE = `
   const centre = () => { const r = party().getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), left: Math.round(r.left) }; };
   const stored = () => game.settings.settings.has("${UI_ID}.layoutPositions") ? game.settings.get("${UI_ID}", "layoutPositions") : undefined;
   // A drag on the frame itself, away from its controls (its middle-bottom), by pointer events.
-  const drag = async (dx, dy) => {
-    const f = frame(); const r = f.getBoundingClientRect();
+  const drag = async (dx, dy, p = "party") => {
+    const f = frame(p); const r = f.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.bottom - 6;
     const fire = (target, type, ox, oy) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x + ox, clientY: y + oy }));
     fire(f, "pointerdown", 0, 0); fire(window, "pointermove", dx / 2, dy / 2); fire(window, "pointermove", dx, dy); fire(window, "pointerup", dx, dy);
     await pause(400);
+  };
+  // A component's box on screen, against the allowed zone and its stored centre; what the pointer finds at its centre.
+  const inspect = p => {
+    const el = document.querySelector(".ddu-" + p); const r = el?.getBoundingClientRect();
+    if ( !r?.width ) return { drawn: false };
+    const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const zone = { left: document.getElementById("scene-controls")?.getBoundingClientRect().right ?? 0,
+      right: document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth };
+    const want = stored()?.[p];
+    const hot = document.getElementById("hotbar"); const hr = hot?.getBoundingClientRect();
+    return { drawn: true, free: el.classList.contains("ddu-free"), box: [r.left, r.top, r.right, r.bottom].map(Math.round),
+      inZone: r.left >= zone.left - 1 && r.right <= zone.right + 1 && r.top >= -1 && r.bottom <= window.innerHeight + 1,
+      atStored: !!want && Math.abs(want.x * window.innerWidth - c.x) <= 3 && Math.abs(want.y * window.innerHeight - c.y) <= 3,
+      hit: (() => {
+        // A control of its own (button, portrait, cell): the box itself lets the pointer through where it has nothing (Foundry, pointer-events: none).
+        const own = [...el.querySelectorAll("button, .ddu-portrait, .ddu-cell")].find(e => e.getBoundingClientRect().width);
+        const o = own?.getBoundingClientRect();
+        return o ? el.contains(document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2)) : null;
+      })(),
+      at: (() => {
+        const own = [...el.querySelectorAll("button, .ddu-portrait, .ddu-cell")].find(e => e.getBoundingClientRect().width);
+        const o = own?.getBoundingClientRect(); if ( !o ) return null;
+        const chain = []; for ( let e = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2); e && chain.length < 6; e = e.parentElement ) chain.push(e.tagName + (e.id ? "#" + e.id : "") + (e.classList[0] ? "." + e.classList[0] : ""));
+        return { own: own.tagName + "." + own.classList[0], box: [o.left, o.top].map(Math.round), chain };
+      })(),
+      hotbar: hot ? { shown: !!hr?.width && getComputedStyle(hot).display !== "none", box: [hr.left, hr.top, hr.right, hr.bottom].map(Math.round) } : null };
   };
   const look = () => ({ ...centre(), free: party().classList.contains("ddu-free"), on: !!root(), stored: stored() ?? null });
 `;
@@ -109,5 +139,57 @@ export default {
     ctx.log(`7. ${JSON.stringify(s7)}`);
     ctx.expect(s7 && !s7.free && !s7.stored?.party && Math.abs(s7.x - home.x) <= 2 && Math.abs(s7.y - home.y) <= 2,
       "7. « Réinitialiser » then « Enregistrer »: stored centre removed, the Party back in its place of today");
+
+    // 8–9. The Bar and the Strip: a token controlled (the Bar draws), a combat started (the Strip draws).
+    const { tokens } = await ctx.scene();
+    const token = tokens.find(t => t.actorId);
+    if ( !token ) { ctx.log("8. no token with an actor on the scene: Bar and Strip not played"); return; }
+    // The DAS release-notes window opens on the bench at each load and covers the top of the screen: closed (it is not this test).
+    const control = `for ( const app of [...foundry.applications.instances.values()] ) if ( app.id === "das-release-notes" ) await app.close();
+      const t = canvas.tokens.get(args.token); t?.control({ releaseOthers: true }); await pause(1500);`;
+    const setup = await script(`
+      if ( game.combats.some(c => c.scene?.id === canvas.scene?.id) ) return { busy: true };
+      const combat = await Combat.create({ scene: canvas.scene.id, active: true, flags: { world: { dasBenchPosition: true } } });
+      await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: canvas.scene.id, actorId: args.actor }]);
+      await combat.startCombat();
+      ${control}
+      return { bar: inspect("bar"), frieze: inspect("frieze") };`, { token: token.id, actor: token.actorId });
+    ctx.log(`8. before: ${JSON.stringify(setup)}`);
+    ctx.restore(() => script(`
+      for ( const c of game.combats.filter(c => c.getFlag?.("world", "dasBenchPosition")) ) await c.delete();
+      canvas.tokens.get(args.token)?.release();
+      return true;`, { token: token.id }));
+    if ( setup?.busy ) { ctx.log("8. a combat already exists on this scene: Bar and Strip not played"); return; }
+    if ( !ctx.expect(setup?.bar?.drawn && setup?.frieze?.drawn, "8. token controlled and combat started: the Bar and the Strip are drawn") ) return;
+
+    for ( const [p, dx, dy, label] of [["bar", 100, -250, "Bar"], ["frieze", 150, 200, "Strip"]] ) {
+      const saved = await script(`${control} await open(); await drag(args.dx, args.dy, args.p); await click("save"); return inspect(args.p);`,
+        { token: token.id, p, dx, dy });
+      ctx.log(`${label} saved: ${JSON.stringify(saved)}`);
+      await reload();
+      const after = await script(`
+        ${control}
+        const seen = inspect(args.p);
+        let clickTest = null;
+        if ( args.p === "bar" ) {
+          const button = document.querySelector('.ddu-bar [data-action="filter"][data-filter="action"]');
+          const r = button?.getBoundingClientRect();
+          const target = r?.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button") : null;
+          const state = () => !!document.querySelector('.ddu-bar [data-action="filter"][data-filter="action"]')?.classList.contains("ddu-filter--on");
+          const before = state(); target?.click(); await pause(400); const toggled = state();
+          document.querySelector('.ddu-bar [data-action="filter"][data-filter="action"]')?.click(); await pause(400);
+          clickTest = { found: target === button, before, toggled, back: state() };
+        }
+        return { ...seen, click: clickTest };`, { token: token.id, p });
+      ctx.log(`${label} after reload: ${JSON.stringify(after)}`);
+      ctx.expect(after?.drawn && after.free && after.inZone && after.atStored,
+        `${label}: after a reload, inside the allowed zone at the stored centre (${JSON.stringify(after?.box)})`);
+      ctx.expect(after?.hit, `${label}: the element under one of its own controls belongs to it (it takes the pointer)`);
+      if ( p === "bar" ) {
+        ctx.expect(after?.click?.found && (after.click.toggled !== after.click.before) && (after.click.back === after.click.before),
+          "Bar: a filter button found at its point, clicked: the Bar's own handler toggles it");
+        ctx.log(`Bar: Foundry's hotbar ${JSON.stringify(after?.hotbar)} (before the move: ${JSON.stringify(setup.bar.hotbar)})`);
+      }
+    }
   }
 };
