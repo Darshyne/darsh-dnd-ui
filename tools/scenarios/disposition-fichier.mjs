@@ -58,6 +58,7 @@ export default {
     if ( !ctx.expect(data, "1. « Exporter »: a JSON file handed to Foundry's download") ) return;
     ctx.expect(data.format === "darsh-dnd-ui-layout" && data.version === 1 && s1.file.name === `${UI_ID}-layout.json`,
       "1. the file names its format and version");
+    ctx.expect(data.name === "", "1. no name in the file: nothing of this client or this world");
     const keys = Object.keys(data.layout ?? {});
     ctx.expect(data.layout.scaleParty === s1.draft && keys.every(k => ["scaleBar", "fadeBar", "scaleParty", "fadeParty", "scaleFrieze",
       "fadeFrieze", "layoutPositions", "partyPosition"].includes(k)) && Object.keys(data).sort().join() === "format,layout,name,version",
