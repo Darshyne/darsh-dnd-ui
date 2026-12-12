@@ -54,9 +54,10 @@ export function fromFraction({ x, y }, { width, height }) {
 }
 
 /**
- * The stored positions, cleaned: only known components, only centres with both fractions between 0 and 1.
+ * The stored positions, cleaned: only known components, only centres with both fractions between 0 and 1, or (#47) a place glued
+ * to the component's edge, `{ along }` between -1 and 1 (see `slideOffset`). Anything else: Foundry's own place, centred.
  * @param {unknown} stored
- * @returns {Record<string, {x: number, y: number}>}
+ * @returns {Record<string, {x: number, y: number}|{along: number}>}
  */
 export function normalizePositions(stored) {
   const out = {};
@@ -64,6 +65,7 @@ export function normalizePositions(stored) {
     const p = (stored && Object.hasOwn(stored, part)) ? stored[part] : undefined;    // own values only (A7: untrusted files)
     const ok = v => Number.isFinite(v) && (v >= 0) && (v <= 1);
     if ( p && ok(p.x) && ok(p.y) ) out[part] = { x: p.x, y: p.y };
+    else if ( p && Number.isFinite(p.along) && (Math.abs(p.along) <= 1) ) out[part] = { along: Math.round(p.along * 10000) / 10000 };
   }
   return out;
 }
@@ -140,4 +142,36 @@ export function partySideAfter(storedSide, edge = null) {
  */
 export function partySave(draftSide, storedSide) {
   return draftSide !== storedSide ? { side: draftSide, keepPosition: false } : { side: null, keepPosition: true };
+}
+
+/*
+ * #47: magnets that slide. A component glued to its edge stays in Foundry's flow (it keeps its edge when it grows) and slides along
+ * it: `along` is a share of the room left on the side it moves to, -1 against the zone's start (left or top), 1 against its end,
+ * 0 centred. As a share, it survives another window size or a component that grows, and never leaves the zone.
+ */
+
+/** The axis a glued component slides on: the Party up and down its side, the Bar and the Strip left and right. */
+export function slideAxis(part) {
+  return part === "party" ? "y" : "x";
+}
+
+/**
+ * The offset in pixels for a share `along`, from the box's place in the flow and the zone, on the slide's axis.
+ * @param {number} along
+ * @param {{start: number, end: number}} box    The box in the flow (no offset), on that axis.
+ * @param {{start: number, end: number}} zone   The allowed zone on that axis.
+ */
+export function slideOffset(along, box, zone) {
+  const before = Math.max(0, box.start - zone.start);
+  const after = Math.max(0, zone.end - box.end);
+  const f = Math.max(-1, Math.min(1, Number(along) || 0));
+  return f < 0 ? f * before : f * after;
+}
+
+/** The share `along` that puts the box's centre at `centre` (a drag), kept within -1 and 1; no room on a side gives 0. */
+export function alongFrom(centre, box, zone) {
+  const d = centre - ((box.start + box.end) / 2);
+  const room = d < 0 ? Math.max(0, box.start - zone.start) : Math.max(0, zone.end - box.end);
+  const f = room ? Math.max(-1, Math.min(1, d / room)) : 0;
+  return Math.round(f * 10000) / 10000;
 }

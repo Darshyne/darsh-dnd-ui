@@ -16,7 +16,7 @@ import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
 import { LAYOUT_KEYS, LAYOUT_PARTS, draftFrom, layoutChanges, scaleFromDrag, stepFade, stepScale } from "../core/layout-mode.mjs";
 import { POSITION_PARTS, magnetAt, magnetZones, normalizePositions, partySave, partySideAfter, positionsChanged, toFraction }
   from "../core/layout-position.mjs";
-import { currentZone, placeComponents } from "./layout-place.mjs";
+import { alongAt, currentZone, placeComponents } from "./layout-place.mjs";
 import { TABLE_KEYS, matchesTable, normalizeLayout } from "../core/layout-table.mjs";
 import { TABLE_ENTRY, askName, askSure, downloadLayout, makeTableLayout, namedLayouts, namedOptions, pickLayoutFile, readLayoutFile,
   tellLoaded } from "./layout-files.mjs";
@@ -190,14 +190,19 @@ export class LayoutMode {
     }
     let edge = null;
     follow(e => {
-      this.positions[part] = toFraction({ x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py }, view);
-      applyPositions(this.positions);
+      const centre = { x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py };
       edge = magnetAt({ x: e.clientX, y: e.clientY }, zones);
+      // #47: inside its own edge's band, the component stays glued and slides along it; elsewhere it follows freely.
+      const glued = edge && ((part !== "party") || (edge === setting("partyPosition")));
+      this.positions[part] = glued ? { along: alongAt(part, centre) } : toFraction(centre, view);
+      applyPositions(this.positions);
       for ( const m of magnets ) m.classList.toggle("ddu-layout__magnet--on", m.dataset.edge === edge);
     }, () => {
       for ( const m of magnets ) { m.hidden = true; m.classList.remove("ddu-layout__magnet--on"); }
       if ( part === "party" ) this.partySide = partySideAfter(setting("partyPosition"), edge);
-      if ( edge ) this.#snap(part, edge, view);
+      if ( Math.abs(this.positions[part]?.along ?? 1) < 0.01 ) delete this.positions[part];    // glued in the middle: today's place
+      if ( edge && (this.positions[part]?.along === undefined) ) this.#snap(part, edge, view);
+      applyPositions(this.positions);
     });
   }
 
@@ -407,7 +412,8 @@ export class LayoutMode {
     const positions = {};
     for ( const part of Object.keys(this.positions) ) {
       const r = this.#component(part)?.getBoundingClientRect();
-      if ( r?.width ) positions[part] = toFraction({ x: r.left + (r.width / 2), y: r.top + (r.height / 2) }, view);
+      if ( this.positions[part]?.along !== undefined ) positions[part] = this.positions[part];    // #47: glued, kept as a share
+      else if ( r?.width ) positions[part] = toFraction({ x: r.left + (r.width / 2), y: r.top + (r.height / 2) }, view);
     }
     this.#close();
     for ( const [key, value] of changes ) await game.settings.set(MODULE_ID, key, value);

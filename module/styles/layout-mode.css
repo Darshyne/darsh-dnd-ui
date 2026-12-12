@@ -87,6 +87,10 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   pointer-events: auto;
 }
 
+/* #47: a component glued to its edge slides along it (apps/layout-place.mjs); `translate` adds to the components' own transform. */
+.ddu-bar, .ddu-frieze { translate: var(--ddu-slide, 0px) 0; }
+.ddu-party { translate: 0 var(--ddu-slide, 0px); }
+
 /* Layout step A4: a component at a free position leaves Foundry's flow; left / top are in its containing block's pixels
    (apps/layout-mode.mjs `applyPositions`), over the Party's own inline placement. */
 .ddu-free {
