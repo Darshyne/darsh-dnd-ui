@@ -15,3 +15,12 @@ export const TABS = Object.freeze([
     keys: ["party", "partyPosition", "partyPlacement", "partyHideInCombat", "partyMembers", "partyConnectedOnly", "partyCompanions", "partyHealthExact"] },
   { id: "board", icon: "fa-solid fa-map", keys: ["softPath", "rulerOutOfCombat", "smoothMovement", "cameraFollow"] }
 ]);
+
+/**
+ * Defaults that depend on the engine's automation level (`registerWindow`'s `levelDefaults`, the engine's #423): setting key →
+ * { level: default }. A setting nobody has set follows the level, a stored value is kept; the other levels keep the registered
+ * default. Owner's go of 2026-12-13: the follow camera is on by default at the Cinematic level only.
+ */
+export const LEVEL_DEFAULTS = Object.freeze({
+  cameraFollow: Object.freeze({ cinematic: true })
+});

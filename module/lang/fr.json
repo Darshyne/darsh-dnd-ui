@@ -402,7 +402,7 @@
       },
       "cameraFollow": {
         "Name": "Plateau : la caméra suit mon token",
-        "Hint": "Quand un de vos tokens se déplace, la vue se recentre sur lui en douceur. Pour le MJ : le token qu'il contrôle et déplace lui-même."
+        "Hint": "Quand un de vos tokens se déplace, la vue se recentre sur lui en douceur. Pour le MJ : le token qu'il contrôle et déplace lui-même. Activée par défaut au niveau d'automatisation Cinématique, désactivée aux autres."
       },
       "weaponSets": {
         "Name": "Jeux d'armes",
