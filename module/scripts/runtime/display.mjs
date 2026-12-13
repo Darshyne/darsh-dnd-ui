@@ -73,12 +73,18 @@ export function startDisplay() {
   window.addEventListener("resize", foundry.utils.debounce(() => applyScale(), 50));
 
   // Layout step A4 (§97): free positions kept in view. The sidebar animates its width: fitted again once it has settled.
-  const refit = foundry.utils.debounce(() => applyPositions(), 30);
+  // The Party on the right is placed from the sidebar's left edge: placed again first, since a glued slide is measured from
+  // where the Party sits in its flow (layout-place.mjs).
+  const refit = foundry.utils.debounce(() => { getParty()?.place(); applyPositions(); }, 30);
   window.addEventListener("resize", refit);
   route("collapseSidebar", "free positions", () => { refit(); setTimeout(refit, 500); });
   route("renderSceneControls", "free positions", refit);
   const observer = new ResizeObserver(refit);
   for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) if ( element ) observer.observe(element);
+  // The sidebar folded or unfolded slides in 250 ms (foundry2.css, #sidebar-content margin transition) after the
+  // collapseSidebar hook (client/applications/sidebar/sidebar.mjs:293): its own size change follows the slide to its end.
+  const sidebar = document.getElementById("sidebar");
+  if ( sidebar ) observer.observe(sidebar);
   applyPositions();
 
   for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) {
