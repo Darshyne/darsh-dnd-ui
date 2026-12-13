@@ -45,8 +45,9 @@ export default {
     // 1. Default layout, sidebar unfolded.
     const s1 = await script(`
       const storage = game.settings.storage.get("client");
-      const before = { raw: Object.fromEntries(["layoutPositions", "partyPosition"].map(k => [k, storage.getItem("${UI_ID}." + k)])),
-        expanded: ui.sidebar.expanded };
+      const keys = ["layoutPositions", "partyPosition"];
+      const before = { raw: Object.fromEntries(keys.map(k => [k, storage.getItem("${UI_ID}." + k)])),
+        values: Object.fromEntries(keys.map(k => [k, game.settings.get("${UI_ID}", k)])), expanded: ui.sidebar.expanded };
       await game.settings.set("${UI_ID}", "layoutPositions", {});
       await game.settings.set("${UI_ID}", "partyPosition", "right");
       canvas.tokens.releaseAll(); canvas.tokens.get(args.id)?.control({ releaseOthers: true });
@@ -56,8 +57,9 @@ export default {
     ctx.restore(async () => {
       await script(`
         const storage = game.settings.storage.get("client");
-        for ( const [k, v] of Object.entries(args.raw) ) (v === null ? storage.removeItem("${UI_ID}." + k) : storage.setItem("${UI_ID}." + k, v));
-        (await import("/modules/${UI_ID}/scripts/shared.mjs")).replayLayout();
+        // Set through the settings (their onChange moves the Party back to its side), then the raw keys as they were.
+        for ( const [k, v] of Object.entries(args.values) ) await game.settings.set("${UI_ID}", k, v);
+        for ( const [k, v] of Object.entries(args.raw) ) if ( v === null ) storage.removeItem("${UI_ID}." + k);
         ui.sidebar.toggleExpanded(args.expanded); canvas.tokens.releaseAll(); return true;`, s1.before);
     });
     ctx.log(`1. ${JSON.stringify(s1?.m)}`);
