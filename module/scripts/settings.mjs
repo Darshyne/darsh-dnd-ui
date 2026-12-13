@@ -202,7 +202,9 @@ export function registerCanvasSettings(rulers) {
     choices: Object.fromEntries(PATH_STYLES.map(k => [k, `DDU.Settings.softPath.${k}`])) });
   reg("rulerOutOfCombat", "client", false, { onChange: rulers });
   reg("smoothMovement", "world", true);
-  reg("cameraFollow", "client", true);
+  // Off by default since the owner's order of 2026-12-13: the follow camera is kept for the Core's future Cinematic level
+  // (dnd5e-combat#423), which will declare it on. With it off, the core's own quick pan (a token leaving the view) is back.
+  reg("cameraFollow", "client", false);
 }
 
 /**

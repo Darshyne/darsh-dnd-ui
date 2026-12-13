@@ -1,7 +1,8 @@
 /**
  * Layout step A4 (journal §97, #47): free position, played on the Party (the component the bench client draws) with pointer
  * events on its frame in the « Disposition de l'interface » mode.
- *  1. The client setting `layoutPositions` exists; the Party has no free position at the start.
+ *  1. The client setting `layoutPositions` exists; the Party set on the left (this scenario's steps assume it, whatever the
+ *     bench client kept from earlier passes), with no free position at the start.
  *  2. Frame dragged 200 px right: the Party follows (preview, class `ddu-free`), nothing written.
  *  3. « Annuler »: the Party back in its place, no class, nothing written.
  *  4. Dragged again, « Enregistrer »: its centre stored in fractions of the window, the Party stays there.
@@ -12,7 +13,7 @@
  *     on-screen box inside the allowed zone at the stored centre, the element under its centre belongs to it (it takes the
  *     pointer), Foundry's hotbar noted. For the Bar, a filter button found at its point and clicked: the Bar's own handler
  *     toggles it (clicked twice, back as it was).
- * Restored: `layoutPositions`, the mode closed, the combat created, the token released.
+ * Restored: `layoutPositions`, `partyPosition` (value and raw key), the table follower state, the mode closed, the combat created, the token released.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "<this file>"` (on the bench: `npm run banc:passe -- "<this file>"`).
  */
@@ -103,15 +104,24 @@ export default {
       if ( !party() ) return { noParty: true };
       const before = stored();
       if ( before !== undefined ) await game.settings.set("${UI_ID}", "layoutPositions", {});
+      // The Party on the left, set here rather than taken from the bench client's state (a scenario sets what it checks).
+      const shared = await import("/modules/${UI_ID}/scripts/shared.mjs");
+      const sideBefore = { raw: game.settings.storage.get("client").getItem("${UI_ID}.partyPosition"),
+        value: game.settings.get("${UI_ID}", "partyPosition"), follows: shared.followsTable() };
+      shared.setFollowsTable(false);
+      await game.settings.set("${UI_ID}", "partyPosition", "left");
       await pause(400);
-      return { before: before ?? null, has: before !== undefined, ...look(), controls: Math.round(document.getElementById("scene-controls")?.getBoundingClientRect().right ?? 0) };`);
+      return { before: before ?? null, has: before !== undefined, sideBefore, ...look(), controls: Math.round(document.getElementById("scene-controls")?.getBoundingClientRect().right ?? 0) };`);
     ctx.log(`1. ${JSON.stringify(s1)}`);
     if ( s1?.noParty ) { ctx.log("no Party drawn on this client: not applicable"); return; }
     if ( !ctx.expect(s1?.has, "1. the client setting layoutPositions exists") ) return;
     ctx.restore(() => script(`
       if ( root() ) await click("cancel");
       await game.settings.set("${UI_ID}", "layoutPositions", args.before ?? {});
-      return true;`, { before: s1.before }));
+      await game.settings.set("${UI_ID}", "partyPosition", args.side.value);
+      if ( args.side.raw === null ) game.settings.storage.get("client").removeItem("${UI_ID}.partyPosition");
+      (await import("/modules/${UI_ID}/scripts/shared.mjs")).setFollowsTable(args.side.follows);
+      return true;`, { before: s1.before, side: s1.sideBefore }));
     ctx.expect(!s1.free, "1. the Party has no free position at the start");
     const home = { x: s1.x, y: s1.y, left: s1.left };
 
