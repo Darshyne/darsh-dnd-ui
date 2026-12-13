@@ -184,7 +184,9 @@
         "escape": "Action: Escape"
       },
       "PrevWeapons": "Bar: previous weapon set",
-      "PrevWeaponsHint": "Switches to the previous weapon set."
+      "PrevWeaponsHint": "Switches to the previous weapon set.",
+      "LayoutMode": "Interface layout",
+      "LayoutModeHint": "Opens the layout: size and resting opacity of the Bar, the Party and the Strip."
     },
     "D20": {
       "Checks": "Ability Checks",
@@ -249,8 +251,21 @@
         "Hint": "The interface grows and shrinks with the Foundry window: normal size in a 1920 × 1080 window, smaller below, larger above (60% to 200%)."
       },
       "FadeOpacity": {
-        "Name": "Opacity when not hovered (%)",
-        "Hint": "The Bar, the Party and the Strip each fade to this opacity while the mouse is not over them, and come back on hover. The Bar stays opaque during your character's turn. 100%: never faded. Speed and delay follow Foundry's own interface fade (Configure UI)."
+        "Name": "Faded opacity, general (%)",
+        "Hint": "The Bar, the Party and the Strip each fade to this opacity while the mouse is not over them, and come back on hover. The Bar stays opaque during your character's turn. 100%: never faded. Each of the three can have its own value just below. Speed and delay follow Foundry's own interface fade (Configure UI)."
+      },
+      "FadeInherit": "General setting",
+      "fadeBar": {
+        "Name": "Faded opacity: Bar (%)",
+        "Hint": "The Bar's opacity while the mouse is not over it. \"General setting\": the value just above."
+      },
+      "fadeParty": {
+        "Name": "Faded opacity: Party (%)",
+        "Hint": "The Party's opacity while the mouse is not over it. \"General setting\": the value above."
+      },
+      "fadeFrieze": {
+        "Name": "Faded opacity: Strip (%)",
+        "Hint": "The Strip's opacity while the mouse is not over it. \"General setting\": the value above."
       },
       "EnemyHealth": {
         "Name": "Creature Hit Points shown to players",
@@ -557,6 +572,16 @@
           "Name": "Interface colours",
           "Hint": "Choose the colours of the Bar, the Party and the Strip: built-in themes, your own, or the table's.",
           "Button": "Edit colours"
+        },
+        "layout": {
+          "Name": "Interface layout",
+          "Hint": "Size and resting opacity of the Bar, the Party and the Strip, set on screen, then saved or cancelled. While the layout is open, their content does not react.",
+          "Button": "Open the layout"
+        },
+        "iconPack": {
+          "Name": "Icon and pointer pack",
+          "Hint": "The basic actions' icons in the Bar and the board's cursors, for the whole table.",
+          "Button": "Edit the pack"
         }
       }
     },
@@ -634,6 +659,130 @@
     },
     "Awaiting": {
       "Someone": "Waiting for an answer"
+    },
+    "Layout": {
+      "Title": "Interface layout",
+      "Hint": "Bar, Party and Strip inactive until you save or cancel.",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "Bar": "Bar",
+      "Party": "Party",
+      "Frieze": "Strip",
+      "Size": "Size",
+      "Opacity": "Resting opacity",
+      "Smaller": "Smaller",
+      "Larger": "Larger",
+      "Fainter": "More faded",
+      "Stronger": "Less faded",
+      "Inherit": "Back to the general setting",
+      "TurnClosed": "Interface layout closed without saving: your character's turn is starting.",
+      "Handle": "Drag to make larger or smaller",
+      "Reset": "Reset: back to the table's layout",
+      "MakeTable": "Table layout",
+      "MakeTableConfirm": "This layout becomes the table's default layout: every player without a layout of their own gets it, and « Reset » brings everyone back to it. Layouts players already made stay theirs.",
+      "TableSaved": "Table layout saved.",
+      "Export": "Export this layout (JSON file)",
+      "Import": "Import a layout (JSON file)",
+      "ImportFormat": "File refused: not a DAS · Combat UI layout. Nothing changed.",
+      "ImportVersion": "File refused: unknown layout version. Nothing changed.",
+      "ImportRejected": "Values left out of the file: {keys}",
+      "Imported": "Layout « {name} » loaded: « Save » to keep it, « Cancel » to go back.",
+      "Unnamed": "unnamed",
+      "StandIn": "(example)",
+      "Grip": "Drag to move this banner",
+      "Named": "Saved layouts",
+      "NamedPick": "Saved layouts…",
+      "TableEntry": "The table's layout",
+      "SaveAs": "Save as",
+      "Rename": "Rename the loaded layout",
+      "Delete": "Delete the loaded layout",
+      "NameLabel": "Name",
+      "NameRefused": "Name refused: empty, or already taken by another layout.",
+      "NamedFull": "At most {max} saved layouts in this browser.",
+      "NamedNone": "Load a saved layout from the list first.",
+      "ReplaceConfirm": "A layout named « {name} » already exists. Replace it?",
+      "DeleteConfirm": "Delete the layout « {name} » from this browser?",
+      "NamedSaved": "Layout saved as « {name} »."
+    },
+    "Pack": {
+      "Title": "Icon and pointer pack",
+      "Intro": "Icon packs replace the basic-action icons in the Bar and the situational cursors on the board. The table's pack is set by the GM for everyone; each browser can keep packs of its own. Sheets keep their icons. Nothing changes before saving.",
+      "Actions": "Basic action icons",
+      "Cursors": "Board cursors",
+      "CoreDefault": "Core icon",
+      "Pick": "Choose a file",
+      "Clear": "Back to the Core's image",
+      "Hotspot": "Hotspot (x, y)",
+      "HotspotClick": "Click on the image: hotspot",
+      "SizeHint": "32 × 32 pixel image advised, 128 × 128 at most. Hotspot: the pixel that aims.",
+      "NoCursors": "Cursors can be replaced with a more recent Core.",
+      "Reading": "Reading the image…",
+      "Missing": "Image not found on this Foundry: the Core's icon or cursor shows instead.",
+      "Size": {
+        "unknown": "Unknown size",
+        "tooBig": "Image too large: {width} × {height} pixels, {max} × {max} at most. Saving is refused.",
+        "large": "{width} × {height} pixels: {best} × {best} advised.",
+        "ok": "{width} × {height} pixels"
+      },
+      "Refused": {
+        "empty": "Empty path.",
+        "long": "Path too long: 256 characters at most.",
+        "scheme": "Address refused: only a file of this Foundry's data, or of The Forge's assets library (https://assets.forge-vtt.com/…, as its file picker gives it), fits.",
+        "absolute": "Path refused: it starts from Foundry's data, with no leading « / ».",
+        "chars": "Character refused: no quote, parenthesis or backslash.",
+        "segment": "Path refused: no « .. », « . » or « // ».",
+        "extension": "File refused: an image (svg, png, webp, jpg, gif, avif)."
+      },
+      "Defaults": "Defaults",
+      "Cancel": "Cancel",
+      "Save": "Save",
+      "Saved": "Icon packs saved.",
+      "SaveRefused": "Not saved: a cursor image is too large.",
+      "Action": {
+        "dash": "Dash",
+        "disengage": "Disengage",
+        "dodge": "Dodge",
+        "escape": "Escape",
+        "ready": "Ready",
+        "improvised": "Improvised Weapon",
+        "hide": "Hide",
+        "search": "Search",
+        "help": "Help",
+        "unarmed": "Unarmed Strike"
+      },
+      "Cursor": {
+        "move": "Move",
+        "stairs": "Stairs",
+        "melee": "Melee attack",
+        "ranged": "Ranged attack",
+        "spell": "Spell",
+        "outOfRange": "Out of range",
+        "invalid": "Impossible action"
+      },
+      "Packs": "Packs",
+      "Edited": "Pack shown",
+      "Table": "The table's pack",
+      "Add": "New pack",
+      "Copy": "Duplicate the table's pack",
+      "Remove": "Delete this pack",
+      "RemoveConfirm": "Delete the pack « {name} » from this browser? Nothing is written before « Save ».",
+      "Export": "Export this pack to a file",
+      "Import": "Import a pack file",
+      "Name": "Name",
+      "Active": "In use in this browser",
+      "InForce": "A pack of your own replaces the table's whole: its empty entries show the Core's icon or cursor, not the table's.",
+      "TableLocked": "The table's pack is set by the GM. To change it for yourself, duplicate it.",
+      "NoBrowse": "File browsing not allowed for you: type a path, or pick one the table's pack uses",
+      "NoBrowseHint": "Without the right to browse files: type a path, pick one the table's pack already uses (list in each field), or import a pack file.",
+      "NewName": "My pack",
+      "CopyName": "Copy of the table's pack",
+      "Unnamed": "Imported pack",
+      "NameTaken": "Name refused: empty, or already taken by another pack.",
+      "TooMany": "At most {max} packs per browser.",
+      "ImportFormat": "File refused: not an icon pack file. Nothing changed.",
+      "ImportVersion": "File refused: unknown pack version. Nothing changed.",
+      "ImportRejected": "Entries left out of the file: {keys}",
+      "Imported": "Pack « {name} » loaded: « Save » to keep it, « Cancel » to go back."
     }
   }
 }

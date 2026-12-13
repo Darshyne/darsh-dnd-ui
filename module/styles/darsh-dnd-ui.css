@@ -107,9 +107,12 @@
  * ouvert, glisser au-dessus (.ddu-awake, le survol étant figé pendant un glisser).
  */
 .ddu-bar, .ddu-party, .ddu-frieze {
-  opacity: var(--ddu-fade-opacity);
   transition: opacity var(--ddu-fade-duration, var(--ui-fade-duration, 0.5s)) var(--ddu-fade-delay, var(--ui-fade-delay, 0.5s));
 }
+/* Layout step A2: each component's own resting opacity, else the general one (a theme may set either variable). */
+.ddu-bar { opacity: var(--ddu-fade-opacity-bar, var(--ddu-fade-opacity)); }
+.ddu-party { opacity: var(--ddu-fade-opacity-party, var(--ddu-fade-opacity)); }
+.ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(--ddu-fade-opacity)); }
 .ddu-bar:hover, .ddu-party:hover, .ddu-frieze:hover,
 .ddu-frieze:has(.ddu-frieze__init-input),   /* pas :focus-within : un bouton cliqué garde le focus, rien ne s'estomperait plus */
 .ddu-bar:has(.ddu-bar__popup, .ddu-d20),

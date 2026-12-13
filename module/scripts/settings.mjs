@@ -2,12 +2,17 @@
  * Réglages du socle. Les réglages propres à la Barre, au Groupe et à la Frise arrivent avec eux
  * (SPEC §9).
  */
-import { MODULE_ID, SCALE_KEYS } from "./shared.mjs";
+import { MODULE_ID, SCALE_KEYS, followsTable, layoutWritten, replayLayout } from "./shared.mjs";
+import { FADE_CHOICES, FADE_INHERIT } from "./core/scale.mjs";
+import { applyPositions } from "./apps/layout-mode.mjs";
 import { POLICIES } from "./core/health.mjs";
 import { GM_SELECT_MODES } from "./core/select.mjs";
 import { DEAD_MODES } from "./core/dead-mode.mjs";
 import { PATH_STYLES } from "./core/path-style.mjs";
 import { Portrait } from "./apps/portrait.mjs";
+
+/** A6: a layout setting's reaction, first told to the table-layout follower logic (shared.mjs layoutWritten). */
+const layout = (key, react) => value => { layoutWritten(key, value); return react?.(value); };
 
 const refreshAll = () => Portrait.refreshFor(null, { flash: false });
 
@@ -49,7 +54,7 @@ export function registerSettings(rescale, refade, recalendar) {
       type: Number,
       range: { min: 50, max: 150, step: 5 },
       default: 100,
-      onChange: () => rescale()
+      onChange: layout(key, () => rescale())
     });
   }
 
@@ -73,6 +78,20 @@ export function registerSettings(rescale, refade, recalendar) {
     default: 50,
     onChange: refade
   });
+  // Layout step A2: a resting opacity per component; "inherit" (default) follows fadeOpacity above (core/scale.mjs).
+  game.settings.register(MODULE_ID, "fadeBar", { ...fadeChoice("fadeBar"), config: true, onChange: layout("fadeBar", () => refade()) });
+  game.settings.register(MODULE_ID, "fadeParty", { ...fadeChoice("fadeParty"), config: true, onChange: layout("fadeParty", () => refade()) });
+  game.settings.register(MODULE_ID, "fadeFrieze", { ...fadeChoice("fadeFrieze"), config: true, onChange: layout("fadeFrieze", () => refade()) });
+  // Layout step A4: free positions, centres in fractions of the window, set in the layout mode only (core/layout-position.mjs).
+  game.settings.register(MODULE_ID, "layoutPositions", {
+    scope: "client", config: false, type: Object, default: {}, onChange: layout("layoutPositions", () => applyPositions())
+  });
+  // A6: the table's layout, set by the GM in the layout mode; a client without a layout of its own follows it (shared.mjs setting).
+  game.settings.register(MODULE_ID, "layoutTable", {
+    scope: "world", config: false, type: Object, default: {}, onChange: () => { if ( followsTable() ) replayLayout(); }
+  });
+  // A7b: this browser's named layouts (core/layout-named.mjs); config: false, so the settings form never stores one by itself.
+  game.settings.register(MODULE_ID, "layoutNamed", { scope: "client", config: false, type: Array, default: [] });
   // Layout step A1: dnd5e's, Calendaria's and Simple Timekeeping's calendars hidden while a combat is started (core/calendars.mjs).
   game.settings.register(MODULE_ID, "calendarsHideInCombat", {
     name: "DDU.Settings.calendarsHideInCombat.Name", hint: "DDU.Settings.calendarsHideInCombat.Hint",
@@ -142,7 +161,7 @@ export function registerPartySettings(redraw, reattach) {
       right: "DDU.Settings.partyPosition.right",
       hidden: "DDU.Settings.partyPosition.hidden"
     },
-    onChange: reattach
+    onChange: layout("partyPosition", reattach)
   });
   reg("partyPlacement", "client", String, "auto", {
     choices: {
@@ -183,7 +202,9 @@ export function registerCanvasSettings(rulers) {
     choices: Object.fromEntries(PATH_STYLES.map(k => [k, `DDU.Settings.softPath.${k}`])) });
   reg("rulerOutOfCombat", "client", false, { onChange: rulers });
   reg("smoothMovement", "world", true);
-  reg("cameraFollow", "client", true);
+  // Off by default since the owner's order of 2026-12-13: the follow camera is kept for the Core's future Cinematic level
+  // (dnd5e-combat#423), which will declare it on. With it off, the core's own quick pan (a token leaving the view) is back.
+  reg("cameraFollow", "client", false);
 }
 
 /**
@@ -215,4 +236,10 @@ export function registerBarSettings(redraw, hotbar) {
   game.settings.register(MODULE_ID, "barCollapsed", {
     scope: "client", config: false, type: Boolean, default: false, onChange: redraw
   });
+}
+
+/** The shared shape of a per-component resting opacity (layout step A2): a client choice, numbers shown as they are. */
+function fadeChoice(key) {
+  const choices = Object.fromEntries(FADE_CHOICES.map(v => [v, v === FADE_INHERIT ? "DDU.Settings.FadeInherit" : v]));
+  return { name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`, scope: "client", type: String, choices, default: FADE_INHERIT };
 }

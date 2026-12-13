@@ -52,3 +52,33 @@ export function fadeOpacity(percent) {
   if ( !Number.isFinite(p) ) return 1;
   return Math.min(100, Math.max(10, p)) / 100;
 }
+
+/*
+ * Layout step A2: a resting opacity per component (Bar, Party, Strip). Each one is a choice: "inherit" (default) follows the
+ * general « fadeOpacity » setting exactly as before A2, or a percentage of its own. Only a component with its own value gets
+ * its own CSS variable; the others keep reading `--ddu-fade-opacity`.
+ */
+
+/** The value that follows the general setting. */
+export const FADE_INHERIT = "inherit";
+
+/** The choices of a per-component setting: inherit, then 10 to 100 by 5 (same range as the general setting). */
+export const FADE_CHOICES = Object.freeze([FADE_INHERIT, ...Array.from({ length: 19 }, (_, i) => String(10 + (i * 5)))]);
+
+/** Component → its setting and the CSS variable that setting fills. */
+export const FADE_PARTS = Object.freeze([
+  { key: "fadeBar", variable: "--ddu-fade-opacity-bar" },
+  { key: "fadeParty", variable: "--ddu-fade-opacity-party" },
+  { key: "fadeFrieze", variable: "--ddu-fade-opacity-frieze" }
+]);
+
+/**
+ * A component's own resting opacity, or null when it follows the general setting.
+ * @param {string|number|null|undefined} value   The stored choice.
+ * @returns {number|null}
+ */
+export function componentFade(value) {
+  if ( (value === undefined) || (value === null) || (value === "") || (value === FADE_INHERIT) ) return null;
+  if ( !Number.isFinite(Number(value)) ) return null;
+  return fadeOpacity(value);
+}

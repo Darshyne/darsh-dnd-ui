@@ -184,7 +184,9 @@
       "ToggleBar": "Barra: ocultar / mostrar",
       "ToggleBarHint": "Oculta a barra de ações, mantendo um pequeno botão para exibi-la novamente. Mesmo com a barra oculta, as teclas numéricas continuam acionando as células da aba Personalizado.",
       "PrevWeapons": "Barra: conjunto de armas anterior",
-      "PrevWeaponsHint": "Passa para o conjunto de armas anterior."
+      "PrevWeaponsHint": "Passa para o conjunto de armas anterior.",
+      "LayoutMode": "Disposição da interface",
+      "LayoutModeHint": "Abre o ajuste da disposição: tamanho e opacidade em repouso da Barra, do Grupo e da Faixa."
     },
     "D20": {
       "Checks": "Testes de Atributo",
@@ -249,8 +251,8 @@
         "Hint": "A interface aumenta ou diminui conforme a janela do Foundry: tamanho normal em 1920 × 1080, menor abaixo disso e maior acima (de 60% a 200%)."
       },
       "FadeOpacity": {
-        "Name": "Opacidade sem o cursor sobre a interface (%)",
-        "Hint": "A barra, os retratos do grupo e a faixa de iniciativa ficam com esta opacidade quando o cursor não está sobre eles, voltando ao normal ao passar o mouse. A barra continua opaca durante o turno do seu personagem. 100%: nunca ficam transparentes. A velocidade e o atraso seguem as configurações de esmaecimento da interface do Foundry (Configurar interface)."
+        "Name": "Opacidade em repouso: geral (%)",
+        "Hint": "A barra, os retratos do grupo e a faixa de iniciativa ficam com esta opacidade quando o cursor não está sobre eles, voltando ao normal ao passar o mouse. A barra continua opaca durante o turno do seu personagem. 100%: nunca ficam transparentes. Cada um dos três pode ter um valor próprio logo abaixo. A velocidade e o atraso seguem as configurações de esmaecimento da interface do Foundry (Configurar interface)."
       },
       "EnemyHealth": {
         "Name": "Pontos de Vida das criaturas visíveis aos jogadores",
@@ -403,6 +405,19 @@
         "disposition": "Disposição (padrão)",
         "faction": "Facção",
         "party": "Lado em relação ao grupo"
+      },
+      "FadeInherit": "Configuração geral",
+      "fadeBar": {
+        "Name": "Opacidade em repouso: Barra (%)",
+        "Hint": "Opacidade da Barra quando o cursor não está sobre ela. « Configuração geral » usa o valor logo acima."
+      },
+      "fadeParty": {
+        "Name": "Opacidade em repouso: Grupo (%)",
+        "Hint": "Opacidade do Grupo quando o cursor não está sobre ele. « Configuração geral » usa o valor acima."
+      },
+      "fadeFrieze": {
+        "Name": "Opacidade em repouso: Faixa (%)",
+        "Hint": "Opacidade da Faixa quando o cursor não está sobre ela. « Configuração geral » usa o valor acima."
       }
     },
     "Theme": {
@@ -557,6 +572,16 @@
           "Name": "Cores da interface",
           "Hint": "Escolha as cores da Barra, do Grupo e da Faixa: temas incluídos, os seus ou o da mesa.",
           "Button": "Editar cores"
+        },
+        "layout": {
+          "Name": "Disposição da interface",
+          "Hint": "Ajuste na tela o tamanho e a opacidade em repouso da Barra, do Grupo e da Faixa; depois, salve ou cancele. Enquanto o ajuste estiver aberto, o conteúdo desses elementos não responde a interações.",
+          "Button": "Ajustar a disposição"
+        },
+        "iconPack": {
+          "Name": "Pacote de ícones e cursores",
+          "Hint": "Ícones das ações básicas na Barra e cursores do tabuleiro para toda a mesa.",
+          "Button": "Editar o pacote"
         }
       }
     },
@@ -634,6 +659,130 @@
     },
     "Awaiting": {
       "Someone": "Aguardando uma resposta"
+    },
+    "Layout": {
+      "Title": "Disposição da interface",
+      "Hint": "Barra, Grupo e Faixa ficam inativos até você salvar ou cancelar.",
+      "Save": "Salvar",
+      "Cancel": "Cancelar",
+      "Bar": "Barra",
+      "Party": "Grupo",
+      "Frieze": "Faixa",
+      "Size": "Tamanho",
+      "Opacity": "Opacidade em repouso",
+      "Smaller": "Menor",
+      "Larger": "Maior",
+      "Fainter": "Mais transparente",
+      "Stronger": "Menos transparente",
+      "Inherit": "Voltar à configuração geral",
+      "TurnClosed": "A disposição da interface foi fechada sem salvar: o turno do seu personagem está começando.",
+      "Handle": "Arraste para aumentar ou diminuir",
+      "Reset": "Redefinir: voltar à disposição da mesa",
+      "MakeTable": "Disposição da mesa",
+      "MakeTableConfirm": "Esta disposição passa a ser a padrão da mesa: todos os jogadores sem disposição própria a recebem, e « Redefinir » traz todos de volta a ela. As disposições já criadas pelos jogadores permanecem com eles.",
+      "TableSaved": "Disposição da mesa salva.",
+      "Export": "Exportar esta disposição (arquivo JSON)",
+      "Import": "Importar uma disposição (arquivo JSON)",
+      "ImportFormat": "Arquivo recusado: não é uma disposição do DAS · Combat UI. Nada foi alterado.",
+      "ImportVersion": "Arquivo recusado: versão da disposição desconhecida. Nada foi alterado.",
+      "ImportRejected": "Valores descartados do arquivo: {keys}",
+      "Imported": "Disposição « {name} » carregada: « Salvar » para mantê-la, « Cancelar » para voltar.",
+      "Unnamed": "sem nome",
+      "StandIn": "(exemplo)",
+      "Grip": "Arraste para mover esta faixa",
+      "Named": "Disposições salvas",
+      "NamedPick": "Disposições salvas…",
+      "TableEntry": "Disposição da mesa",
+      "SaveAs": "Salvar como",
+      "Rename": "Renomear a disposição carregada",
+      "Delete": "Excluir a disposição carregada",
+      "NameLabel": "Nome",
+      "NameRefused": "Nome recusado: vazio ou já usado por outra disposição.",
+      "NamedFull": "No máximo {max} disposições salvas neste navegador.",
+      "NamedNone": "Primeiro, carregue uma disposição da lista.",
+      "ReplaceConfirm": "Já existe uma disposição chamada « {name} ». Substituí-la?",
+      "DeleteConfirm": "Excluir a disposição « {name} » deste navegador?",
+      "NamedSaved": "Disposição salva como « {name} »."
+    },
+    "Pack": {
+      "Title": "Pacote de ícones e cursores",
+      "Intro": "Os pacotes de ícones substituem os ícones das ações básicas na Barra e os cursores usados em situações específicas no tabuleiro. O pacote da mesa é definido pelo mestre para todos; cada navegador pode guardar seus próprios pacotes. Os ícones das fichas permanecem iguais. Nada muda antes de salvar.",
+      "Actions": "Ícones das ações básicas",
+      "Cursors": "Cursores do tabuleiro",
+      "CoreDefault": "Ícone do Core",
+      "Pick": "Escolher um arquivo",
+      "Clear": "Voltar à imagem do Core",
+      "Hotspot": "Ponto ativo (x, y)",
+      "HotspotClick": "Clique na imagem para definir o ponto ativo",
+      "SizeHint": "Recomenda-se uma imagem de 32 × 32 pixels, com no máximo 128 × 128. Ponto ativo: o pixel usado para apontar.",
+      "NoCursors": "A substituição de cursores exige uma versão mais recente do Core.",
+      "Reading": "Lendo a imagem…",
+      "Missing": "Imagem não encontrada neste Foundry: o ícone ou cursor do Core é exibido no lugar.",
+      "Defaults": "Valores padrão",
+      "Cancel": "Cancelar",
+      "Save": "Salvar",
+      "Saved": "Pacotes de ícones salvos.",
+      "SaveRefused": "Não foi possível salvar: a imagem de um cursor é grande demais.",
+      "Packs": "Pacotes",
+      "Edited": "Pacote em exibição",
+      "Table": "Pacote da mesa",
+      "Add": "Novo pacote",
+      "Copy": "Duplicar o pacote da mesa",
+      "Remove": "Excluir este pacote",
+      "RemoveConfirm": "Excluir o pacote « {name} » deste navegador? Nada será gravado antes de « Salvar ».",
+      "Export": "Exportar este pacote para um arquivo",
+      "Import": "Importar um arquivo de pacote",
+      "Name": "Nome",
+      "Active": "Em uso neste navegador",
+      "InForce": "Um pacote pessoal substitui o da mesa por completo: suas entradas vazias exibem o ícone ou cursor do Core, e não os do pacote da mesa.",
+      "TableLocked": "O pacote da mesa é definido pelo mestre. Para alterá-lo apenas para você, duplique-o.",
+      "NoBrowse": "Você não tem permissão para navegar pelos arquivos: digite um caminho ou escolha um usado pelo pacote da mesa",
+      "NoBrowseHint": "Sem permissão para navegar pelos arquivos, digite um caminho, escolha um já usado pelo pacote da mesa (na lista de cada campo) ou importe um arquivo de pacote.",
+      "NewName": "Meu pacote",
+      "CopyName": "Cópia do pacote da mesa",
+      "Unnamed": "Pacote importado",
+      "NameTaken": "Nome recusado: vazio ou já usado por outro pacote.",
+      "TooMany": "No máximo {max} pacotes por navegador.",
+      "ImportFormat": "Arquivo recusado: não é um arquivo de pacote de ícones. Nada foi alterado.",
+      "ImportVersion": "Arquivo recusado: versão do pacote desconhecida. Nada foi alterado.",
+      "ImportRejected": "Entradas descartadas do arquivo: {keys}",
+      "Imported": "Pacote « {name} » carregado: « Salvar » para mantê-lo, « Cancelar » para voltar.",
+      "Size": {
+        "unknown": "Tamanho desconhecido",
+        "tooBig": "Imagem grande demais: {width} × {height} pixels; o máximo é {max} × {max}. Não é possível salvar.",
+        "large": "{width} × {height} pixels: recomenda-se {best} × {best}.",
+        "ok": "{width} × {height} pixels"
+      },
+      "Refused": {
+        "empty": "Caminho vazio.",
+        "long": "Caminho longo demais: no máximo 256 caracteres.",
+        "scheme": "Endereço recusado: use apenas um arquivo dos dados deste Foundry ou da biblioteca de recursos do The Forge (https://assets.forge-vtt.com/…, conforme fornecido pelo seletor de arquivos).",
+        "absolute": "Caminho recusado: ele deve começar nos dados do Foundry, sem « / » no início.",
+        "chars": "Caractere recusado: aspas, parênteses e barras invertidas não são permitidos.",
+        "segment": "Caminho recusado: não use « .. », « . » nem « // ».",
+        "extension": "Arquivo recusado: use uma imagem (svg, png, webp, jpg, gif ou avif)."
+      },
+      "Action": {
+        "dash": "Disparada",
+        "disengage": "Desengajar",
+        "dodge": "Esquivar",
+        "escape": "Escapar",
+        "ready": "Preparar",
+        "improvised": "Arma Improvisada",
+        "hide": "Esconder-se",
+        "search": "Procurar",
+        "help": "Ajudar",
+        "unarmed": "Ataque Desarmado"
+      },
+      "Cursor": {
+        "move": "Mover",
+        "stairs": "Escadas",
+        "melee": "Ataque corpo a corpo",
+        "ranged": "Ataque à distância",
+        "spell": "Magia",
+        "outOfRange": "Fora do alcance",
+        "invalid": "Ação impossível"
+      }
     }
   }
 }
