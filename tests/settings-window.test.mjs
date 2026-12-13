@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { TABS } from "../module/scripts/core/settings-tabs.mjs";
-import { registerFriezeSettings } from "../module/scripts/settings.mjs";
+import { registerFriezeSettings, registerCanvasSettings } from "../module/scripts/settings.mjs";
 
 /** Les réglages visibles déclarés (config: true), relevés dans le code : `name: "DDU.Settings.<clé>.Name"` ou `DDU.Settings.${key}`. */
 function visibleKeys() {
@@ -23,6 +23,19 @@ describe("fenêtre de réglages", () => {
     const tools = TABS.flatMap(t => t.tools ?? []);
     expect(tools.map(t => t.id)).toEqual(["theme", "layout", "iconPack"]);
     expect(tools.filter(t => t.everyone).map(t => t.id)).toEqual(["theme", "layout", "iconPack"]);
+  });
+  it("leaves the follow camera off by default (kept for the Cinematic level, owner's order of 2026-12-13)", () => {
+    const previousGame = globalThis.game;
+    const registered = [];
+    globalThis.game = { settings: { register: (...args) => registered.push(args) } };
+    try {
+      registerCanvasSettings(() => {});
+      const setting = registered.find(([, key]) => key === "cameraFollow");
+      expect(setting?.[2]).toMatchObject({ scope: "client", default: false });
+    } finally {
+      if ( previousGame === undefined ) delete globalThis.game;
+      else globalThis.game = previousGame;
+    }
   });
   it("shows death saves to everyone by default", () => {
     const previousGame = globalThis.game;
