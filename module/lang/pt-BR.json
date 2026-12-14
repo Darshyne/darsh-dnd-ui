@@ -385,7 +385,7 @@
       },
       "cameraFollow": {
         "Name": "Tabuleiro: câmera acompanha meu token",
-        "Hint": "Quando um dos seus tokens se move, a câmera se centraliza nele suavemente. Para o mestre, isso vale para o token que ele próprio controla e movimenta."
+        "Hint": "Quando um dos seus tokens se move, a câmera se centraliza nele suavemente. Para o mestre, isso vale para o token que ele próprio controla e movimenta. Ativado por padrão no nível de automação Cinemático; desativado nos demais."
       },
       "weaponSets": {
         "Name": "Conjuntos de armas",

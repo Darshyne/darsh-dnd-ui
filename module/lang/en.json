@@ -402,7 +402,7 @@
       },
       "cameraFollow": {
         "Name": "Board: camera follows my token",
-        "Hint": "When one of your tokens moves, the view smoothly recentres on it. For the GM: the token they control and move themselves."
+        "Hint": "When one of your tokens moves, the view smoothly recentres on it. For the GM: the token they control and move themselves. On by default at the Cinematic automation level, off at the others."
       },
       "weaponSets": {
         "Name": "Weapon sets",
