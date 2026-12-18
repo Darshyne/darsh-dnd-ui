@@ -1,0 +1,129 @@
+/*
+ * Layout step A3a (journal §95, #47): « Disposition de l'interface ». A banner at the top with Save / Cancel, and a frame over the
+ * Bar, the Party and the Strip with − / + for size and resting opacity (apps/layout-mode.mjs). Colours only through --ddu-*.
+ */
+
+/* While the mode is on, each component shows its resting opacity (hover no longer brings it to 1), without transition. */
+body.ddu-layout-mode .ddu-bar { opacity: var(--ddu-fade-opacity-bar, var(--ddu-fade-opacity)) !important; transition: none; }
+body.ddu-layout-mode .ddu-party { opacity: var(--ddu-fade-opacity-party, var(--ddu-fade-opacity)) !important; transition: none; }
+body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(--ddu-fade-opacity)) !important; transition: none; }
+
+#ddu-layout-mode {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;           /* only the banner and the frames' controls take the mouse: the board stays usable */
+  z-index: 60;                    /* above the three components (30 to 50) */
+  font-family: var(--ddu-font-text);
+  color: var(--ddu-text);
+}
+/* #47: a small panel at the centre of the window (it sat at the top, over the Strip's place), above the frames: the title with its
+   hint, then the named layouts, then table / export / import with Save and Cancel on the right. */
+.ddu-layout__banner {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 6px 10px 8px;
+  background: var(--ddu-bg);
+  border: 2px solid var(--ddu-gold);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.ddu-layout__head { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.ddu-layout__head span { color: var(--ddu-gold-dim); font-size: 0.85em; }
+.ddu-layout__line { display: flex; align-items: center; gap: 4px; }
+.ddu-layout__line select[name="named"] { flex: 1 1 auto; width: auto; min-width: 0; }
+.ddu-layout__line [data-action="save"] { margin-left: auto; }    /* Save and Cancel on the right */
+.ddu-layout__frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--ddu-gold);
+  background: color-mix(in srgb, var(--ddu-shade) 25%, transparent);
+}
+.ddu-layout__frame[hidden] { display: none; }
+/* #47: against the window's right or bottom edge, the controls open toward the inside (apps/layout-mode.mjs `#inside`). */
+.ddu-layout__frame--end, .ddu-layout__frame--up { display: flex; flex-direction: column; }
+.ddu-layout__frame--end { align-items: flex-end; }
+.ddu-layout__frame--up { justify-content: flex-end; }
+.ddu-layout__frame > .ddu-layout__name,
+.ddu-layout__frame > .ddu-layout__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  margin: 4px;
+  padding: 2px 6px;
+  background: var(--ddu-bg);
+  border: 1px solid var(--ddu-gold-dim);
+  border-radius: 4px;
+  pointer-events: auto;
+}
+.ddu-layout__name { font-weight: bold; color: var(--ddu-gold); }
+.ddu-layout__row output { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+#ddu-layout-mode button { width: auto; min-height: 24px; line-height: 1; padding: 2px 8px; }
+
+/* Layout step A3b: the resize handle, in the frame's bottom-right corner (no browser scroll or zoom under a finger). */
+.ddu-layout__handle {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--ddu-gold);
+  color: var(--ddu-bg);
+  border-radius: 4px 0 4px 0;
+  cursor: nwse-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+/* #47: a component glued to its edge slides along it (apps/layout-place.mjs); `translate` adds to the components' own transform. */
+.ddu-bar, .ddu-frieze { translate: var(--ddu-slide, 0px) 0; }
+.ddu-party { translate: 0 var(--ddu-slide, 0px); }
+
+/* Layout step A4: a component at a free position leaves Foundry's flow; left / top are in its containing block's pixels
+   (apps/layout-mode.mjs `applyPositions`), over the Party's own inline placement. */
+.ddu-free {
+  position: fixed !important;
+  left: var(--ddu-free-left, 0) !important;
+  top: var(--ddu-free-top, 0) !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+}
+.ddu-party.ddu-free { transform: none !important; }
+.ddu-layout__frame { pointer-events: auto; cursor: move; touch-action: none; }
+
+/* Layout step A5: a component's own edges during a drag of its frame; the one under the pointer lights up. */
+.ddu-layout__magnet {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--ddu-gold-dim);
+  background: color-mix(in srgb, var(--ddu-gold) 8%, transparent);
+  pointer-events: none;
+}
+.ddu-layout__magnet[hidden] { display: none; }
+.ddu-layout__magnet--on {
+  border: 2px solid var(--ddu-gold);
+  background: color-mix(in srgb, var(--ddu-gold) 25%, transparent);
+  box-shadow: inset 0 0 12px var(--ddu-gold);
+}
+
+/* #47: the banner's title is its grip; a frame over a stand-in says so; the stand-in's samples, quiet. */
+.ddu-layout__banner > strong { cursor: move; touch-action: none; user-select: none; }
+.ddu-layout__sample { display: none; font-weight: normal; font-style: italic; color: var(--ddu-gold-dim); }
+.ddu-layout__frame--sample .ddu-layout__sample { display: inline; }
+.ddu-standin .ddu-portrait { opacity: 0.6; }
+.ddu-standin .ddu-portrait__image img { width: 100%; height: 100%; object-fit: contain; }
+/* The Bar's stand-in: the size of an ordinary character's Bar, in cells (measured on a bench character, 2026-12-12). */
+.ddu-standin__cells { width: calc(var(--ddu-cell) * 25); height: calc(var(--ddu-cell) * 4.2); }

@@ -24,6 +24,7 @@ import { registerTheme, startTheme } from "./runtime/theme.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerRollWindow } from "./runtime/roll-window.mjs";
 import { registerExtensions } from "./runtime/extensions.mjs";
+import { registerCalendars, startCalendars, applyCalendars } from "./runtime/calendars.mjs";
 import { ThemeEditor } from "./apps/theme-editor.mjs";
 import { currentTheme } from "./adapter/theme.mjs";
 import { layoutHost, readLayout } from "./adapter/forms.mjs";
@@ -32,7 +33,7 @@ import { normalize, heldHands } from "./core/layout.mjs";
 let preview = null;
 
 Hooks.once("init", () => {
-  registerSettings(applyScale, applyFade);
+  registerSettings(applyScale, applyFade, applyCalendars);
   registerFriezeSettings(() => getFrieze()?.scheduleRender());
   registerPartySettings(() => getParty()?.scheduleRender(), () => getParty()?.reattach());
   registerBarSettings(() => getBar()?.scheduleRender(), applyHotbarSetting);
@@ -45,6 +46,7 @@ Hooks.once("init", () => {
   registerCanvas();
   registerTheme();
   registerRollWindow();   // §54 : la fenêtre de jet à la BG3 quand le MJ demande un jet (moteur ≥ 0.262.0)
+  registerCalendars();   // layout step A1: calendars hidden in combat
   registerSettingsWindow();   // la fenêtre de réglages DAS (moteur ≥ 0.241.0), déclarée au `setup`
 
   game.modules.get(MODULE_ID).api = {
@@ -267,6 +269,7 @@ Hooks.once("ready", async () => {
   startDisplay();
   applyScale();   // puis chaque composant, à sa propre taille
   applyHotbarSetting();
+  startCalendars();
   route("controlToken", "preview", () => {
     if ( preview?.rendered ) preview.render();
   });

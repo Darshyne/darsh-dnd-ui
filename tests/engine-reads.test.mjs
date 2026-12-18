@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   basicActionOf, isBasicAction, isRevertForm, isEngineObject, summonedByOf, ENGINE_FLAGS, engineFlagChanges, engineUsage,
-  ritualOf, potionOf, settingsWindowRegistrar
+  ritualOf, potionOf, settingsWindowRegistrar, cursorKindsOf
 } from "../module/scripts/adapter/engine.mjs";
 
 /**
@@ -84,5 +84,19 @@ describe("direct API calls", () => {
     expect(settingsWindowRegistrar()).toBeNull();
     globalThis.game = { modules: new Map() };
     expect(settingsWindowRegistrar()).toBeNull();
+  });
+});
+
+describe("cursor kinds (#49, Core #417)", () => {
+  it("the Core's list as published; [] with a Core that lacks it, asleep, or a list that is not one", () => {
+    const kinds = [{ kind: "move", variable: "--dnd5e-combat-cursor-move" }];
+    withEngine({ ui: { cursorKinds: () => kinds } });
+    expect(cursorKindsOf()).toBe(kinds);
+    withEngine({ ui: {} });
+    expect(cursorKindsOf()).toEqual([]);
+    withEngine({ ui: { cursorKinds: () => kinds } }, { active: false });
+    expect(cursorKindsOf()).toEqual([]);
+    withEngine({ ui: { cursorKinds: () => "move" } });
+    expect(cursorKindsOf()).toEqual([]);
   });
 });

@@ -4,7 +4,9 @@
  * et sur la racine pour le reste, sans réglage) et `--ddu-fade-opacity`
  * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
  */
-import { scaleFor, fadeOpacity } from "../core/scale.mjs";
+import { scaleFor, fadeOpacity, componentFade, FADE_PARTS } from "../core/scale.mjs";
+import { applyPositions } from "../apps/layout-mode.mjs";
+import { route } from "./router.mjs";
 import { MODULE_ID, SCALE_KEYS, setting } from "../shared.mjs";
 import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
@@ -51,14 +53,39 @@ export async function migrateScale() {
   await game.settings.set(MODULE_ID, "scale", 100);
 }
 
-/** Recalcule `--ddu-fade-opacity` (1 = pas de fondu). */
+/**
+ * Sets `--ddu-fade-opacity` (general setting, 1 = no fade) and, for each component with a value of its own (layout step A2),
+ * `--ddu-fade-opacity-<part>`; a component that follows the general setting has no variable of its own.
+ * @param {number} [percent]   The general setting (passed by its onChange).
+ */
 export function applyFade(percent = setting("fadeOpacity")) {
-  document.documentElement.style.setProperty("--ddu-fade-opacity", String(fadeOpacity(percent)));
+  const root = document.documentElement.style;
+  root.setProperty("--ddu-fade-opacity", String(fadeOpacity(percent)));
+  for ( const { key, variable } of FADE_PARTS ) {
+    const own = componentFade(setting(key));
+    if ( own === null ) root.removeProperty(variable);
+    else root.setProperty(variable, String(own));
+  }
 }
 
 /** Au ready, une fois les trois composants posés : suivi de la taille de la fenêtre, réveil au glisser. */
 export function startDisplay() {
   window.addEventListener("resize", foundry.utils.debounce(() => applyScale(), 50));
+
+  // Layout step A4 (§97): free positions kept in view. The sidebar animates its width: fitted again once it has settled.
+  // The Party on the right is placed from the sidebar's left edge: placed again first, since a glued slide is measured from
+  // where the Party sits in its flow (layout-place.mjs).
+  const refit = foundry.utils.debounce(() => { getParty()?.place(); applyPositions(); }, 30);
+  window.addEventListener("resize", refit);
+  route("collapseSidebar", "free positions", () => { refit(); setTimeout(refit, 500); });
+  route("renderSceneControls", "free positions", refit);
+  const observer = new ResizeObserver(refit);
+  for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) if ( element ) observer.observe(element);
+  // The sidebar folded or unfolded slides in 250 ms (foundry2.css, #sidebar-content margin transition) after the
+  // collapseSidebar hook (client/applications/sidebar/sidebar.mjs:293): its own size change follows the slide to its end.
+  const sidebar = document.getElementById("sidebar");
+  if ( sidebar ) observer.observe(sidebar);
+  applyPositions();
 
   for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) {
     if ( !element ) continue;

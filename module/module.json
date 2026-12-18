@@ -2,7 +2,7 @@
   "id": "darsh-dnd-ui",
   "title": "DAS · Combat UI",
   "description": "A Baldur's Gate 3-style combat UI for dnd5e: action bar, party portraits, initiative strip. Built on the dnd5e-combat engine (turn budget, movement, reasons why actions are greyed out).",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "authors": [
     {
       "name": "Darshyne"
@@ -31,7 +31,7 @@
         "id": "dnd5e-combat",
         "type": "module",
         "compatibility": {
-          "minimum": "0.303.0"
+          "minimum": "0.304.0"
         }
       }
     ],
@@ -57,7 +57,9 @@
     "scripts/darsh-dnd-ui.mjs"
   ],
   "styles": [
-    "styles/darsh-dnd-ui.css"
+    "styles/darsh-dnd-ui.css",
+    "styles/layout-mode.css",
+    "styles/icon-pack-editor.css"
   ],
   "languages": [
     {

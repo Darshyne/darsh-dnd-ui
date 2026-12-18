@@ -12,7 +12,28 @@
  * Actions de base du moteur : items portant flags["dnd5e-combat"].basicAction (SPEC §4.1).
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
-import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, isEngineObject, ritualOf } from "./engine.mjs";
+import { servedPath } from "../core/icon-pack.mjs";
+import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, basicActionOf, isEngineObject, ritualOf } from "./engine.mjs";
+import { log } from "../shared.mjs";
+
+/** #49 (B2): the pack's basic-action icons that loaded, by `basicAction` key. Display only: nothing is written to the item. */
+let packIcons = new Map();
+
+/**
+ * #49: loads the pack's basic-action images; only those that load replace the Core's icon in the Bar (a missing file never shows a
+ * broken image: the Core's icon stays). Resolves once every image has loaded or failed.
+ * @param {Object<string, string>} actions  `basicAction` key → path (a normalised pack's `actions`).
+ */
+export async function loadPackIcons(actions) {
+  const entries = Object.entries(actions ?? {});
+  const loaded = await Promise.all(entries.map(([key, path]) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve([key, path]);
+    img.onerror = () => { log.warn(`icon pack: ${path} could not be loaded, the Core's icon stays`); resolve(null); };
+    img.src = servedPath(path, p => foundry.utils.getRoute(p));
+  })));
+  packIcons = new Map(loaded.filter(Boolean));
+}
 
 const TIMED = ["action", "bonus", "reaction"];
 
@@ -329,7 +350,7 @@ export function cellView(actor, ref, ctx) {
     ref, kind: r.activity ? "activity" : "item", item, activity: r.activity ?? null, primary: activity,
     name: r.activity ? `${item.name} : ${r.activity.name}` : item.name,
     // §72: a spell weapon's attack (Flame Blade) shows the spell's icon, not the generic one of its attack activity.
-    img: (r.activity && !spellWeaponsOf(actor).some(w => (w.itemId === item.id) && (w.activityId === r.activity.id)) && r.activity.img) || item.img,
+    img: packIcons.get(basicActionOf(item)) ?? ((r.activity && !spellWeaponsOf(actor).some(w => (w.itemId === item.id) && (w.activityId === r.activity.id)) && r.activity.img) || item.img),
     cost, spellLevel, needsSlot, uses, quantity, unprepared, moves,
     // §50 : une incantation gratuite reste (Fidèle destrier : Appel de destrier 1/repos long) — le clic passe par le choix d'activité
     // de dnd5e, où le moteur la prend (son §230), au lieu du tiroir des niveaux qui dépense un emplacement.

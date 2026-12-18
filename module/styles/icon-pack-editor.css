@@ -1,0 +1,19 @@
+/* #49 (B3): the pack editor. A dnd5e2 window (system classes and variables); only Combat UI's own marks use --ddu-* variables. */
+.ddu-pack-editor .ddu-pack-editor__body { padding: 0.5rem 0.75rem; overflow-y: auto; }
+.ddu-pack-editor .form-group .form-fields { align-items: center; gap: 0.35rem; }
+.ddu-pack-editor .form-fields input[type="text"] { flex: 1; min-width: 0; }
+.ddu-pack-editor .form-fields button.icon { flex: none; width: 2rem; }
+.ddu-pack-editor__icon { flex: none; width: 2.25rem; height: 2.25rem; border: 1px solid var(--dnd5e-color-gold, currentColor);
+  border-radius: 4px; object-fit: contain; display: grid; place-items: center; color: var(--dnd5e-color-faint, inherit);
+  background: color-mix(in srgb, var(--ddu-well) 70%, transparent); }   /* as a Bar cell: core icons are white */
+.ddu-pack-editor__cursor { position: relative; flex: none; width: 96px; height: 96px; border: 1px solid var(--dnd5e-color-gold, currentColor);
+  border-radius: 4px; background: var(--dnd5e-background-card, transparent); }
+.ddu-pack-editor__cursor[data-action] { cursor: crosshair; }
+.ddu-pack-editor__cursor img { width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; border: none; }
+.ddu-pack-editor__spot { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--ddu-pack-spot, var(--dnd5e-color-red, red)); box-shadow: 0 0 0 1px var(--ddu-pack-spot-edge, white); }
+.ddu-pack-editor__xy { justify-content: flex-end; }
+.ddu-pack-editor__xy input[type="number"] { flex: none; width: 4.5rem; }
+.ddu-pack-editor__note { margin: 0.15rem 0 0; }
+.ddu-pack-editor__note--error { color: var(--dnd5e-color-red, var(--color-level-error)); }
+.ddu-pack-editor__note--ok { color: var(--dnd5e-color-green, inherit); }

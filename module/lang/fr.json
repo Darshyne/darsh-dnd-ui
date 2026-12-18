@@ -184,7 +184,9 @@
         "escape": "Action : S'échapper"
       },
       "PrevWeapons": "Barre : jeu d'armes précédent",
-      "PrevWeaponsHint": "Passe au jeu d'armes précédent."
+      "PrevWeaponsHint": "Passe au jeu d'armes précédent.",
+      "LayoutMode": "Disposition de l'interface",
+      "LayoutModeHint": "Ouverture de la disposition : taille et opacité au repos de la Barre, du Groupe et de la Frise."
     },
     "D20": {
       "Checks": "Caractéristiques",
@@ -249,8 +251,21 @@
         "Hint": "L'interface grandit et rétrécit avec la fenêtre de Foundry : taille normale dans une fenêtre de 1920 × 1080, plus petite en dessous, plus grande au-dessus (de 60 % à 200 %)."
       },
       "FadeOpacity": {
-        "Name": "Opacité hors survol (%)",
-        "Hint": "La Barre, le Groupe et la Frise s'estompent chacun jusqu'à cette opacité quand la souris ne les survole pas, et redeviennent nets au survol. La Barre reste nette pendant le tour de votre personnage. 100 % : jamais estompés. Vitesse et délai suivent le fondu de l'interface de Foundry (Configurer l'interface)."
+        "Name": "Opacité hors survol, réglage général (%)",
+        "Hint": "La Barre, le Groupe et la Frise s'estompent jusqu'à cette opacité quand la souris ne les survole pas, et redeviennent nets au survol. La Barre reste nette pendant le tour de votre personnage. 100 % : jamais estompés. Chacun des trois peut avoir sa propre valeur juste en dessous. Vitesse et délai suivent le fondu de l'interface de Foundry (Configurer l'interface)."
+      },
+      "FadeInherit": "Réglage général",
+      "fadeBar": {
+        "Name": "Opacité hors survol : Barre (%)",
+        "Hint": "Opacité de la Barre quand la souris ne la survole pas. « Réglage général » : la valeur juste au-dessus."
+      },
+      "fadeParty": {
+        "Name": "Opacité hors survol : Groupe (%)",
+        "Hint": "Opacité du Groupe quand la souris ne le survole pas. « Réglage général » : la valeur au-dessus."
+      },
+      "fadeFrieze": {
+        "Name": "Opacité hors survol : Frise (%)",
+        "Hint": "Opacité de la Frise quand la souris ne la survole pas. « Réglage général » : la valeur au-dessus."
       },
       "EnemyHealth": {
         "Name": "PV des créatures vus par les joueurs",
@@ -319,6 +334,10 @@
         "edge": "Toujours au bord de l'écran",
         "beside": "Toujours à côté des outils de scène"
       },
+      "calendarsHideInCombat": {
+        "Name": "Calendriers : masquer en combat",
+        "Hint": "Cache les calendriers de dnd5e, de Calendaria et de Simple Timekeeping & Calendar pendant un combat démarré sur la scène ; ils reviennent à la fin du combat."
+      },
       "partyHideInCombat": {
         "Name": "Groupe : masquer en combat",
         "Hint": "Cache la colonne des portraits pendant les combats (la frise suffit)."
@@ -383,7 +402,7 @@
       },
       "cameraFollow": {
         "Name": "Plateau : la caméra suit mon token",
-        "Hint": "Quand un de vos tokens se déplace, la vue se recentre sur lui en douceur. Pour le MJ : le token qu'il contrôle et déplace lui-même."
+        "Hint": "Quand un de vos tokens se déplace, la vue se recentre sur lui en douceur. Pour le MJ : le token qu'il contrôle et déplace lui-même. Activée par défaut au niveau d'automatisation Cinématique, désactivée aux autres."
       },
       "weaponSets": {
         "Name": "Jeux d'armes",
@@ -553,6 +572,16 @@
           "Name": "Couleurs de l'interface",
           "Hint": "Choisir les couleurs de la Barre, du Groupe et de la Frise : thèmes livrés, les vôtres, ou celui de la table.",
           "Button": "Modifier les couleurs"
+        },
+        "layout": {
+          "Name": "Disposition de l'interface",
+          "Hint": "Taille et opacité au repos de la Barre, du Groupe et de la Frise, réglées à l'écran puis enregistrées ou annulées. Pendant la disposition, leur contenu ne réagit à rien.",
+          "Button": "Ouvrir la disposition"
+        },
+        "iconPack": {
+          "Name": "Pack d'icônes et de pointeurs",
+          "Hint": "Les icônes des actions de base dans la Barre et les curseurs du plateau, pour toute la table.",
+          "Button": "Modifier le pack"
         }
       }
     },
@@ -630,6 +659,130 @@
     },
     "Awaiting": {
       "Someone": "En attente d'une réponse"
+    },
+    "Layout": {
+      "Title": "Disposition de l'interface",
+      "Hint": "Barre, Groupe et Frise inactifs jusqu'à l'enregistrement ou l'annulation.",
+      "Save": "Enregistrer",
+      "Cancel": "Annuler",
+      "Bar": "Barre",
+      "Party": "Groupe",
+      "Frieze": "Frise",
+      "Size": "Taille",
+      "Opacity": "Opacité au repos",
+      "Smaller": "Plus petit",
+      "Larger": "Plus grand",
+      "Fainter": "Plus estompé",
+      "Stronger": "Plus net",
+      "Inherit": "Retour au réglage général",
+      "TurnClosed": "Disposition de l'interface fermée sans enregistrement : début du tour de votre personnage.",
+      "Handle": "Glisser pour agrandir ou réduire",
+      "Reset": "Réinitialiser : retour à la disposition de la table",
+      "MakeTable": "Disposition de la table",
+      "MakeTableConfirm": "Cette disposition devient la disposition par défaut de la table : chaque joueur qui n'a pas la sienne la reçoit, et « Réinitialiser » y ramène tout le monde. Les dispositions déjà faites par les joueurs restent les leurs.",
+      "TableSaved": "Disposition de la table enregistrée.",
+      "Export": "Exporter cette disposition (fichier JSON)",
+      "Import": "Importer une disposition (fichier JSON)",
+      "ImportFormat": "Fichier refusé : ce n'est pas une disposition de DAS · Combat UI. Rien n'a changé.",
+      "ImportVersion": "Fichier refusé : version de disposition inconnue. Rien n'a changé.",
+      "ImportRejected": "Valeurs écartées du fichier : {keys}",
+      "Imported": "Disposition « {name} » chargée : « Enregistrer » pour la garder, « Annuler » pour revenir.",
+      "Unnamed": "sans nom",
+      "StandIn": "(exemple)",
+      "Grip": "Glisser pour déplacer ce bandeau",
+      "Named": "Dispositions enregistrées",
+      "NamedPick": "Dispositions enregistrées…",
+      "TableEntry": "Disposition de la table",
+      "SaveAs": "Enregistrer sous",
+      "Rename": "Nouveau nom pour la disposition chargée",
+      "Delete": "Suppression de la disposition chargée",
+      "NameLabel": "Nom",
+      "NameRefused": "Nom refusé : vide, ou déjà pris par une autre disposition.",
+      "NamedFull": "{max} dispositions enregistrées au plus sur ce navigateur.",
+      "NamedNone": "D'abord, charger une disposition de la liste.",
+      "ReplaceConfirm": "Une disposition « {name} » existe déjà. La remplacer ?",
+      "DeleteConfirm": "Supprimer la disposition « {name} » de ce navigateur ?",
+      "NamedSaved": "Disposition enregistrée sous « {name} »."
+    },
+    "Pack": {
+      "Title": "Pack d'icônes et de pointeurs",
+      "Intro": "Les packs d'icônes remplacent les icônes des actions de base dans la Barre et les curseurs de situation sur le plateau. Le pack de la table, choisi par le MJ, vaut pour tous ; chaque navigateur peut garder ses propres packs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
+      "Actions": "Icônes des actions de base",
+      "Cursors": "Curseurs du plateau",
+      "CoreDefault": "Icône du Core",
+      "Pick": "Choisir un fichier",
+      "Clear": "Revenir à l'image du Core",
+      "Hotspot": "Point actif (x, y)",
+      "HotspotClick": "Clic sur l'image : point actif",
+      "SizeHint": "Image de 32 × 32 pixels conseillée, 128 × 128 au plus. Point actif : le pixel qui vise.",
+      "NoCursors": "Curseurs remplaçables à partir d'une version plus récente du Core.",
+      "Reading": "Lecture de l'image…",
+      "Missing": "Image introuvable sur ce Foundry : l'icône ou le curseur du Core la remplace.",
+      "Size": {
+        "unknown": "Taille inconnue",
+        "tooBig": "Image trop grande : {width} × {height} pixels, {max} × {max} au plus. L'enregistrement est refusé.",
+        "large": "{width} × {height} pixels : {best} × {best} conseillé.",
+        "ok": "{width} × {height} pixels"
+      },
+      "Refused": {
+        "empty": "Chemin vide.",
+        "long": "Chemin trop long : 256 caractères au plus.",
+        "scheme": "Adresse refusée : seul un fichier des données de ce Foundry, ou de la bibliothèque d'assets de The Forge (https://assets.forge-vtt.com/…, telle que son sélecteur la donne), convient.",
+        "absolute": "Chemin refusé : il part des données de Foundry, sans « / » au début.",
+        "chars": "Caractère refusé : ni guillemet, ni parenthèse, ni barre oblique inverse.",
+        "segment": "Chemin refusé : ni « .. », ni « . », ni « // ».",
+        "extension": "Fichier refusé : une image (svg, png, webp, jpg, gif, avif)."
+      },
+      "Defaults": "Par défaut",
+      "Cancel": "Annuler",
+      "Save": "Enregistrer",
+      "Saved": "Packs d'icônes enregistrés.",
+      "SaveRefused": "Enregistrement refusé : une image de curseur est trop grande.",
+      "Action": {
+        "dash": "Pointe",
+        "disengage": "Désengagement",
+        "dodge": "Esquive",
+        "escape": "S'échapper",
+        "ready": "Intention",
+        "improvised": "Arme improvisée",
+        "hide": "Furtivité",
+        "search": "Chercher",
+        "help": "Soutien",
+        "unarmed": "Attaque à mains nues"
+      },
+      "Cursor": {
+        "move": "Déplacement",
+        "stairs": "Escalier",
+        "melee": "Attaque au contact",
+        "ranged": "Attaque à distance",
+        "spell": "Sort",
+        "outOfRange": "Hors de portée",
+        "invalid": "Action impossible"
+      },
+      "Packs": "Packs",
+      "Edited": "Pack affiché",
+      "Table": "Pack de la table",
+      "Add": "Nouveau pack",
+      "Copy": "Copie du pack de la table",
+      "Remove": "Suppression de ce pack",
+      "RemoveConfirm": "Supprimer le pack « {name} » de ce navigateur ? Rien n'est écrit avant « Enregistrer ».",
+      "Export": "Export de ce pack dans un fichier",
+      "Import": "Import d'un fichier de pack",
+      "Name": "Nom",
+      "Active": "En usage sur ce navigateur",
+      "InForce": "Un pack personnel remplace entièrement celui de la table : ses cases vides montrent l'icône ou le curseur du Core, pas ceux de la table.",
+      "TableLocked": "Le pack de la table est choisi par le MJ. Pour le modifier pour soi, le dupliquer.",
+      "NoBrowse": "Parcours des fichiers non autorisé : chemin à saisir, ou à choisir parmi ceux du pack de la table",
+      "NoBrowseHint": "Sans le droit de parcourir les fichiers : saisie d'un chemin, choix d'un chemin déjà utilisé par le pack de la table (liste dans chaque champ), ou import d'un fichier de pack.",
+      "NewName": "Mon pack",
+      "CopyName": "Copie du pack de la table",
+      "Unnamed": "Pack importé",
+      "NameTaken": "Nom refusé : vide, ou déjà pris par un autre pack.",
+      "TooMany": "{max} packs au plus par navigateur.",
+      "ImportFormat": "Fichier refusé : ce n'est pas un fichier de pack d'icônes. Rien n'a changé.",
+      "ImportVersion": "Fichier refusé : version de pack inconnue. Rien n'a changé.",
+      "ImportRejected": "Entrées écartées du fichier : {keys}",
+      "Imported": "Pack « {name} » chargé : « Enregistrer » pour le garder, « Annuler » pour revenir."
     }
   }
 }
