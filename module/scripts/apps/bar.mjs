@@ -25,7 +25,7 @@ import {
 } from "../adapter/items.mjs";
 import { iconEffectsOf } from "../adapter/actor.mjs";
 import { hpMenuAnchor } from "../core/hp-adjust.mjs";
-import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
+import { isGone, layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
@@ -180,6 +180,8 @@ export class Bar {
 
   #flush = foundry.utils.debounce(async (host, layout) => {
     try {
+      // The write waits 250 ms: a summon dismissed meanwhile took its actor along, the server would refuse (« undefined id »).
+      if ( isGone(host.host) ) return;
       await writeLayout(host, layout);
     } finally {
       if ( this.layout === layout ) this.pending = false;

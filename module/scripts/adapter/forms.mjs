@@ -35,6 +35,12 @@ export function readLayout({ host, key }) {
   return key ? host?.getFlag(MODULE_ID, `forms.${key}`) : host?.getFlag(MODULE_ID, "layout");
 }
 
+/** Has the token this actor belongs to been deleted (a summon dismissed)? Never for an actor of the world. */
+export function isGone(actor) {
+  const token = actor?.token;
+  return !!token && !token.parent?.tokens.has(token.id);
+}
+
 export function writeLayout({ host, key }, layout) {
   return key ? host.setFlag(MODULE_ID, `forms.${key}`, layout) : host.setFlag(MODULE_ID, "layout", layout);
 }
