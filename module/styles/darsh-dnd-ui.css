@@ -565,17 +565,19 @@
 .ddu-party__hand,
 .ddu-party__inspiration {
   position: absolute;
-  display: none;
+  display: block;
   color: var(--ddu-gold);
   text-shadow: 0 0 3px var(--ddu-shade), 0 1px 2px var(--ddu-shade);
   pointer-events: none;
 }
 .ddu-party__crown { top: -9px; right: -7px; font-size: calc(15px * var(--ddu-scale)); transform: rotate(18deg); }
-.ddu-party__member--current .ddu-party__crown { display: block; }
 .ddu-party__swords { top: 38%; left: -16px; font-size: calc(14px * var(--ddu-scale)); color: var(--ddu-icon); }
-.ddu-party__member--combat .ddu-party__swords { display: block; }
-.ddu-party__hand { display: block; top: -8px; left: -6px; font-size: calc(15px * var(--ddu-scale)); color: var(--ddu-hand); pointer-events: auto; }
-.ddu-party__inspiration { display: block; bottom: 22%; right: -6px; font-size: calc(12px * var(--ddu-scale)); pointer-events: auto; }
+/* Issue #51: these elements are Font Awesome icons. This stylesheet is in a cascade layer; a Font Awesome loaded outside the layers by
+   another module sets their `display` and beats any normal rule here. Hiding one takes `!important` (tests/hidden-icons.test.mjs). */
+.ddu-party__member:not(.ddu-party__member--current) .ddu-party__crown,
+.ddu-party__member:not(.ddu-party__member--combat) .ddu-party__swords { display: none !important; }
+.ddu-party__hand { top: -8px; left: -6px; font-size: calc(15px * var(--ddu-scale)); color: var(--ddu-hand); pointer-events: auto; }
+.ddu-party__inspiration { bottom: 22%; right: -6px; font-size: calc(12px * var(--ddu-scale)); pointer-events: auto; }
 /* Moteur §282 : l'étoile du MJ — éteinte sans Inspiration, cliquable pour la donner ou la retirer. */
 .ddu-party__inspiration--off { opacity: 0.35; filter: grayscale(1); }
 .ddu-party__inspiration--gm { cursor: pointer; }
@@ -623,14 +625,16 @@
   top: 30%;
   left: 0;
   right: 0;
-  display: none;
+  display: block;
   text-align: center;
+  justify-content: center;   /* #51: a foreign Font Awesome may make it a flex box, where text-align does not centre */
   font-size: calc(22px * var(--ddu-scale));
   color: var(--ddu-icon);
   text-shadow: 0 0 4px var(--ddu-shade);
   pointer-events: none;
 }
-.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block; }
+/* Issue #51: `!important`, as for the crown and the swords of the Party. */
+.ddu-portrait:not([data-tier="dead"]) .ddu-portrait__skull { display: none !important; }
 .ddu-portrait--round .ddu-portrait__skull { font-size: calc(44px * var(--ddu-scale)); }
 
 /* ---------- Barre (SPEC §5) ---------- */
