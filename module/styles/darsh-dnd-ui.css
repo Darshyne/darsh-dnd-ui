@@ -554,10 +554,11 @@
 /* Companions and summons: small, shifted beneath their character, or beside it (`partyCompanionsPlace`, PR #36). */
 .ddu-party__member--companion { margin-left: calc(22px * var(--ddu-scale)); }
 .ddu-party--beside .ddu-party__member--companion { margin-left: 0; }
+/* 5px of each gap, whatever the size: the player's colour line, left of a portrait. */
 .ddu-party__row {
   display: flex;
   align-items: flex-start;
-  gap: calc(6px * var(--ddu-scale));
+  gap: calc(5px + 5px * var(--ddu-scale));
 }
 .ddu-party--right .ddu-party__row { flex-direction: row-reverse; }
 /* Two companions fill the portrait's height; the next ones open further columns, away from the portrait on both sides. */
@@ -566,7 +567,7 @@
   grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
   align-content: start;
-  column-gap: calc(4px * var(--ddu-scale));
+  column-gap: calc(5px + 3px * var(--ddu-scale));
 }
 .ddu-party--right .ddu-party__companions { direction: rtl; }
 .ddu-party--right .ddu-party__companions > .ddu-party__member { direction: ltr; }
