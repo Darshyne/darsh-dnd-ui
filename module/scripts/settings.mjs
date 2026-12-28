@@ -178,6 +178,10 @@ export function registerPartySettings(redraw, reattach) {
   });
   reg("partyConnectedOnly", "world", Boolean, false);
   reg("partyCompanions", "world", Boolean, true);
+  // PR #36: where each user sees them; « beneath » is the display from before.
+  reg("partyCompanionsPlace", "client", String, "beneath", {
+    choices: { beneath: "DDU.Settings.partyCompanionsPlace.beneath", beside: "DDU.Settings.partyCompanionsPlace.beside" }
+  });
   reg("partyHealthExact", "world", Boolean, true);
   // Replié par le bouton en tête du Groupe (0.16.1).
   game.settings.register(MODULE_ID, "partyCollapsed", {

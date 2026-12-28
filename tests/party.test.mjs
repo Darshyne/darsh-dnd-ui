@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderMembers, mergeOrder, moveMember, effectColumn } from "../module/scripts/core/party.mjs";
+import { orderMembers, mergeOrder, moveMember, effectColumn, companionRows } from "../module/scripts/core/party.mjs";
 
 const m = (id, name) => ({ id, name });
 const members = [m("c", "Clerc"), m("a", "Ariane"), m("r", "Roublard"), m("b", "Basile")];
@@ -70,5 +70,29 @@ describe("mergeOrder (issue #25)", () => {
     expect(order).toEqual(["b", "a", "c"]);
     const members = ["a", "b", "c"].map(id => ({ id, name: id }));
     expect(orderMembers(members, order).map(m => m.id)).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("companions beside their character (PR #36)", () => {
+  const c = id => ({ id }), k = id => ({ id, companion: true });
+  it("one row per character, its companions in their order", () => {
+    const rows = companionRows([c("a"), k("a1"), c("b"), c("d"), k("d1"), k("d2"), k("d3")]);
+    expect(rows.map(r => [r.member.id, ...r.companions.map(x => x.id)])).toEqual([["a", "a1"], ["b"], ["d", "d1", "d2", "d3"]]);
+    expect(companionRows([])).toEqual([]);
+  });
+  it("is a choice of each client, beneath by default", async () => {
+    const { registerPartySettings } = await import("../module/scripts/settings.mjs");
+    const previousGame = globalThis.game;
+    const registered = new Map();
+    globalThis.game = { settings: { register: (_id, key, data) => registered.set(key, data) } };
+    try {
+      registerPartySettings(() => {}, () => {});
+      const place = registered.get("partyCompanionsPlace");
+      expect(place).toMatchObject({ scope: "client", config: true, default: "beneath" });
+      expect(Object.keys(place.choices)).toEqual(["beneath", "beside"]);
+    } finally {
+      if ( previousGame === undefined ) delete globalThis.game;
+      else globalThis.game = previousGame;
+    }
   });
 });

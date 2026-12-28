@@ -12,7 +12,7 @@ export const TABS = Object.freeze([
   { id: "frieze", icon: "fa-solid fa-list-ol",
     keys: ["frieze", "friezeRound", "friezeInitiativeText", "friezeAutoSelect", "friezeAutoSelectGM", "friezePrepToPlayers", "friezeEnemyInitiative", "friezeDeadMode", "friezeDeathSavesPublic", "friezeColors"] },
   { id: "party", icon: "fa-solid fa-users",
-    keys: ["party", "partyPosition", "partyPlacement", "partyHideInCombat", "partyMembers", "partyConnectedOnly", "partyCompanions", "partyHealthExact"] },
+    keys: ["party", "partyPosition", "partyPlacement", "partyHideInCombat", "partyMembers", "partyConnectedOnly", "partyCompanions", "partyCompanionsPlace", "partyHealthExact"] },
   { id: "board", icon: "fa-solid fa-map", keys: ["softPath", "rulerOutOfCombat", "smoothMovement", "cameraFollow"] }
 ]);
 

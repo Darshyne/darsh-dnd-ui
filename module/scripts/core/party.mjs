@@ -60,3 +60,18 @@ export function effectColumn(effects, max = 3) {
   const rest = sorted.slice(max);
   return { shown: sorted.slice(0, max), rest, more: rest.length };
 }
+
+/**
+ * The entries of the column (each character followed by its companions) grouped by character, for the « beside » placement (PR #36).
+ * @template {{companion?: boolean}} T
+ * @param {T[]} entries
+ * @returns {{member: T, companions: T[]}[]}
+ */
+export function companionRows(entries) {
+  const rows = [];
+  for ( const entry of entries ) {
+    if ( entry.companion && rows.length ) rows.at(-1).companions.push(entry);
+    else rows.push({ member: entry, companions: [] });
+  }
+  return rows;
+}

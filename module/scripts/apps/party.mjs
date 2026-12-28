@@ -8,7 +8,7 @@
  */
 import { Portrait } from "./portrait.mjs";
 import { markAwaited } from "./awaiting.mjs";
-import { orderMembers, mergeOrder, moveMember, effectColumn } from "../core/party.mjs";
+import { orderMembers, mergeOrder, moveMember, effectColumn, companionRows } from "../core/party.mjs";
 import {
   partyActors, primaryPartyMembers, companionsOf, ownerColor, currentActor, tokenOnScene, combatantOf, effectsOf, hasInspiration
 } from "../adapter/party.mjs";
@@ -127,35 +127,21 @@ export class Party {
     // Bouton en tête de colonne : replier le Groupe (seul le bouton reste) ou le déplier. Réglage client.
     const collapsed = !!setting("partyCollapsed");
     this.element.classList.toggle("ddu-party--collapsed", collapsed);
+    // PR #36: companions beside their character (client setting) instead of beneath.
+    const beside = setting("partyCompanionsPlace") === "beside";
+    this.element.classList.toggle("ddu-party--beside", beside);
     const left = setting("partyPosition") !== "right";
     const icon = collapsed ? "fa-users" : (left ? "fa-chevron-left" : "fa-chevron-right");
     this.element.insertAdjacentHTML("beforeend", `<button type="button" class="ddu-party__toggle" data-tooltip="${
       esc(loc(collapsed ? "Party.Show" : "Party.Hide"))}"><i class="fa-solid ${icon}"></i></button>`);
     // La place dépend de la hauteur de la colonne : de qui y est, repliée ou non, et du côté. Rien de cela n'a changé (un PV, un
     // effet, un token sélectionné) : la colonne reste où elle est, sans mesure.
-    const shape = `${collapsed}|${left}|${entries.map(e => e.key).join(",")}`;
+    const shape = `${collapsed}|${left}|${beside}|${entries.map(e => e.key).join(",")}`;
     if ( !collapsed ) {
       const list = document.createElement("ol");
       list.className = "ddu-party__list";
-      // Un personnage et ses compagnons sur une même rangée : les compagnons à côté du portrait, côté écran.
-      let row = null;
-      for ( const entry of entries ) {
-        const member = this.#member(entry, combat, current);
-        if ( !entry.companion || !row ) {
-          row = document.createElement("li");
-          row.className = "ddu-party__row";
-          row.append(member);
-          list.append(row);
-          continue;
-        }
-        let side = row.querySelector(":scope > .ddu-party__companions");
-        if ( !side ) {
-          side = document.createElement("div");
-          side.className = "ddu-party__companions";
-          row.append(side);
-        }
-        side.append(member);
-      }
+      if ( beside ) for ( const row of companionRows(entries) ) list.append(this.#row(row, combat, current));
+      else for ( const entry of entries ) list.append(this.#member(entry, combat, current));
       this.element.append(list);
       this.markAwaited();
     }
@@ -195,8 +181,22 @@ export class Party {
 
   /* -------------------------------------------- */
 
-  #member({ key, actor, token, companion }, combat, current) {
-    const li = document.createElement("div");
+  /** A character and its companions on one row: the companions beside the portrait, toward the inside of the screen. */
+  #row({ member, companions }, combat, current) {
+    const row = document.createElement("li");
+    row.className = "ddu-party__row";
+    row.append(this.#member(member, combat, current, "div"));
+    if ( companions.length ) {
+      const side = document.createElement("div");
+      side.className = "ddu-party__companions";
+      side.append(...companions.map(c => this.#member(c, combat, current, "div")));
+      row.append(side);
+    }
+    return row;
+  }
+
+  #member({ key, actor, token, companion }, combat, current, tag = "li") {
+    const li = document.createElement(tag);
     li.className = "ddu-party__member";
     li.classList.toggle("ddu-party__member--companion", companion);
     li.dataset.key = key;

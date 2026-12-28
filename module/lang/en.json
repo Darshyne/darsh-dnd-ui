@@ -355,7 +355,13 @@
       },
       "partyCompanions": {
         "Name": "Party: companions and summons",
-        "Hint": "Shows, in small portraits under each character, their summons and the other creatures on the scene their player owns."
+        "Hint": "Shows, in small portraits with each character, their summons and the other creatures on the scene their player owns."
+      },
+      "partyCompanionsPlace": {
+        "Name": "Party: place of companions",
+        "Hint": "On this device: small portraits beneath their character, or beside it, toward the inside of the screen (the column is shorter and wider).",
+        "beneath": "Beneath their character",
+        "beside": "Beside their character"
       },
       "partyHealthExact": {
         "Name": "Party: exact Hit Points between players",

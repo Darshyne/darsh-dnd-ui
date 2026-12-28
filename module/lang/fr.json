@@ -355,7 +355,13 @@
       },
       "partyCompanions": {
         "Name": "Groupe : compagnons et invocations",
-        "Hint": "Affiche en petit, sous chaque personnage, ses invocations et les autres créatures de la scène que son joueur possède."
+        "Hint": "Affiche en petit, avec chaque personnage, ses invocations et les autres créatures de la scène que son joueur possède."
+      },
+      "partyCompanionsPlace": {
+        "Name": "Groupe : place des compagnons",
+        "Hint": "Pour cet appareil : petits portraits sous leur personnage, ou à côté de lui, vers l'intérieur de l'écran (la colonne est moins haute et plus large).",
+        "beneath": "Sous leur personnage",
+        "beside": "À côté de leur personnage"
       },
       "partyHealthExact": {
         "Name": "Groupe : PV exacts entre joueurs",
