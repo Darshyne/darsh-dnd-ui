@@ -90,7 +90,9 @@
         "reaction": "Reações",
         "cantrip": "Truques",
         "level": "Espaços de magia de nível {level}: {value}/{max}",
-        "pact": "Espaços de Magia de Pacto (nível {level}): {value}/{max}"
+        "pact": "Espaços de Magia de Pacto (nível {level}): {value}/{max}",
+        "unprepared": "Ocultar magias não preparadas",
+        "unpreparedOn": "Magias não preparadas ocultas: clique para mostrá-las"
       },
       "Tab": {
         "default": "Visão padrão",
@@ -288,9 +290,16 @@
         "npc": "Somente PNJs",
         "all": "Todos"
       },
-      "friezeHideDefeated": {
-        "Name": "Faixa: ocultar criaturas derrotadas",
-        "Hint": "Criaturas derrotadas desaparecem da faixa de iniciativa dos jogadores."
+      "friezeDeadMode": {
+        "Name": "Faixa: criaturas mortas",
+        "Hint": "O que acontece com as criaturas mortas na Faixa de iniciativa. Ocultas aos jogadores: as criaturas derrotadas somem da Faixa dos jogadores, o mestre continua a vê-las. Removidas do combate: as criaturas que o DAS · Core julga mortas saem do combate, seus tokens e atores ficam na cena. O grupo dos PJs nunca é removido. Pular o turno de um PNJ derrotado é uma configuração do DAS · Core.",
+        "off": "Desativado (padrão)",
+        "hide": "Ocultas aos jogadores",
+        "remove": "Removidas do combate"
+      },
+      "friezeDeathSavesPublic": {
+        "Name": "Faixa: mostrar testes contra a morte para todos",
+        "Hint": "Desativado: somente o mestre e os proprietários veem os contadores; os demais veem apenas que o personagem está caído."
       },
       "party": {
         "Name": "Retratos do grupo",
@@ -316,9 +325,10 @@
       },
       "partyMembers": {
         "Name": "Grupo: quais personagens aparecem",
-        "Hint": "Exibe apenas personagens atribuídos a jogadores ou qualquer personagem pertencente a um jogador.",
+        "Hint": "Os personagens atribuídos aos jogadores, qualquer personagem de um jogador, ou os membros do Grupo Principal do dnd5e na sua ordem (sem Grupo Principal: qualquer personagem de um jogador).",
         "owned": "Qualquer personagem pertencente a um jogador",
-        "assigned": "Somente personagens atribuídos aos jogadores"
+        "assigned": "Somente personagens atribuídos aos jogadores",
+        "primary": "Grupo Principal do dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Grupo: apenas jogadores conectados",
@@ -382,6 +392,13 @@
       "barRememberTab": {
         "Name": "Barra: lembrar a aba escolhida",
         "Hint": "Neste computador, a barra de ações reabre a última aba escolhida para cada personagem, em vez de voltar à visão padrão. Os filtros continuam sendo redefinidos."
+      },
+      "friezeColors": {
+        "Name": "Faixa: cores",
+        "Hint": "Disposição (padrão): a moldura de sempre, conforme a disposição de cada token. Facção: cada criatura usa a cor da sua facção na tabela de facções do DAS · Core (cor neutra sem facção). Lado em relação ao grupo: aliados com a cor da facção dos PJs, inimigos com a cor hostil, os demais com a cor neutra, conforme as relações, atitudes e rancores do Core. Não altera as cores dos cartões de chat.",
+        "disposition": "Disposição (padrão)",
+        "faction": "Facção",
+        "party": "Lado em relação ao grupo"
       }
     },
     "Theme": {

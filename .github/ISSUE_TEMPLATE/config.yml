@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question?
+    url: https://discord.gg/PDSq8dYdTP
+    about: How to set something up, whether DAS covers an item, how a rule is applied — ask on the DAS Discord (#support).
+  - name: An item to automate?
+    url: https://github.com/Darshyne/dnd5e-combat/issues/new?template=automation-request.yml
+    about: Quickest from Foundry — the item's DAS verdict (DAS · Homebrew, button in the item sheet's header) → Request this automation. Otherwise, this form.

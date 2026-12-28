@@ -15,7 +15,7 @@ for ( const [, body] of css.matchAll(/:root\s*\{([^}]*)\}/g) ) {
   for ( const [, name, value] of body.matchAll(/--ddu-([a-z0-9-]+)\s*:\s*([^;]+);/g) ) rootVars.set(name, value.trim());
 }
 /** Variables qui ne sont pas des couleurs (tailles, polices, fondu, posées par le code). */
-const NOT_COLORS = new Set(["scale", "fade-opacity", "frame-width", "radius-card", "font-title", "font-text", "cell", "portrait-round",
+const NOT_COLORS = new Set(["scale", "fade-opacity", "fade-opacity-bar", "fade-opacity-party", "fade-opacity-frieze", "frame-width", "radius-card", "font-title", "font-text", "cell", "portrait-round",
   "portrait-party-w", "portrait-party-h", "portrait-frieze-w", "portrait-frieze-h", "panel", "material"]);
 
 describe("le CSS : toutes les couleurs passent par un thème", () => {
@@ -36,7 +36,7 @@ describe("le CSS : toutes les couleurs passent par un thème", () => {
   });
   it("chaque variable de couleur utilisée existe", () => {
     for ( const [, name] of css.matchAll(/var\(--ddu-([a-z0-9-]+)/g) ) {
-      if ( NOT_COLORS.has(name) || ["veil", "player", "rows", "cols", "fade-duration", "fade-delay", "spin-delay", "grid-rows", "grid-height", "upcast-halo"].includes(name) ) continue;
+      if ( NOT_COLORS.has(name) || ["veil", "player", "rows", "cols", "fade-duration", "fade-delay", "spin-delay", "grid-rows", "grid-height", "upcast-halo", "ext-color", "faction-color"].includes(name) ) continue;
       expect(TOKEN_KEYS, `var(--ddu-${name})`).toContain(name);
     }
   });

@@ -3,13 +3,12 @@
  * Donne la hauteur du voile rouge d'un portrait (SPEC §7.3) selon ce que le spectateur a le droit de voir.
  */
 
-/** Paliers de santé, du meilleur au pire. « bloodied » = « en sang », terme de règle 2024. */
-export const TIERS = ["unhurt", "hurt", "bloodied", "critical", "down"];
-
 /** Seuil (en % des PV max) sous lequel on est « critique ». */
 export const CRITICAL_PCT = 25;
 
-/** Hauteur de voile montrée pour chaque palier quand on ne doit pas donner les PV exacts. */
+/**
+ * Veil height shown for each health tier, best to worst, when exact HP must not be given. "bloodied" is the 2024 rules term.
+ */
 export const TIER_VEIL = { unhurt: 0, hurt: 0.25, bloodied: 0.6, critical: 0.85, down: 1 };
 
 /** Politiques d'affichage des PV d'une créature qu'on ne possède pas (réglage de monde). */

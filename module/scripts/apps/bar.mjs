@@ -10,46 +10,46 @@
  */
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
-import { shortTooltip, fullTooltip } from "./tooltip.mjs";
+import { shortTooltip } from "./tooltip.mjs";
 import {
-  CONTAINERS, TABS, tabContainer, isMove, normalize, columnsOf, place, remove, move, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
-  resize, setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, moveWeapon, unpair, activeWeaponRefs,
-  heldHands, summonedSet, equipView, SUMMONED_SET, weaponRotation, cycleWeaponKey, holdWeaponKey, summonedRefs
+  CONTAINERS, TABS, tabContainer, normalize, columnsOf, populate, populateTab, retab, cleanup, withdrawRefs, VERSION,
+  setRows, setWeapon, setActiveWeapons, seedWeapons, restoreLost, unpair,
+  heldHands, cycleWeaponKey
 } from "../core/layout.mjs";
-import { roman, matchesFilter } from "../core/cells.mjs";
+import { roman, matchesFilter, countBadge } from "../core/cells.mjs";
+import { hiddenCount, shownRefs, cellsToDraw, unpreparedButton, toggleUnprepared } from "./bar-unprepared.mjs";
 import { rememberedTab, rememberTab } from "../core/bar-tab.mjs";
-import { restoreShortTooltips } from "../core/short-tooltips.mjs";
 import {
   refOf, resolveRef, validRefs, inactiveRefs, autoEntries, tabRefs, classLabel, slotsOf, hasCantrips, classResources,
-  cellView, castActivityOf, weaponsOf, equipWeaponSet, enchantmentsOf, tabOf, offhandMode, isTwoHanded, pairOf
+  cellView, castActivityOf, weaponsOf, tabOf, offhandMode, pairOf
 } from "../adapter/items.mjs";
-import { iconEffectsOf, adjustHP } from "../adapter/actor.mjs";
-import { hpMenuAnchor, planOf } from "../core/hp-adjust.mjs";
-import { layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
+import { iconEffectsOf } from "../adapter/actor.mjs";
+import { hpMenuAnchor } from "../core/hp-adjust.mjs";
+import { isGone, layoutHost, readLayout, writeLayout } from "../adapter/forms.mjs";
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
-import { isSpellWeaponRef, isHandOnlyRef, isSpellWeaponItem } from "../adapter/spell-weapons.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, climbEntriesOf, issuesOf, nonLethalOf, setNonLethalOf, ammoOf, setAmmoOf, withoutDasAvailable, useWithoutDas, correctionAvailable, openCorrection, useFromBar, gripOf } from "../adapter/engine.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
+import {
+  extTabsOf, extZonesOf, actionView, useAction, extButtonsOf, clickButton, hasCellDecorators, decorateCell, hasUseHandlers,
+  runUseHandlers, isActionRef
+} from "../adapter/extensions.mjs";
+import { isExtTab, zoneColumns } from "../core/extensions.mjs";
+import { badgeHTML } from "./ext-dom.mjs";
+import { BarPopups } from "./bar-popups.mjs";
+import { BarHP } from "./bar-hp.mjs";
+import { BarWeapons } from "./bar-weapons.mjs";
+import { BarDrag } from "./bar-drag.mjs";
+import { BarTooltips } from "./bar-tooltips.mjs";
+import { BarMenu } from "./bar-menu.mjs";
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
-/**
- * Issue #31 du moteur : la règle maison des potions de soins (action Bonus : soin lancé ; action : soin maximal) — `api.ui.potion` du
- * moteur, null sans la règle, pour autre chose qu'une potion de soins, ou avec un moteur plus ancien.
- */
-function potionChoiceOf(activity) {
-  try { return activity ? (game.modules.get("dnd5e-combat")?.api?.ui?.potion?.(activity) ?? null) : null; } catch { return null; }
-}
-
 /** Touches des 12 premières cases de l'onglet Personnalisé (BG3 : 1 – 0, -, =). */
 export const CUSTOM_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
-
-/** §52 : durée de l'animation de rotation des jeux d'armes (la même qu'en CSS, `ddu-weapons-spin`). */
-const WEAPON_SPIN_MS = 280;
 
 export class Bar {
   constructor() {
@@ -71,10 +71,35 @@ export class Bar {
   attach() {
     const host = document.getElementById("ui-bottom") ?? document.getElementById("interface") ?? document.body;
     host.prepend(this.element);
-    this.menu ??= this.#contextMenu();
+    this.menu ??= this.#menus.create();
   }
 
   scheduleRender = foundry.utils.debounce(() => this.render(), 40);
+
+  /* -------------------------------------------- */
+  /*  Families (each in its own file)             */
+  /* -------------------------------------------- */
+
+  /** What the families may ask of the Bar's private side: `update` shows a new layout at once and writes it, `save` only writes it. */
+  #host = { update: layout => this.#update(layout), save: layout => this.#save(layout) };
+
+  /** The drawers: slot levels, potion, rest, climbing, another module's options (bar-popups.mjs). */
+  #popups = new BarPopups(this);
+
+  /** Hit points: the GM's heal and kill buttons, the HP drawer of the portrait (bar-hp.mjs). */
+  #hp = new BarHP(this, this.#popups);
+
+  /** The weapon sets: their drawing, slots, rotation, ammunition (bar-weapons.mjs). */
+  #weapons = new BarWeapons(this, this.#popups, this.#host);
+
+  /** Rearranging with the mouse: the red bars, drag and drop (bar-drag.mjs). */
+  #dnd = new BarDrag(this, this.#weapons, this.#host);
+
+  /** Hovering a cell: the cost preview, the full tooltip with Alt or pinned (bar-tooltips.mjs). */
+  #tooltips = new BarTooltips(this);
+
+  /** The right-click menu of the cells and the weapon slots (bar-menu.mjs). */
+  #menus = new BarMenu(this, this.#weapons, this.#tooltips, this.#host);
 
   /* -------------------------------------------- */
   /*  Données                                     */
@@ -155,6 +180,8 @@ export class Bar {
 
   #flush = foundry.utils.debounce(async (host, layout) => {
     try {
+      // The write waits 250 ms: a summon dismissed meanwhile took its actor along, the server would refuse (« undefined id »).
+      if ( isGone(host.host) ) return;
       await writeLayout(host, layout);
     } finally {
       if ( this.layout === layout ) this.pending = false;
@@ -204,11 +231,11 @@ export class Bar {
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
     this.element.hidden = !actor;
-    this.#closePopup();
+    this.#popups.close();
     // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
     // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
     this.d20.close();
-    if ( hpDraft !== null ) queueMicrotask(() => this.#reopenHPPopup(hpDraft));
+    if ( hpDraft !== null ) queueMicrotask(() => this.#hp.reopen(hpDraft));
     if ( !actor ) {
       this.element.replaceChildren();
       return;
@@ -216,6 +243,10 @@ export class Bar {
     if ( !keepLayout || !this.layout ) this.layout = this.#loadLayout(actor);
     const ctx = this.#context();
     this.ctx = ctx;
+    // Extension tabs (api.ext.bar.registerTab) shown for this actor; one that is gone (module off, `visible` now false) gives the
+    // default view back, for this draw only — the tab chosen is kept, it may come back.
+    this.extTabs = extTabsOf(actor);
+    this.shownTab = (isExtTab(this.tab) && !this.extTabs.some(t => t.key === this.tab)) ? "default" : this.tab;
 
     // §51 : repliée, seul le bouton pour la déplier reste. L'acteur et la disposition restent chargés : les touches 1 – 0 et la manette
     // (`pages()`, `use()`) continuent de servir. Repliée, `#views` est vide : `refreshPosition` repasse par ici.
@@ -229,7 +260,7 @@ export class Bar {
       return;
     }
 
-    this.portrait ??= new Portrait({ actor, shape: "round", policy: "exact" });
+    this.portrait ??= new Portrait({ actor, shape: "round", policy: "exact", where: "bar" });
     this.portrait.refresh({ flash: false });
 
     this.element.classList.toggle("ddu-bar--locked", this.locked);
@@ -286,8 +317,8 @@ export class Bar {
       if ( JSON.stringify(issues) === JSON.stringify(entry.view.issues ?? []) ) continue;
       const view = { ...entry.view, issues };
       this.#views.set(key, { ...entry, view });
-      const el = this.element.querySelector(`.ddu-cell[data-container="${entry.container}"][data-index="${entry.index}"]`);
-      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view);
+      const el = this.element.querySelector(`.ddu-cell[data-${entry.ext ? "ext-zone" : "container"}="${entry.container}"][data-index="${entry.index}"]`);
+      if ( el ) el.outerHTML = this.#cell(entry.container, entry.index, view, { ext: !!entry.ext });
     }
     this.element.classList.toggle("ddu-bar--turn", ctx.myTurn && this.canEdit);
     this.element.querySelector(".ddu-bar__end")?.replaceWith(this.#endButton(ctx));
@@ -321,93 +352,24 @@ export class Bar {
     light.className = "ddu-bar__light ddu-frame ddu-frame--light";
     portraitBox.append(light);
     this.#fillLight(light);
-    if ( game.user.isGM ) portraitBox.append(...this.#gmButtons());
+    if ( game.user.isGM ) portraitBox.append(...this.#hp.gmButtons());
 
-    box.append(d20, portraitBox, this.#weapons());
+    box.append(d20, portraitBox, this.#extButtons("portrait"), this.#weapons.draw());
     return box;
   }
 
-  /** Boutons du MJ autour du portrait : soigner (PV au maximum) en haut à gauche, tuer (0 PV) en bas à droite. */
-  #gmButtons() {
-    return [["gmHeal", "heal", "fa-heart-pulse", "Bar.GMHeal"], ["gmKill", "kill", "fa-skull", "Bar.GMKill"]]
-      .map(([action, kind, icon, key]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `ddu-bar__gm ddu-bar__gm--${kind} ddu-frame ddu-frame--gm`;
-        button.dataset.action = action;
-        button.dataset.tooltip = loc(key);
-        button.setAttribute("aria-label", loc(key));
-        button.innerHTML = `<i class="fa-solid ${icon}"></i>`;
-        return button;
-      });
-  }
-
   /**
-   * Écrit les PV par une simple mise à jour : le moteur réagit au changement de PV (son runtime/death.mjs : à 0, Mort
-   * ou Inconscient selon la créature ; au-dessus, il retire ses états Mort et Stabilisé), comme le système
-   * (`updateDowned`). PV max effectifs = max + max temporaires (dnd5e data/actor/templates/attributes.mjs:468).
+   * Buttons registered by other modules (api.ext.bar.registerButton) for a slot: a small column beside the portrait, or beside the
+   * Rest / End turn circle. Hidden when there is none.
    */
-  #setHP(full) {
-    const hp = this.actor?.system.attributes?.hp;
-    if ( !game.user.isGM || !hp ) return;
-    const value = full ? Math.max(0, hp.effectiveMax ?? hp.max ?? 0) : 0;
-    if ( hp.value === value ) return;
-    return this.actor.update({ "system.attributes.hp.value": value });
-  }
-
-  /**
-   * §58 (issue #8) : tiroir des PV, ouvert par un clic droit sur le portrait. Champ (« 7 », « -7 », « +5 ») et trois
-   * boutons : Dégâts, Soin, PV temporaires. Entrée applique (le signe décide, dégâts sans signe), Échap ferme. Le propriétaire de
-   * l'acteur seulement (le MJ pour tous, le joueur pour son personnage) ; la règle passe par dnd5e (adapter/actor `adjustHP`).
-   */
-  #openHPPopup(anchor) {
-    if ( !this.actor?.isOwner || !this.actor.system.attributes?.hp ) return;
-    if ( this.popup && (this.popupRef === "hp") ) return this.#closePopup();
-    const button = (kind, icon) => `<button type="button" data-action="hpApply" data-kind="${kind}"
-      data-tooltip="${esc(loc(`Bar.HP.${kind}Tip`))}"><i class="fa-solid ${icon}"></i> ${esc(loc(`Bar.HP.${kind}`))}</button>`;
-    this.#openPopup(anchor, `<input type="text" class="ddu-bar__hpinput" inputmode="numeric" autocomplete="off"
-      placeholder="${esc(loc("Bar.HP.Placeholder"))}" aria-label="${esc(loc("Bar.HP.Amount"))}">`
-      + button("damage", "fa-burst") + button("heal", "fa-heart") + button("temp", "fa-shield-heart"), "ddu-bar__hppop");
-    this.popupRef = "hp";
-    const input = this.popup.querySelector("input");
-    // Entrée et Échap écoutés sur le champ seulement (la Barre n'écoute jamais ces touches ailleurs, SPEC §8.4).
-    input.addEventListener("keydown", event => {
-      if ( event.key === "Enter" ) {
-        event.preventDefault();
-        this.#applyHP(null);
-      }
-      else if ( event.key === "Escape" ) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.#closePopup();
-      }
-    });
-    input.focus();
-  }
-
-  /** §58 : rouvre le tiroir des PV après un rendu, avec la saisie en cours (rien si un autre tiroir s'est ouvert entre-temps). */
-  #reopenHPPopup(draft) {
-    const anchor = this.element.querySelector(".ddu-bar__portrait .ddu-portrait__hp");
-    if ( this.popup || !anchor || anchor.hidden ) return;
-    this.#openHPPopup(anchor);
-    const input = this.popup?.querySelector(".ddu-bar__hpinput");
-    if ( input ) input.value = draft;
-  }
-
-  /** §58 : applique la saisie du tiroir des PV (`kind` : le bouton cliqué, null pour Entrée). Saisie invalide : le champ tremble. */
-  async #applyHP(kind) {
-    const input = this.popup?.querySelector(".ddu-bar__hpinput");
-    if ( !input ) return;
-    const plan = planOf(input.value, kind);
-    if ( !plan ) {
-      input.classList.remove("ddu-bar__hpinput--bad");
-      void input.offsetWidth;
-      input.classList.add("ddu-bar__hpinput--bad");
-      return input.focus();
-    }
-    const actor = this.actor;
-    this.#closePopup();
-    return adjustHP(actor, plan);
+  #extButtons(slot) {
+    const box = document.createElement("div");
+    box.className = `ddu-bar__ext ddu-bar__ext--${slot}`;
+    const buttons = extButtonsOf(slot, this.actor);
+    box.hidden = !buttons.length;
+    box.innerHTML = buttons.map(b => `<button type="button" class="ddu-ext-button${b.active ? " ddu-on" : ""}" data-action="extButton"
+      data-ext-id="${esc(b.id)}" data-tooltip="${esc(b.tooltip)}"><i class="${esc(b.icon)}"></i></button>`).join("");
+    return box;
   }
 
   /** Token du personnage de la Barre sur la scène : le contrôlé s'il le porte, sinon le premier. */
@@ -453,115 +415,6 @@ export class Bar {
     return el;
   }
 
-  #weapons() {
-    const { sets } = this.layout.weapons;
-    const count = this.#weaponSetCount();
-    const box = document.createElement("div");
-    box.className = "ddu-bar__weapons";
-    // §52 : l'animation de rotation d'un changement de jeu ; un nouveau dessin pendant qu'elle se joue (l'équipement qui suit) la reprend
-    // où elle en était (délai négatif) au lieu de la couper.
-    const spin = this.weaponSpin;
-    const elapsed = spin ? Date.now() - spin.at : Infinity;
-    if ( elapsed < WEAPON_SPIN_MS ) {
-      box.classList.add(`ddu-weapons--spin-${spin.dir}`);
-      box.style.setProperty("--ddu-spin-delay", `-${elapsed}ms`);
-    } else this.weaponSpin = null;
-    // §76: the summoned set (Flame Blade…) — apart from the numbered sets, locked: nothing is dragged into or out of it.
-    const summon = summonedSet(this.layout);
-    const handsOf = key => ((key === SUMMONED_SET) ? (summon?.hands ?? [null, null]) : (sets[key] ?? [null, null]));
-    // §52 : derrière une arme à deux mains, la main secondaire est grisée et ne reçoit rien.
-    const slot = (key, hand, big) => {
-      const hands = handsOf(key);
-      const locked = key === SUMMONED_SET;
-      const ref = hands[hand] ?? null;
-      const item = resolveRef(this.actor, ref)?.item;
-      const mainItem = resolveRef(this.actor, hands[0])?.item;
-      const blocked = !item && (hand === 1) && isTwoHanded(mainItem);
-      // 2026-12-01: a Versatile weapon held with both hands (engine §588, `api.ui.grip`) greys the empty off hand too, with the same
-      // « 2H » badge — but the slot still takes a drop: a shield or a dagger put there brings the weapon back to one hand.
-      const bothHands = !item && (hand === 1) && !!mainItem && !locked && !blocked && (gripOf(mainItem)?.hands === 2);
-      const ghost = (blocked || bothHands) ? mainItem : null;
-      const img = item?.img ?? ghost?.img;
-      const enchant = enchantmentsOf(item);
-      const tip = item ? (enchant.length ? `${item.name} — ${loc("Bar.Enchanted", { names: enchant.join(", ") })}` : item.name)
-        : blocked ? loc("Bar.TwoHandedOff", { name: mainItem.name })
-        : bothHands ? loc("Bar.VersatileBothHands", { name: mainItem.name })
-        : loc(hand ? "Bar.OffHand" : "Bar.MainHand");
-      const classes = ["ddu-weapon", big ? "ddu-weapon--big" : "ddu-weapon--small", ghost ? "ddu-weapon--ghost" : "",
-        blocked ? "ddu-weapon--blocked" : "", bothHands ? "ddu-weapon--both-hands" : "", locked ? "ddu-weapon--summoned" : ""].filter(Boolean).join(" ");
-      const twoHandBadge = ghost ? `<span class="ddu-weapon__two-hands">${esc(loc("Bar.TwoHandsBadge"))}</span>` : "";
-      return `<div class="${classes}"
-        data-weapon-set="${key}" data-weapon-hand="${hand}" ${big && !blocked ? 'data-action="useWeapon"' : ""}
-        ${item && this.canArrange && !locked ? 'draggable="true"' : ""} data-tooltip="${esc(tip)}">
-        ${img ? `<img src="${esc(img)}" alt="" draggable="false">` : ""}${enchant.length ? '<span class="ddu-enchant"></span>' : ""}${big ? this.#ammoBadge(item, hand) : ""}${twoHandBadge}</div>`;
-    };
-    // 0.25.5 : l'interrupteur des coups non létaux (moteur §210), au coin des armes en main — comme dans Baldur's Gate 3.
-    const nonLethal = nonLethalOf(this.actor);
-    const knock = (nonLethal === null) ? "" : `<button type="button" class="ddu-nonlethal${nonLethal ? " ddu-on" : ""}" data-action="nonLethal"
-      ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(nonLethal ? "Bar.NonLethalOn" : "Bar.NonLethalOff"))}"><i class="fa-solid fa-hand-fist"></i></button>`;
-    // §52 (maquette de l'utilisateur, 2026-10-24) : le jeu actif, ce sont les grands emplacements ; le jeu suivant en petit au-dessus, le
-    // précédent en petit en dessous (à deux jeux, rien en dessous) ; les flèches à droite font défiler : ▲ amène le jeu du dessus, ▼ celui
-    // du dessous. Pas de cadre autour de l'ensemble. §76: the summoned set comes after the numbered ones in that rotation.
-    const { keys, current } = weaponRotation(this.layout, count);
-    const at = keys.indexOf(current);
-    const next = (keys.length > 1) ? keys[(at + 1) % keys.length] : null;
-    const prev = (keys.length > 2) ? keys[(at - 1 + keys.length) % keys.length] : null;
-    const summonTip = () => loc("Bar.WeaponSetSummoned", { name: resolveRef(this.actor, summon?.ref)?.item?.name ?? "" });
-    const setTip = key => ((key === SUMMONED_SET) ? summonTip() : loc("Bar.WeaponSet", { n: key + 1 }));
-    const summonClass = key => ((key === SUMMONED_SET) ? " ddu-weapons__set--summoned" : "");
-    const small = (key, role) => (key === null) ? `<div class="ddu-weapons__set ddu-weapons__set--${role} ddu-weapons__set--empty"></div>`
-      : `<div class="ddu-weapons__set ddu-weapons__set--${role}${summonClass(key)}"
-          data-action="switchWeapons" data-weapon-set="${key}" data-tooltip="${esc(setTip(key))}">
-          ${slot(key, 0, false)}${slot(key, 1, false)}</div>`;
-    const arrow = (action, icon, key) => `<button type="button" class="ddu-weapons__arrow" data-action="${action}"
-      ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(key))}"><i class="fa-solid ${icon}"></i></button>`;
-    const badge = (current === SUMMONED_SET) ? `<span class="ddu-weapons__summoned-badge" data-tooltip="${esc(summonTip())}"><i class="fa-solid fa-lock"></i></span>` : "";
-    box.innerHTML = `<div class="ddu-weapons__slots">${small(next, "next")}`
-      + `<div class="ddu-weapons__active ddu-frame ddu-frame--weapons${summonClass(current)}">${slot(current, 0, true)}${slot(current, 1, true)}${knock}${badge}</div>`
-      + `${small(prev, "prev")}</div>`
-      + `<div class="ddu-weapons__arrows">${arrow("nextWeapons", "fa-caret-up", "Bar.NextWeapons")}`
-      + `${arrow("prevWeapons", "fa-caret-down", "Bar.PrevWeapons")}`
-      + `<button type="button" class="ddu-weapons__config" data-action="weaponConfig"
-          data-tooltip="${esc(loc("Bar.WeaponConfig"))}"><i class="fa-solid fa-gear"></i></button></div>`;
-    return box;
-  }
-
-  /**
-   * §56 (issue #7) : la pastille ronde de munition, au coin d'une arme qui en tire (arc, arbalète, fronde) — l'icône et le reste de la
-   * munition que le moteur tirera, grisée à 0 ; un clic choisit parmi celles que la créature porte, une munition glissée de la fiche s'y
-   * dépose. Rien sans moteur qui publie `api.ammo`.
-   */
-  #ammoBadge(item, hand) {
-    const ammo = item ? ammoOf(item) : null;
-    if ( !ammo ) return "";
-    const current = ammo.options.find(o => o.id === ammo.current) ?? null;
-    const quantity = current?.quantity ?? 0;
-    const tip = current ? loc("Bar.Ammo", { name: current.name, quantity }) : loc("Bar.AmmoNone");
-    return `<button type="button" class="ddu-ammo${quantity ? "" : " ddu-ammo--empty"}" data-action="ammo" data-weapon-hand="${hand}"
-      draggable="false" ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(tip)}">
-      ${current?.img ? `<img src="${esc(current.img)}" alt="" draggable="false">` : '<i class="fa-solid fa-bullseye"></i>'}
-      <span class="ddu-ammo__qty">${quantity}</span></button>`;
-  }
-
-  /** L'arme du jeu actif tenue dans cette main. */
-  #weaponInHand(hand) {
-    // §76: the hands in hand — the summoned set's when it is in hand.
-    return resolveRef(this.actor, heldHands(this.layout)[Number(hand)])?.item ?? null;
-  }
-
-  /** §56 : le tiroir des munitions de l'arme, au-dessus de sa pastille. */
-  #openAmmoMenu(button) {
-    const item = this.#weaponInHand(button.dataset.weaponHand);
-    const ammo = item ? ammoOf(item) : null;
-    if ( !ammo ) return;
-    if ( !ammo.options.length ) return ui.notifications.warn(loc("Bar.AmmoNone"));
-    this.#openPopup(button, ammo.options.map(o => `<button type="button" data-action="ammoPick" data-ammo-id="${esc(o.id)}"
-        class="${o.id === ammo.current ? "ddu-on" : ""}" ${o.quantity > 0 ? "" : "disabled"}>
-        ${o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : ""}<span>${esc(o.name)}</span>
-        <span class="ddu-ammo__count">× ${o.quantity}</span></button>`).join(""), "ddu-bar__ammomenu");
-    this.popupRef = button.dataset.weaponHand;
-  }
-
   #center(ctx) {
     const box = document.createElement("div");
     box.className = "ddu-bar__center";
@@ -593,6 +446,7 @@ export class Bar {
           `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`;
     }
     if ( hasCantrips(this.actor) ) html += pip("cantrip");
+    html += unpreparedButton(this.actor);
     for ( const r of classResources(this.actor).slice(0, 4) ) {
       const shown = Math.min(r.max, 10);
       html += `<div class="ddu-resource" data-tooltip="${esc(`${r.item.name} ${r.value}/${r.max}`)}">
@@ -624,7 +478,17 @@ export class Bar {
     grid.className = "ddu-bar__grid";
     grid.style.setProperty("--ddu-rows", String(this.layout.rows));
     this.gridRows = this.layout.rows;
-    if ( this.tab === "default" ) {
+    const zones = isExtTab(this.shownTab) ? extZonesOf(this.shownTab, this.actor, refOf) : null;
+    if ( zones ) {
+      // A tab registered by another module: its zones side by side, computed at each draw, nothing stored in the layout —
+      // so nothing is dragged in or out, and no red bar between them.
+      const rows = this.layout.rows;
+      zones.forEach((zone, i) => {
+        if ( i > 0 ) grid.insertAdjacentHTML("beforeend", '<div class="ddu-bar__zonegap"></div>');
+        grid.append(this.#extZone(zone, ctx, rows));
+      });
+      grid.classList.add("ddu-bar__grid--ext");
+    } else if ( this.shownTab === "default" ) {
       CONTAINERS.forEach((c, i) => {
         if ( i > 0 ) {
           const sep = document.createElement("div");
@@ -639,12 +503,12 @@ export class Bar {
     } else {
       // Personnalisé et les onglets : toute la largeur ; un onglet s'allonge avec ce qu'il contient, en gardant
       // toujours une case libre au bout pour y déposer.
-      const key = this.tab === "custom" ? "custom" : tabContainer(this.tab);
+      const key = this.shownTab === "custom" ? "custom" : tabContainer(this.shownTab);
       const refs = this.layout.cells[key] ?? [];
       const cols = columnsOf(this.layout, key);
       let last = refs.length - 1;
       while ( last >= 0 && !refs[last] ) last--;
-      const rows = Math.max(this.layout.rows, Math.ceil((last + 2) / cols));
+      const rows = Math.max(this.layout.rows, Math.ceil((last + 2 - hiddenCount(this.actor, refs.slice(0, last + 1), ctx)) / cols));
       grid.style.setProperty("--ddu-rows", String(Math.min(rows, 4)));
       this.gridRows = Math.min(rows, 4);
       grid.classList.toggle("ddu-bar__grid--scroll", rows > 4);
@@ -666,9 +530,8 @@ export class Bar {
     box.dataset.container = container;
     box.style.setProperty("--ddu-cols", String(cols));
     const html = [];
-    for ( let i = 0; i < cols * rows; i++ ) {
-      const ref = refs[i] ?? null;
-      const view = ref ? cellView(this.actor, ref, ctx) : null;
+    for ( const { i, view, html: hidden } of cellsToDraw(this.actor, refs, container, ctx, cols * rows) ) {
+      if ( hidden ) { html.push(hidden); continue; }
       if ( view ) this.#views.set(`${container}:${i}`, { container, index: i, view });
       html.push(this.#cell(container, i, view));
     }
@@ -676,11 +539,59 @@ export class Bar {
     return box;
   }
 
-  #cell(container, index, view) {
-    const attrs = `data-container="${container}" data-index="${index}"`;
+  /** A cell's view: an item, an activity, a macro (`cellView`), or an action registered by another module (`Ext.<id>`). */
+  #viewOf(ref, ctx) {
+    return isActionRef(ref) ? actionView(this.actor, ref) : cellView(this.actor, ref, ctx);
+  }
+
+  /** A zone of an extension tab: its title above when it has one, its cells on the rows of the Bar. */
+  #extZone(zone, ctx, rows) {
+    const box = document.createElement("div");
+    box.className = "ddu-bar__zone";
+    box.dataset.extZone = zone.id;
+    if ( zone.label ) box.insertAdjacentHTML("beforeend", `<div class="ddu-bar__zonelabel">${esc(zone.label)}</div>`);
+    const cells = document.createElement("div");
+    cells.className = "ddu-bar__container";
+    const cols = zoneColumns(zone.cells.length, rows, zone.columns);
+    cells.style.setProperty("--ddu-cols", String(cols));
+    const count = Math.max(cols * rows, zone.cells.length);
+    const html = [];
+    for ( let i = 0; i < count; i++ ) {
+      const ref = zone.cells[i] ?? null;
+      const view = ref ? this.#viewOf(ref, ctx) : null;
+      if ( view ) this.#views.set(`ext:${zone.id}:${i}`, { container: zone.id, index: i, view, ext: true });
+      html.push(this.#cell(zone.id, i, view, { ext: true }));
+    }
+    cells.innerHTML = html.join("");
+    box.append(cells);
+    return box;
+  }
+
+  /**
+   * What a decorator of another module sees of a cell (api.ext.bar.registerDecorator): plain values and the documents, never the
+   * Bar's own view object.
+   */
+  #publicCell(view, container) {
+    return {
+      actor: this.actor, ref: view.ref, kind: view.kind, item: view.item ?? null, activity: view.activity ?? view.primary ?? null,
+      name: view.name, cost: view.cost ?? null, spellLevel: view.spellLevel ?? null,
+      uses: view.uses ? { value: view.uses.value, max: view.uses.max } : null, quantity: view.quantity ?? null,
+      disabled: !!(view.reasons?.length || view.issues?.length || view.disabled), tab: this.shownTab ?? this.tab, container
+    };
+  }
+
+  #cell(container, index, view, { ext = false } = {}) {
+    // A cell of an extension tab is not a place of the layout: no `data-container`, so nothing is dropped on it or removed from it.
+    const attrs = `data-${ext ? "ext-zone" : "container"}="${esc(container)}" data-index="${index}"`;
     if ( !view ) return `<div class="ddu-cell ddu-cell--empty" ${attrs}></div>`;
     const cls = ["ddu-cell"];
-    if ( view.reasons.length || view.issues.length ) cls.push("ddu-cell--disabled");
+    if ( view.reasons.length || view.issues.length || view.disabled ) cls.push("ddu-cell--disabled");
+    if ( view.kind === "extension" ) cls.push("ddu-cell--ext");
+    if ( view.active ) cls.push("ddu-on");
+    // Decorations of other modules (api.ext.bar.registerDecorator): classes, badges, tooltip lines.
+    const deco = hasCellDecorators() ? decorateCell(this.#publicCell(view, container)) : null;
+    if ( deco ) cls.push(...deco.classes);
+    const usesBadge = deco?.badges.find(b => b.replaces === "uses") ?? null;
     if ( view.multi ) cls.push(`ddu-cell--multi-${view.multi}`);
     if ( !matchesFilter(view, this.filter) ) cls.push("ddu-cell--dim");
     if ( view.cost === "bonus" || view.cost === "reaction" ) cls.push(`ddu-cell--${view.cost}`);
@@ -689,24 +600,30 @@ export class Bar {
     // A spell with a real choice of slot level (a click opens the level drawer): violet halo and chip, easy to spot in play.
     const levelChoice = view.canUpcast && view.upcast?.length > 1;
     if ( levelChoice ) cls.push("ddu-cell--upcast");
-    const draggable = this.canArrange;
+    const draggable = this.canArrange && !ext;
     const badges = [];
-    if ( view.uses ) badges.push(`<span class="ddu-cell__uses">${view.uses.value}/${view.uses.max}</span>`);
-    else if ( view.quantity !== null && view.quantity !== undefined && view.quantity !== 1 ) {
-      badges.push(`<span class="ddu-cell__uses">${view.quantity}</span>`);
-    }
+    const count = countBadge(view);
+    if ( usesBadge ) badges.push(`<span class="ddu-cell__uses${usesBadge.cls ? ` ${usesBadge.cls}` : ""}">${esc(usesBadge.text ?? "")}</span>`);
+    else if ( view.badge ) badges.push(`<span class="ddu-cell__uses">${esc(view.badge)}</span>`);
+    else if ( count ) badges.push(`<span class="ddu-cell__uses">${count}</span>`);
     if ( view.spellLevel > 0 ) badges.push(`<span class="ddu-cell__level">${roman(view.spellLevel)}</span>`);
     if ( levelChoice ) badges.push('<span class="ddu-cell__upcast ddu-cell__upcast--choice">+</span>');
     else if ( view.canUpcast ) badges.push('<span class="ddu-cell__upcast">+</span>');
     if ( view.concentration ) badges.push('<span class="ddu-cell__conc">C</span>');
     if ( view.enchantments?.length ) badges.push('<span class="ddu-enchant"></span>');
     if ( view.light?.lit ) badges.push('<span class="ddu-cell__flame"><i class="fa-solid fa-fire"></i></span>');
-    const key = container === "custom" ? this.#keyLabel(index) : null;
+    const key = (container === "custom") && !ext ? this.#keyLabel(index) : null;
     if ( key ) badges.push(`<span class="ddu-cell__key">${esc(key)}</span>`);
+    for ( const badge of deco?.badges ?? [] ) if ( badge !== usesBadge ) badges.push(badgeHTML(badge));
+    const style = deco?.color ? ` style="--ddu-ext-color: ${esc(deco.color)}"` : "";
+    const tip = shortTooltip(deco?.tooltip.length ? { ...view, extLines: deco.tooltip } : view);
+    // A registered action may show a Font Awesome icon instead of an image.
+    const face = (view.kind === "extension") && view.icon ? `<i class="ddu-cell__icon ${esc(view.icon)}"></i>`
+      : `<img src="${esc(view.img)}" alt="" draggable="false">`;
     return `<div class="${cls.join(" ")}" ${attrs} data-ref="${esc(view.ref)}" data-cost="${view.cost ?? ""}"
-      data-level="${view.spellLevel ?? ""}" ${draggable ? 'draggable="true"' : ""}
-      data-tooltip-html="${esc(shortTooltip(view))}" data-tooltip-direction="UP">
-      <img src="${esc(view.img)}" alt="" draggable="false">${badges.join("")}</div>`;
+      data-level="${view.spellLevel ?? ""}" ${draggable ? 'draggable="true"' : ""}${style}
+      data-tooltip-html="${esc(tip)}" data-tooltip-direction="UP">
+      ${face}${badges.join("")}</div>`;
   }
 
   /** Touche affichée sur une case Personnalisé : celle réellement liée dans les contrôles de Foundry. */
@@ -722,13 +639,16 @@ export class Bar {
   #tabs() {
     const box = document.createElement("div");
     box.className = "ddu-bar__tabs";
-    const tab = (id, label) => `<button type="button" class="ddu-tab${this.tab === id ? " ddu-tab--active" : ""}"
-      data-action="tab" data-tab="${id}">${esc(label)}</button>`;
+    const shown = this.shownTab ?? this.tab;
+    const tab = (id, label, icon = null) => `<button type="button" class="ddu-tab${shown === id ? " ddu-tab--active" : ""}${icon === null ? "" : " ddu-tab--ext"}"
+      data-action="tab" data-tab="${esc(id)}">${icon ? `<i class="${esc(icon)}"></i> ` : ""}${esc(label)}</button>`;
     const classes = classLabel(this.actor) || loc("Bar.Tab.class");
-    box.innerHTML = `<button type="button" class="ddu-tab ddu-tab--default${this.tab === "default" ? " ddu-tab--active" : ""}"
+    box.innerHTML = `<button type="button" class="ddu-tab ddu-tab--default${shown === "default" ? " ddu-tab--active" : ""}"
         data-action="tab" data-tab="default" data-tooltip="${esc(loc("Bar.Tab.default"))}"><i class="fa-solid fa-angles-right"></i></button>`
       + tab("common", loc("Bar.Tab.common")) + tab("class", classes) + tab("items", loc("Bar.Tab.items"))
-      + tab("passives", loc("Bar.Tab.passives")) + tab("custom", loc("Bar.Tab.custom"));
+      + tab("passives", loc("Bar.Tab.passives")) + tab("custom", loc("Bar.Tab.custom"))
+      // Tabs registered by other modules (api.ext.bar.registerTab), after the built-in ones.
+      + (this.extTabs ?? []).map(t => tab(t.key, t.label, t.icon ?? "")).join("");
     return box;
   }
 
@@ -780,6 +700,7 @@ export class Bar {
         ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc("Bar.Rest"))}">
         <i class="fa-solid fa-campground"></i><span>${esc(loc("Bar.Rest"))}</span></button>${sneak}${climb}`;
     }
+    box.append(this.#extButtons("end"));
     return box;
   }
 
@@ -809,16 +730,16 @@ export class Bar {
     const el = this.element;
     el.addEventListener("click", event => this.#onClick(event));
     el.addEventListener("contextmenu", event => this.#onRightClick(event));
-    el.addEventListener("pointerover", event => this.#previewCost(event, true), { passive: true });
-    el.addEventListener("pointerout", event => this.#previewCost(event, false), { passive: true });
-    el.addEventListener("pointerdown", event => this.#onSeparator(event));
-    el.addEventListener("dragstart", event => this.#onDragStart(event));
-    el.addEventListener("dragover", event => this.#onDragOver(event));
+    el.addEventListener("pointerover", event => this.#tooltips.hover(event, true), { passive: true });
+    el.addEventListener("pointerout", event => this.#tooltips.hover(event, false), { passive: true });
+    el.addEventListener("pointerdown", event => this.#dnd.onSeparator(event));
+    el.addEventListener("dragstart", event => this.#dnd.onStart(event));
+    el.addEventListener("dragover", event => this.#dnd.onOver(event));
     el.addEventListener("dragleave", event => {
-      if ( !el.contains(event.relatedTarget) ) this.#clearDrop();
+      if ( !el.contains(event.relatedTarget) ) this.#dnd.clear();
     });
-    el.addEventListener("drop", event => this.#onDrop(event));
-    el.addEventListener("dragend", event => this.#onDragEnd(event));
+    el.addEventListener("drop", event => this.#dnd.onDrop(event));
+    el.addEventListener("dragend", event => this.#dnd.onEnd(event));
     // Fermer un tiroir ouvert en cliquant ailleurs (sans rien empêcher : le moteur écoute le canevas).
     // Alt : infobulle complète tant qu'il est maintenu (Échap et Entrée ne sont jamais écoutés, SPEC §8.4).
     document.addEventListener("keydown", event => {
@@ -833,7 +754,7 @@ export class Bar {
       if ( document.hidden ) this.onAltKey(false);
     });
     document.addEventListener("pointerdown", event => {
-      if ( this.popup && !this.popup.contains(event.target) ) this.#closePopup();
+      if ( this.popup && !this.popup.contains(event.target) ) this.#popups.close();
       if ( this.d20.element && !this.d20.element.contains(event.target)
         && !event.target.closest?.('[data-action="d20"]') ) this.d20.close();
     });
@@ -848,11 +769,12 @@ export class Bar {
       case "d20": return this.d20.toggle(target);
       case "portrait": return this.actor.sheet.render(true);
       case "collapse": return this.toggleCollapsed();
-      case "gmHeal": return this.#setHP(true);
-      case "gmKill": return this.#setHP(false);
-      case "hpApply": return this.#applyHP(target.dataset.kind);
+      case "gmHeal": return this.#hp.set(true);
+      case "gmKill": return this.#hp.set(false);
+      case "hpApply": return this.#hp.apply(target.dataset.kind);
       case "endConcentration": return this.canEdit && this.actor.endConcentration();
       case "filter": return this.#toggleFilter(target);
+      case "hideUnprepared": return toggleUnprepared();
       case "tab":
         this.tab = target.dataset.tab;
         this.#saveTab();
@@ -866,50 +788,30 @@ export class Bar {
         if ( mine && (combat.combatant?.id === mine.id) && mine.isOwner ) return combat.nextTurn();
         return;
       }
-      case "rest": return this.#openRestMenu(target);
+      case "rest": return this.#popups.openRestMenu(target);
       case "sneak": return toggleSneak(this.#sceneToken());
-      case "nonLethal": {
-        if ( !this.canEdit ) return;
-        await setNonLethalOf(this.actor, !nonLethalOf(this.actor));
-        return this.render({ keepLayout: true });
-      }
-      case "climb": return this.#openClimbMenu(target);
+      case "nonLethal": return this.#weapons.toggleNonLethal();
+      case "climb": return this.#popups.openClimbMenu(target, this.#sceneToken());
       case "ammo": {
         event.stopPropagation();
-        if ( this.canEdit ) this.#openAmmoMenu(target);
+        if ( this.canEdit ) this.#weapons.openAmmoMenu(target);
         return;
       }
-      case "ammoPick": {
-        const item = this.#weaponInHand(this.popupRef);
-        this.#closePopup();
-        if ( item ) await setAmmoOf(item, target.dataset.ammoId);
-        return;
-      }
+      case "ammoPick": return this.#weapons.pickAmmo(target.dataset.ammoId);
       case "climbEntry": {
         const entry = this.climbEntries?.[Number(target.dataset.index)];
-        this.#closePopup();
+        this.#popups.close();
         return entry?.run?.(event);
       }
-      case "shortRest": this.#closePopup(); return this.actor.shortRest();
-      case "longRest": this.#closePopup(); return this.actor.longRest();
-      case "switchWeapons": return this.#switchWeapons(this.#weaponKey(target.dataset.weaponSet));
+      case "shortRest": this.#popups.close(); return this.actor.shortRest();
+      case "longRest": this.#popups.close(); return this.actor.longRest();
+      case "switchWeapons": return this.#weapons.switchTo(this.#weapons.key(target.dataset.weaponSet));
       case "prevWeapons": return this.cycleWeapons(-1);
       case "nextWeapons": return this.cycleWeapons(1);
       case "weaponConfig": return this.openWeaponConfig();
-      case "useWeapon": {
-        const ref = heldHands(this.layout)[Number(target.dataset.weaponHand)];
-        const resolved = resolveRef(this.actor, ref);
-        // §70: a spell weapon (Flame Blade) is the spell's attack activity — it is used as such (the engine plays it at the cast level).
-        if ( resolved?.activity ) return resolved.activity.use({ event });
-        const item = resolved?.item;
-        // 0.20.3 : la main secondaire — l'attaque de l'arme Légère tenue dans l'autre main (mode « offhand » de dnd5e : sans le
-        // modificateur positif aux dégâts ; le moteur la fait payer de l'action Bonus). Une arme qui n'a pas ce mode part normalement.
-        const offhand = (Number(target.dataset.weaponHand) === 1) ? offhandMode(item) : null;
-        // §56 : la munition de la pastille part avec l'attaque — le moteur ne rouvre pas sa fenêtre de choix.
-        const ammunition = item ? (ammoOf(item)?.current ?? null) : null;
-        const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
-        return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : { "dnd5e-combat": engine }) });
-      }
+      case "useWeapon": return this.#weapons.useHeld(target.dataset.weaponHand, event);
+      case "extButton": return clickButton(target.dataset.extId, this.actor, event);
+      case "extChoice": return this.#popups.settleChoice(target.dataset.choice);
       case "upcast": return this.#useCell(this.popupRef, event, target.dataset.slot);
       case "potion": return this.#useCell(this.popupRef, event, null, target.dataset.mode);
     }
@@ -950,16 +852,28 @@ export class Bar {
    * Clic sur une case : sort surchargeable → tiroir des niveaux (BG3 P8), sinon utilisation directe. §50 : un sort qui a encore une
    * incantation gratuite se lance par dnd5e (`item.use`), où le moteur la choisit ; Maj + clic garde le plus petit emplacement.
    */
-  #onCellClick(cell, event) {
+  async #onCellClick(cell, event) {
     const ref = cell.dataset.ref;
+    // An action registered by another module (api.ext.bar.registerAction): its own `use`.
+    if ( isActionRef(ref) ) return useAction(this.actor, ref, event);
     const view = cellView(this.actor, ref, this.ctx);
     if ( !view ) return;
+    // Use handlers of other modules (api.ext.bar.registerUseHandler) pass first: one that answers true has taken the click (its own
+    // choice bar, say) and finishes with `api.ext.bar.use(ref, { slot })`, which does not come back here.
+    if ( hasUseHandlers() ) {
+      const actor = this.actor;
+      const handled = await runUseHandlers({
+        ...this.#publicCell(view, cell.dataset.container ?? cell.dataset.extZone ?? null), event,
+        upcast: (view.canUpcast ? view.upcast : []).map(s => ({ key: s.key, level: s.level, pact: !!s.pact, value: s.value, max: s.max }))
+      });
+      if ( handled || (this.actor !== actor) || !cell.isConnected ) return;
+    }
     if ( view.freeCast && !event.shiftKey ) return this.#useCell(ref, event);
     // §63 (moteur §398, issue #31) : la règle maison des potions de soins — action Bonus (jet) ou action (soin maximal), au choix dans un
     // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
-    const potion = event.shiftKey ? null : potionChoiceOf(view.activity ?? view.primary);
-    if ( potion?.ask ) return this.#openPotion(cell, view, potion);
-    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#openUpcast(cell, view);
+    const potion = event.shiftKey ? null : potionOf(view.activity ?? view.primary);
+    if ( potion?.ask ) return this.#popups.openPotion(cell, view, potion);
+    if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#popups.openUpcast(cell, view);
     return this.#useCell(ref, event, view.canUpcast ? view.upcast[0]?.key : null);
   }
 
@@ -969,7 +883,7 @@ export class Bar {
    * et le moteur (avantage / désavantage).
    */
   async #useCell(ref, event, slot = null, potionMode = null) {
-    this.#closePopup();
+    this.#popups.close();
     const r = resolveRef(this.actor, ref);
     if ( !r ) return;
     if ( r.macro ) return r.macro.execute({ actor: this.actor });
@@ -987,8 +901,8 @@ export class Bar {
     if ( slot && activity ) return useFromBar(activity, { event, spell: { slot } }, { configure: false });
     // Issue #31 (moteur) : le choix du tiroir des potions part avec l'utilisation — le moteur ne repose pas la question.
     // Maj + clic : l'action Bonus de la donnée (pas de tiroir, pas de question).
-    const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionChoiceOf(activity)) ? { potionMode: "bonus" } : null);
-    if ( activity ) return useFromBar(activity, { event, ...(engine ? { "dnd5e-combat": engine } : {}) });
+    const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionOf(activity)) ? { potionMode: "bonus" } : null);
+    if ( activity ) return useFromBar(activity, { event, ...(engine ? engineUsage(engine) : {}) });
     return useFromBar(r.item, { event });
   }
 
@@ -1001,7 +915,7 @@ export class Bar {
     if ( hp ) {
       event.preventDefault();
       event.stopPropagation();
-      return this.#openHPPopup(hp);
+      return this.#hp.open(hp);
     }
     const effect = event.target.closest(".ddu-bar__effect");
     if ( !effect ) return;
@@ -1011,163 +925,18 @@ export class Bar {
     return parent?.effects.get(effect.dataset.effectId)?.delete();
   }
 
-  /** Référence d'une case ou d'un emplacement d'arme ciblé par le menu. */
-  #refOf(el) {
-    if ( el?.classList.contains("ddu-weapon") ) {
-      const key = this.#weaponKey(el.dataset.weaponSet);
-      const hands = (key === SUMMONED_SET) ? (summonedSet(this.layout)?.hands ?? []) : (this.layout.weapons.sets[key] ?? []);
-      return hands[Number(el.dataset.weaponHand)] ?? null;
-    }
-    return el?.dataset.ref ?? null;
-  }
-
-  /**
-   * Menu du clic droit sur une case ou une arme (demande de l'utilisateur, 2026-09-27) : Détails (infobulle complète
-   * épinglée), Ouvrir la fiche, Retirer de la barre — ce dernier absent quand la barre est verrouillée.
-   */
-  #contextMenu() {
-    return new foundry.applications.ux.ContextMenu(this.element, ".ddu-cell[data-ref], .ddu-weapon", [
-      {
-        label: "DDU.Bar.Menu.Details", icon: '<i class="fa-solid fa-circle-info"></i>',
-        visible: t => t.classList.contains("ddu-cell"),
-        onClick: (_e, t) => this.#showFull(t, { locked: true })
-      },
-      {
-        // 0.18.0 : allumer / éteindre une source de lumière portée, case ou arme (une torche dans un jeu d'armes).
-        label: "DDU.Bar.Menu.Light", icon: '<i class="fa-solid fa-fire"></i>',
-        visible: t => {
-          const item = resolveRef(this.actor, this.#refOf(t))?.item;
-          return !!item?.isOwner && !!carriedLightOf(item);
-        },
-        onClick: (_e, t) => toggleLight(resolveRef(this.actor, this.#refOf(t))?.item)
-      },
-      {
-        // §61 : ce seul lancement par dnd5e, sans DAS (moteur §395) — MJ et joueurs, sur ce qu'ils possèdent.
-        label: "DDU.Bar.Menu.WithoutDas", icon: '<i class="fa-solid fa-dice-d20"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!r?.item?.isOwner && !!r.item.system.activities?.size && withoutDasAvailable();
-        },
-        onClick: (event, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          if ( r?.item ) useWithoutDas(r.activity ?? r.item, event);
-        }
-      },
-      {
-        // §61 : la correction du MJ (moteur §396) — rattraper une erreur : dégâts, effets, concentration au choix.
-        label: "DDU.Bar.Menu.Correction", icon: '<i class="fa-solid fa-screwdriver-wrench"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!r?.item?.system.activities?.size && correctionAvailable();
-        },
-        onClick: (_e, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          if ( r?.item ) openCorrection(r.activity ?? r.item);
-        }
-      },
-      {
-        label: "DDU.Bar.Menu.Sheet", icon: '<i class="fa-solid fa-book-open"></i>',
-        visible: t => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          return !!(r?.macro ?? r?.item)?.testUserPermission?.(game.user, "OBSERVER");
-        },
-        onClick: (_e, t) => {
-          const r = resolveRef(this.actor, this.#refOf(t));
-          (r?.macro ?? r?.item)?.sheet.render(true);
-        }
-      },
-      {
-        label: "DDU.Bar.Menu.Remove", icon: '<i class="fa-solid fa-trash"></i>',
-        visible: t => this.canEdit && !this.locked && !!this.#refOf(t) && !t.classList.contains("ddu-weapon--summoned"),
-        onClick: (_e, t) => {
-          if ( this.locked ) return;
-          if ( t.classList.contains("ddu-weapon") ) {
-            return this.#updateWeapons(setWeapon(this.layout, Number(t.dataset.weaponSet), Number(t.dataset.weaponHand), null));
-          }
-          this.#update(remove(this.layout, t.dataset.container, Number(t.dataset.index)));
-        }
-      }
-    ], { jQuery: false, fixed: true });
-  }
-
-  /** Survol d'une case : les pastilles qu'elle consommerait s'allument (SPEC §5.4). */
-  #previewCost(event, on) {
-    const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    if ( !cell ) return;
-    const related = event.relatedTarget?.closest?.(".ddu-cell");
-    if ( related === cell ) return;
-    for ( const el of this.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
-    this.hoverCell = on ? cell : null;
-    if ( !on ) return;
-    if ( event.altKey ) this.altHeld = true;     // Alt pressed while the window had no focus: no keydown seen
-    if ( setting("barFullTooltips") || event.altKey ) this.#showFull(cell, { now: event.altKey });
-    const cost = cell.dataset.cost;
-    if ( ["action", "bonus", "reaction"].includes(cost) ) {
-      this.element.querySelector(`.ddu-filter[data-filter="${cost}"]`)?.classList.add("ddu-filter--preview");
-    }
-    const level = Number(cell.dataset.level);
-    if ( level > 0 ) {
-      const view = cellView(this.actor, cell.dataset.ref, this.ctx);
-      const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50 : l'incantation gratuite ne prend pas d'emplacement
-      if ( slot ) this.element.querySelector(`.ddu-filter[data-slot="${slot}"]`)?.classList.add("ddu-filter--preview");
-    }
-  }
-
   /* -------------------------------------------- */
   /*  Infobulles complètes, épinglage, clavier    */
   /* -------------------------------------------- */
 
-  /**
-   * Remplace l'infobulle courte d'une case par la complète (description enrichie).
-   * @param {HTMLElement} cell
-   * @param {object} [options]
-   * @param {boolean} [options.now]      L'afficher tout de suite (Alt), sinon au délai normal du cœur.
-   * @param {boolean} [options.locked]   L'épingler (touche d'épinglage).
-   */
-  async #showFull(cell, { now = false, locked = false } = {}) {
-    if ( this.popup ) return false;                // infobulles tues pendant un tiroir (#muteTooltips)
-    const view = cellView(this.actor, cell.dataset.ref, this.ctx);
-    if ( !view ) return false;
-    cell.dataset.shortTooltip ??= cell.dataset.tooltipHtml;
-    const html = await fullTooltip(view);
-    if ( !cell.isConnected || this.popup ) return false;
-    // Alt released while the description was being built: stay short (§80).
-    if ( now && !locked && !this.altHeld && !setting("barFullTooltips") ) return false;
-    cell.dataset.tooltipHtml = html;
-    if ( now || locked ) game.tooltip.activate(cell, { html, locked, direction: "UP" });
-    return true;
-  }
-
-  /**
-   * Alt released: back to the short tooltip on EVERY slot that took the full one, not only the hovered one (§80, calliban:
-   * the slots visited with Alt held kept the long one), muted slots of an open drawer included. With full tooltips
-   * always on (`barFullTooltips`) there is nothing to restore.
-   */
-  #showShortAll() {
-    if ( setting("barFullTooltips") || !this.element ) return;
-    const cells = [...this.element.querySelectorAll(".ddu-cell[data-short-tooltip]")];
-    const changed = new Set(restoreShortTooltips(cells.map(c => c.dataset)));
-    const shown = game.tooltip.element;
-    const cell = cells.find(c => c === shown);
-    if ( cell && changed.has(cell.dataset) && !this.popup ) {
-      game.tooltip.activate(cell, { html: cell.dataset.shortTooltip, direction: "UP" });
-    }
-  }
-
   /** Alt held over a slot: full tooltip (BG3: detailed tooltip key). Alt released, or the window lost: short everywhere. */
   onAltKey(down) {
-    this.altHeld = down;
-    if ( !down ) return this.#showShortAll();
-    const cell = this.hoverCell;
-    if ( cell?.isConnected ) this.#showFull(cell, { now: true });
+    return this.#tooltips.altKey(down);
   }
 
   /** Épingle l'infobulle complète de la case survolée. @returns {boolean} true si une case était survolée. */
   pinHovered() {
-    const cell = this.hoverCell;
-    if ( !cell?.isConnected || this.element.hidden ) return false;
-    this.#showFull(cell, { locked: true });
-    return true;
+    return this.#tooltips.pinHovered();
   }
 
   /**
@@ -1184,7 +953,7 @@ export class Bar {
 
   /** Raccourci d'une action de base du moteur (clé `basicAction` : dash, dodge…). */
   useBasicAction(key, event) {
-    const item = this.actor?.items.find(i => i.getFlag?.("dnd5e-combat", "basicAction") === key);
+    const item = this.actor?.items.find(i => basicActionOf(i) === key);
     if ( !item ) return false;
     this.#useCell(`Item.${item.id}`, event);
     return true;
@@ -1198,18 +967,13 @@ export class Bar {
   /** §52 : le jeu d'armes suivant (`delta` 1) ou précédent (-1) dans la rotation de ce client, en boucle. */
   cycleWeapons(delta) {
     if ( !this.actor || this.element.hidden || !this.canEdit ) return false;
-    this.#switchWeapons(cycleWeaponKey(this.layout, delta, this.#weaponSetCount()));
+    this.#weapons.switchTo(cycleWeaponKey(this.layout, delta, this.#weapons.setCount()));
     return true;
-  }
-
-  /** §52 : jeux d'armes de ce client (réglage `weaponSets`), et au moins jusqu'au jeu actif (choisi sur un client qui en montre plus). */
-  #weaponSetCount() {
-    return Math.max(Number(setting("weaponSets")) || 2, 2, this.layout.weapons.active + 1);
   }
 
   /** §52 : nombre de jeux d'armes montrés par ce client (pour la fenêtre de configuration). */
   get weaponSetCount() {
-    return this.layout ? this.#weaponSetCount() : 2;
+    return this.layout ? this.#weapons.setCount() : 2;
   }
 
   /** §52 : la fenêtre de configuration de tous les jeux d'armes de l'acteur montré. */
@@ -1224,67 +988,14 @@ export class Bar {
    */
   async setWeaponSlot(set, hand, ref, from=null) {
     if ( !this.canArrange ) return;
-    if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
-    if ( ref ) return this.#placeWeapon(set, hand, ref, from);
-    return this.#updateWeapons(setWeapon(this.layout, set, hand, null));
+    if ( this.#weapons.summonLocked(this.#weapons.key(set), ref) ) return;
+    if ( ref ) return this.#weapons.place(set, hand, ref, from);
+    return this.#weapons.update(setWeapon(this.layout, set, hand, null));
   }
 
   /** §52 : prendre en main un jeu d'armes. */
   selectWeaponSet(set) {
-    return this.#switchWeapons(set);
-  }
-
-  /** §52 : une arme prend-elle les deux mains (référence) ? */
-  #twoHanded = ref => isTwoHanded(resolveRef(this.actor, ref)?.item);
-
-  /**
-   * §52 : une nouvelle disposition des armes — écrite, puis les objets du jeu actif équipés, ceux des autres jeux et ceux qui sortent
-   * du jeu actif (retirés, remplacés) déséquipés.
-   */
-  async #updateWeapons(layout) {
-    if ( !this.canEdit || (layout === this.layout) ) return;
-    const before = activeWeaponRefs(this.layout);
-    this.#update(layout);
-    const after = activeWeaponRefs(layout);
-    const { sets, active } = equipView(layout);   // §76: the summoned set when it is in hand
-    await equipWeaponSet(this.actor, sets, active, { released: before.filter(r => !after.includes(r)) });
-  }
-
-  /** §76: a `data-weapon-set` value — a numbered set (its index) or the summoned set. */
-  #weaponKey(value) {
-    return (value === SUMMONED_SET) ? SUMMONED_SET : Number(value);
-  }
-
-  /**
-   * §76: what is summoned into the hands (Flame Blade…) cannot be put in a numbered set, nor anything into its summoned set — true when
-   * refused (the player is told why).
-   */
-  #summonLocked(key, ref) {
-    if ( key === SUMMONED_SET ) {
-      ui.notifications.warn(loc("Bar.SummonedLocked"));
-      return true;
-    }
-    const item = resolveRef(this.actor, ref)?.item;
-    if ( !ref || !(isSpellWeaponRef(this.actor, ref) || summonedRefs(this.layout).includes(ref) || isSpellWeaponItem(this.actor, item)) ) return false;
-    ui.notifications.warn(loc("Bar.SummonedOnlyInHand", { name: item?.name ?? "" }));
-    return true;
-  }
-
-  /**
-   * §52 : poser un objet de l'acteur dans un emplacement d'arme — la main principale d'abord, une arme à deux mains prend les deux ;
-   * refusé derrière une arme à deux mains. 2026-12-01: `from`, the slot it comes from (a move, `moveWeapon`), else a copy.
-   */
-  #placeWeapon(set, hand, ref, from=null) {
-    // §76: nothing goes into the summoned set, and what is summoned goes into no numbered set.
-    if ( this.#summonLocked(this.#weaponKey(set), ref) ) return;
-    const item = resolveRef(this.actor, ref)?.item;
-    const itemRef = item ? `Item.${item.id}` : ref;
-    const { layout, hand: used } = moveWeapon(this.layout, from, set, hand, itemRef, this.#twoHanded, pairOf(this.actor));
-    if ( used === null ) {
-      const main = resolveRef(this.actor, this.layout.weapons.sets[set]?.[0])?.item;
-      return ui.notifications.info(loc("Bar.OffHandBlocked", { name: main?.name ?? "" }));
-    }
-    return this.#updateWeapons(layout);
+    return this.#weapons.switchTo(set);
   }
 
   /**
@@ -1299,14 +1010,14 @@ export class Bar {
     const ctx = this.ctx ?? this.#context();
     const out = [];
     const cell = (ref, extra = {}) => {
-      const view = ref ? cellView(this.actor, ref, ctx) : null;
+      const view = ref ? this.#viewOf(ref, ctx) : null;
       if ( !view ) return null;
       return {
         ref: view.ref, name: view.name, img: view.img, cost: view.cost ?? null, spellLevel: view.spellLevel ?? null,
         uses: view.uses ? { value: view.uses.value, max: view.uses.max } : null, quantity: view.quantity ?? null,
         concentration: !!view.concentration, ritualCast: !!view.ritualCast, multi: view.multi ?? null,
         reasons: [...(view.reasons ?? []).map(r => loc(`Reason.${r}`)), ...(view.issues ?? [])],
-        disabled: !!(view.reasons?.length || view.issues?.length),
+        disabled: !!(view.reasons?.length || view.issues?.length || view.disabled),
         upcast: (view.canUpcast ? view.upcast : []).map(s => ({ key: s.key, level: s.level, pact: !!s.pact, value: s.value, max: s.max })),
         ...extra
       };
@@ -1322,11 +1033,15 @@ export class Bar {
       if ( !item || (hand === 1 && !offhandMode(item)) ) return null;
       return cell(held[hand], { hand });
     }));
-    add("default", loc("Bar.Tab.default"), CONTAINERS.flatMap(c => this.layout.cells[c] ?? []).map(ref => cell(ref)));
-    add("custom", loc("Bar.Tab.custom"), (this.layout.cells.custom ?? []).map(ref => cell(ref)));
+    add("default", loc("Bar.Tab.default"), shownRefs(this.actor, CONTAINERS.flatMap(c => this.layout.cells[c] ?? []), ctx).map(ref => cell(ref)));
+    add("custom", loc("Bar.Tab.custom"), shownRefs(this.actor, this.layout.cells.custom ?? [], ctx).map(ref => cell(ref)));
     for ( const tab of ["common", "class", "items"] ) {
       const label = tab === "class" ? (classLabel(this.actor) || loc("Bar.Tab.class")) : loc(`Bar.Tab.${tab}`);
-      add(tab, label, (this.layout.cells[tabContainer(tab)] ?? []).map(ref => cell(ref)));
+      add(tab, label, shownRefs(this.actor, this.layout.cells[tabContainer(tab)] ?? [], ctx).map(ref => cell(ref)));
+    }
+    // Tabs registered by other modules, their zones one after the other.
+    for ( const t of extTabsOf(this.actor) ) {
+      add(t.key, t.label, (extZonesOf(t.key, this.actor, refOf) ?? []).flatMap(z => z.cells).map(ref => cell(ref)));
     }
     return out;
   }
@@ -1339,11 +1054,12 @@ export class Bar {
    */
   use(ref, { slot = null, hand = null, event = null } = {}) {
     if ( !this.actor || this.element.hidden || !ref ) return false;
+    if ( isActionRef(ref) ) return useAction(this.actor, ref, event);
     const r = resolveRef(this.actor, ref);
     if ( !r ) return false;
     if ( hand !== null ) {
       const offhand = (hand === 1) ? offhandMode(r.item) : null;
-      if ( offhand ) r.item.use({ event, "dnd5e-combat": { attackMode: offhand } });
+      if ( offhand ) r.item.use({ event, ...engineUsage({ attackMode: offhand }) });
       else r.item.use({ event });
       return true;
     }
@@ -1351,294 +1067,17 @@ export class Bar {
     return true;
   }
 
-  async #switchWeapons(key) {
-    if ( !this.canEdit ) return;
-    // §76: `key` a numbered set (its index) or the summoned set.
-    const count = this.#weaponSetCount();
-    const from = weaponRotation(this.layout, count).current;
-    const layout = holdWeaponKey(this.layout, key);
-    const to = weaponRotation(layout, count).current;
-    if ( (layout === this.layout) || (to === from) ) return;
-    // §52 : la rotation se voit — le jeu du dessus (suivant) descend au milieu, celui du dessous (précédent) y monte.
-    const dir = (cycleWeaponKey(this.layout, 1, count) === to) ? "next" : (cycleWeaponKey(this.layout, -1, count) === to) ? "prev" : "jump";
-    this.weaponSpin = { dir, at: Date.now() };
-    await this.#updateWeapons(layout);
-  }
-
-  /* -------------------------------------------- */
-  /*  Barres rouges                               */
-  /* -------------------------------------------- */
-
-  #onSeparator(event) {
-    const sep = event.target.closest?.(".ddu-bar__separator");
-    if ( !sep || !this.canArrange || event.button !== 0 ) return;
-    event.preventDefault();
-    const cellWidth = this.element.querySelector(".ddu-cell")?.getBoundingClientRect().width || 52;
-    const startX = event.clientX;
-    const start = this.layout;
-    let applied = 0;
-    this.pending = true;          // pendant le geste, rien ne relit le flag
-    const onMove = e => {
-      const delta = Math.round((e.clientX - startX) / cellWidth);
-      if ( delta === applied ) return;
-      const next = resize(start, sep.dataset.left, sep.dataset.right, delta);
-      if ( next === start ) return;
-      applied = delta;
-      this.layout = next;
-      this.render({ keepLayout: true });
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if ( this.layout !== start ) this.#save(this.layout);
-      else this.pending = false;
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
-
-  /* -------------------------------------------- */
-  /*  Glisser-déposer                             */
-  /* -------------------------------------------- */
-
-  #onDragStart(event) {
-    const cell = event.target.closest?.(".ddu-cell[data-ref]");
-    const weapon = event.target.closest?.(".ddu-weapon");
-    this.dropped = false;
-    this.drag = null;
-    if ( !this.canArrange ) return;
-    if ( cell ) {
-      this.drag = { kind: "cell", container: cell.dataset.container, index: Number(cell.dataset.index), ref: cell.dataset.ref };
-    } else if ( weapon ) {
-      // §76: nothing leaves the summoned set.
-      if ( weapon.classList.contains("ddu-weapon--summoned") ) return event.preventDefault();
-      const set = Number(weapon.dataset.weaponSet);
-      const hand = Number(weapon.dataset.weaponHand);
-      this.drag = { kind: "weapon", set, hand, ref: this.layout.weapons.sets[set][hand] };
-    } else return;
-    // Données Foundry : l'objet se lâche aussi sur une fiche ou sur la barre de macros.
-    const r = resolveRef(this.actor, this.drag.ref);
-    const doc = r?.activity ?? r?.item ?? r?.macro;
-    event.dataTransfer.effectAllowed = "copyMove";
-    // 2026-12-01: a weapon slot says where it comes from — dropped on another slot (here or in the weapon sets window) it moves.
-    const dduWeaponSlot = (this.drag.kind === "weapon") ? { set: this.drag.set, hand: this.drag.hand } : undefined;
-    event.dataTransfer.setData("text/plain", JSON.stringify({ type: doc?.documentName ?? "Item", uuid: doc?.uuid, dduWeaponSlot }));
-  }
-
-  #dropTarget(event) {
-    const ammo = event.target.closest?.(".ddu-ammo");
-    if ( ammo ) return { kind: "ammo", el: ammo, hand: Number(ammo.dataset.weaponHand) };
-    const cell = event.target.closest?.(".ddu-cell");
-    if ( cell ) return { kind: "cell", el: cell, container: cell.dataset.container, index: Number(cell.dataset.index) };
-    const weapon = event.target.closest?.(".ddu-weapon");
-    if ( weapon ) {
-      return { kind: "weapon", el: weapon, set: this.#weaponKey(weapon.dataset.weaponSet), hand: Number(weapon.dataset.weaponHand) };
-    }
-    return null;
-  }
-
-  #onDragOver(event) {
-    const target = this.#dropTarget(event);
-    if ( !target || !((target.kind === "ammo") ? this.canEdit : this.canArrange) ) return;
-    event.preventDefault();
-    this.#clearDrop();
-    target.el.classList.add("ddu-drop");
-  }
-
-  #clearDrop() {
-    for ( const el of this.element.querySelectorAll(".ddu-drop") ) el.classList.remove("ddu-drop");
-  }
-
-  async #onDrop(event) {
-    const target = this.#dropTarget(event);
-    this.#clearDrop();
-    if ( target?.kind === "ammo" ) return this.#dropAmmo(event, target);
-    if ( !target || !this.canArrange ) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.dropped = true;
-
-    // Depuis la Barre elle-même.
-    const drag = this.drag;
-    if ( drag ) {
-      this.drag = null;
-      if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, resolveRef(this.actor, drag.ref)?.item)) ) return;
-      // 2026-12-01: slot to slot moves (the origin is emptied); a cell dropped on a slot is copied.
-      if ( target.kind === "weapon" ) {
-        return this.#placeWeapon(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
-      }
-      if ( this.#handsOnly(drag.ref) ) return;
-      // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
-      // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
-      if ( drag.kind === "cell" && isMove(drag.container, target.container) ) {
-        return this.#update(move(this.layout, drag, target));
-      }
-      return this.#update(place(this.layout, target.container, target.index, drag.ref));
-    }
-
-    // Depuis une fiche, un compendium, la barre de macros.
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    const doc = data?.uuid ? await fromUuid(data.uuid) : null;
-    if ( !doc ) return;
-    if ( doc.documentName === "Macro" ) {
-      if ( target.kind === "cell" ) this.#update(place(this.layout, target.container, target.index, `Macro.${doc.id}`));
-      return;
-    }
-    const item = doc.documentName === "Item" ? doc : doc.item;
-    if ( !item || item.parent?.id !== this.actor.id ) {
-      return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    }
-    const ref = refOf(doc);
-    if ( (target.kind === "weapon") && (await this.#ammoOnWeapon(target, item)) ) return;
-    // §76: what is summoned into the hands is refused there (#placeWeapon), and in any classic cell (#handsOnly).
-    // 2026-12-01: a slot of the weapon sets window dropped here moves (`dduWeaponSlot`); anything else is copied.
-    if ( target.kind === "weapon" ) {
-      return this.#placeWeapon(target.set, target.hand, isSpellWeaponRef(this.actor, ref) ? ref : `Item.${item.id}`, data.dduWeaponSlot ?? null);
-    }
-    if ( this.#handsOnly(ref) ) return;
-    this.#update(place(this.layout, target.container, target.index, ref));
-  }
-
-  /**
-   * §72: a spell weapon (Flame Blade) dropped on a classic cell is refused — there it would stay usable after the spell ends. True
-   * when refused (the player is told why).
-   */
-  #handsOnly(ref) {
-    if ( !isHandOnlyRef(this.actor, this.layout, ref) ) return false;
-    const name = resolveRef(this.actor, ref)?.item?.name ?? "";
-    ui.notifications.warn(loc("Bar.SpellWeaponHandsOnly", { name }));
-    return true;
-  }
-
-  /**
-   * §56 (retour de l'utilisateur, 2026-10-28) : une munition lâchée sur l'arme elle-même — la pastille est petite, le joueur vise souvent
-   * l'arme. Elle devient la munition de l'arme si celle-ci la tire, sinon elle est refusée ; jamais une munition à la place de l'arme.
-   * true : le dépôt est traité (équipé ou refusé).
-   */
-  async #ammoOnWeapon(target, item) {
-    if ( (item?.type !== "consumable") || (item.system.type?.value !== "ammo") ) return false;
-    const hands = (target.set === SUMMONED_SET) ? (summonedSet(this.layout)?.hands ?? []) : (this.layout.weapons.sets[target.set] ?? []);
-    const weapon = resolveRef(this.actor, hands[target.hand])?.item ?? null;
-    if ( !weapon || !ammoOf(weapon) ) {
-      ui.notifications.warn(loc("Bar.AmmoNoWeapon", { ammo: item.name }));
-      return true;
-    }
-    if ( !(await setAmmoOf(weapon, item.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: item.name, weapon: weapon.name }));
-    return true;
-  }
-
-  /** §56 : une munition de la fiche lâchée sur la pastille d'une arme devient celle qu'elle tire. */
-  async #dropAmmo(event, target) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.dropped = true;
-    this.drag = null;
-    if ( !this.canEdit ) return;
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    const doc = data?.uuid ? await fromUuid(data.uuid) : null;
-    const weapon = this.#weaponInHand(target.hand);
-    if ( !doc || (doc.documentName !== "Item") || !weapon ) return;
-    if ( doc.parent?.id !== this.actor.id ) return ui.notifications.warn(loc("Bar.NotOwnedItem"));
-    if ( !(await setAmmoOf(weapon, doc.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: doc.name, weapon: weapon.name }));
-  }
-
-  /** Lâché hors de la Barre : la case est retirée (BG3), sauf si la barre est verrouillée. */
-  #onDragEnd(event) {
-    const drag = this.drag;
-    this.drag = null;
-    this.#clearDrop();
-    if ( !drag || this.dropped || !this.canEdit ) return;
-    const inside = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("#ddu-bar");
-    if ( inside || this.locked ) return;
-    if ( drag.kind === "weapon" ) return this.#updateWeapons(setWeapon(this.layout, drag.set, drag.hand, null));
-    this.#update(remove(this.layout, drag.container, drag.index));
-  }
-
   /* -------------------------------------------- */
   /*  Tiroirs                                     */
   /* -------------------------------------------- */
 
-  #openPopup(anchor, html, cls) {
-    this.#closePopup();
-    const pop = document.createElement("div");
-    pop.className = `ddu-bar__popup ${cls}`;
-    pop.innerHTML = html;
-    this.element.append(pop);
-    const a = anchor.getBoundingClientRect();
-    const b = this.element.getBoundingClientRect();
-    pop.style.left = `${a.left - b.left + (a.width / 2)}px`;
-    pop.style.bottom = `${b.bottom - a.top + 6}px`;
-    this.popup = pop;
-    this.#muteTooltips(true);
-    // Les clics dans le tiroir passent par #onClick (data-action) : il est dans la Barre.
-  }
-
-  #closePopup() {
-    if ( this.popup ) this.#muteTooltips(false);
-    this.popup?.remove();
-    this.popup = null;
-    this.popupRef = null;
-  }
-
   /**
-   * Tiroir ouvert : les infobulles du reste de la Barre se taisent. Celle du cœur est un popover, dans la couche
-   * supérieure du navigateur (client/helpers/interaction/tooltip-manager.mjs:272, `showPopover`) : aucun z-index ne la
-   * passe, et celle de la case cliquée, ouverte vers le haut, couvrait le tiroir (demande de l'utilisateur, 2026-10-03).
+   * The Bar's drawer on another module's options (api.ext.bar.choose, docs/EXTENSION-API.md) — bar-popups.mjs `choose`.
+   * @param {object} options   `{ title, options, anchor }`
+   * @returns {Promise<*>}     The id of the option chosen, or null.
    */
-  #muteTooltips(mute) {
-    const keys = ["tooltip", "tooltipHtml", "tooltipText"];
-    if ( mute ) {
-      for ( const el of this.element.querySelectorAll("[data-tooltip], [data-tooltip-html], [data-tooltip-text]") ) {
-        if ( this.popup?.contains(el) ) continue;
-        const saved = Object.fromEntries(keys.filter(k => k in el.dataset).map(k => [k, el.dataset[k]]));
-        keys.forEach(k => delete el.dataset[k]);
-        el.dataset.dduMuted = JSON.stringify(saved);
-      }
-      if ( game.tooltip.element && !this.popup?.contains(game.tooltip.element) ) game.tooltip.deactivate();
-      else game.tooltip.clearPending();
-      return;
-    }
-    for ( const el of this.element.querySelectorAll("[data-ddu-muted]") ) {
-      Object.assign(el.dataset, JSON.parse(el.dataset.dduMuted));
-      delete el.dataset.dduMuted;
-    }
-  }
-
-  /** Issue #31 (moteur) : le tiroir des potions de soins — action Bonus (le soin lancé) ou action (soin maximal). */
-  #openPotion(cell, view, potion) {
-    const button = (mode, pip, label) => `<button type="button" data-action="potion" data-mode="${mode}"${potion.available[mode] ? "" : " disabled"}>
-      <span class="ddu-pip ddu-pip--${pip}"></span><span>${esc(label)}</span></button>`;
-    this.#openPopup(cell, [
-      button("bonus", "bonus", loc("Bar.Potion.Bonus", { formula: potion.formula ?? "?" })),
-      button("action", "action", loc("Bar.Potion.Action", { max: potion.max ?? "?" }))
-    ].join(""), "ddu-bar__upcast ddu-bar__potion");
-    this.popupRef = view.ref;
-  }
-
-  #openUpcast(cell, view) {
-    this.#openPopup(cell, view.upcast.map(s => `<button type="button" data-action="upcast" data-slot="${s.key}"
-      data-tooltip="${esc(loc(s.pact ? "Bar.Filter.pact" : "Bar.Filter.level", { level: s.level, value: s.value, max: s.max }))}">
-      <span class="ddu-filter__level">${s.pact ? "P" : ""}${roman(s.level)}</span>
-      <span class="ddu-slots">${Array.from({ length: s.max }, (_, i) =>
-        `<span class="ddu-slot${i < s.value ? " ddu-slot--on" : ""}"></span>`).join("")}</span></button>`).join(""),
-    "ddu-bar__upcast ddu-bar__levels");
-    this.popupRef = view.ref;
-  }
-
-  /** §46 : les entrées d'escalade du moteur, dans un tiroir au-dessus du bouton (la fenêtre « combien de cases » reste la sienne). */
-  #openClimbMenu(button) {
-    const entries = climbEntriesOf(this.#sceneToken());
-    this.climbEntries = entries;
-    if ( !entries.length ) return;
-    this.#openPopup(button, entries.map((e, index) => `<button type="button" data-action="climbEntry" data-index="${index}">
-        <i class="${esc(e.icon)}"></i> ${esc(e.label)}</button>`).join(""), "ddu-bar__climbmenu");
-  }
-
-  #openRestMenu(button) {
-    this.#openPopup(button, `<button type="button" data-action="shortRest"><i class="fa-solid fa-hourglass-half"></i>
-        ${esc(loc("Bar.ShortRest"))}</button>
-      <button type="button" data-action="longRest"><i class="fa-solid fa-bed"></i> ${esc(loc("Bar.LongRest"))}</button>`,
-    "ddu-bar__restmenu");
+  choose(options) {
+    return this.#popups.choose(options);
   }
 }
 

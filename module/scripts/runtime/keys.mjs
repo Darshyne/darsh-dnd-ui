@@ -11,6 +11,15 @@
  */
 import { CUSTOM_KEYS } from "../apps/bar.mjs";
 import { MODULE_ID } from "../shared.mjs";
+import { LayoutMode } from "../apps/layout-mode.mjs";
+import { applyFade, applyScale } from "./display.mjs";
+import { getParty } from "./party.mjs";
+
+/** Layout step A3a (§95, #47): opens « Disposition de l'interface » (settings-window button and keybinding). */
+export function openLayoutMode() {
+  LayoutMode.open({ redraw: () => { applyScale(); applyFade(); }, place: () => getParty()?.place() });
+  return true;
+}
 
 /** Actions de base du moteur qu'on peut lier à une touche (aucune par défaut : Foundry prend déjà beaucoup de lettres). */
 const BASIC_ACTIONS = ["dash", "disengage", "dodge", "hide", "search", "help", "ready", "escape"];
@@ -21,7 +30,9 @@ const KEY_CODES = {
 };
 
 /** @param {() => import("../apps/bar.mjs").Bar|null} getBar */
-export function registerKeys(getBar) {
+export function registerKeys(getBarOutsideLayout) {
+  // While the layout mode is on, the Bar's keys do nothing (its content is inert): the key keeps its role in the core.
+  const getBar = () => (LayoutMode.active ? null : getBarOutsideLayout());
   const PRIORITY = CONST.KEYBINDING_PRECEDENCE.PRIORITY;
 
   CUSTOM_KEYS.forEach((key, i) => {
@@ -74,6 +85,14 @@ export function registerKeys(getBar) {
     hint: "DDU.Keys.ToggleBarHint",
     editable: [],
     onDown: () => !!getBar()?.toggleCollapsed()
+  });
+
+  // Layout step A3a: Shift+L by default (no core binding on L).
+  game.keybindings.register(MODULE_ID, "layoutMode", {
+    name: "DDU.Keys.LayoutMode",
+    hint: "DDU.Keys.LayoutModeHint",
+    editable: [{ key: "KeyL", modifiers: [foundry.helpers.interaction.KeyboardManager.MODIFIER_KEYS.SHIFT] }],
+    onDown: () => openLayoutMode()
   });
 
   for ( const action of BASIC_ACTIONS ) {

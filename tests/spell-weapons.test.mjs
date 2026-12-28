@@ -198,3 +198,54 @@ describe("§72: nothing left behind", () => {
     expect(releaseSpellWeapon(withSet("Item.sword", null), BLADE, valid).changed).toBe(false);
   });
 });
+
+// §85 (engine §641): two spell weapons, an object put away for each — when the first one ends, its hand takes back what it had replaced.
+describe("§85: a spell weapon ends while a later summoned set still holds it", () => {
+  const both = () => {
+    let l = holdSpellWeapon(withSet("Item.sword", "Item.shield"), FLAME, twoHanded, "Item.sword").layout;
+    l = holdSpellWeapon(l, BLADE, twoHanded, "Item.shield").layout;
+    return l;
+  };
+
+  it("flame for the sword, blade for the shield: both in hand, the summoned sets in their known shape", () => {
+    const l = both();
+    expect(heldHands(l)).toEqual([FLAME, BLADE]);
+    expect(l.weapons.temp).toEqual([{ ref: FLAME, hands: [FLAME, "Item.shield"] }, { ref: BLADE, hands: [FLAME, BLADE] }]);
+    expect(l.weapons.replaced).toEqual([{ ref: FLAME, previous: "Item.sword" }, { ref: BLADE, previous: "Item.shield" }]);
+  });
+
+  it("the flame ends first: the sword is back in its hand beside the blade, then the numbered set", () => {
+    let l = releaseSpellWeapon(both(), FLAME, valid).layout;
+    expect(heldHands(l)).toEqual(["Item.sword", BLADE]);
+    expect(l.weapons.replaced).toEqual([{ ref: BLADE, previous: "Item.shield" }]);
+    l = releaseSpellWeapon(l, BLADE, valid).layout;
+    expect(heldHands(l)).toEqual(["Item.sword", "Item.shield"]);
+    expect(l.weapons.temp).toEqual([]);
+    expect(l.weapons.replaced).toEqual([]);
+  });
+
+  it("the blade ends first: the flame's set in hand, then the numbered set", () => {
+    let l = releaseSpellWeapon(both(), BLADE, valid).layout;
+    expect(heldHands(l)).toEqual([FLAME, "Item.shield"]);
+    l = releaseSpellWeapon(l, FLAME, valid).layout;
+    expect(heldHands(l)).toEqual(["Item.sword", "Item.shield"]);
+  });
+
+  it("the object left the sheet meanwhile: the hand stays empty", () => {
+    const l = releaseSpellWeapon(both(), FLAME, new Set(["Item.shield", BLADE, FLAME])).layout;
+    expect(heldHands(l)).toEqual([null, BLADE]);
+  });
+
+  it("a free hand taken (nothing replaced): nothing is kept, the hand is empty again", () => {
+    let l = holdSpellWeapon(withSet("Item.sword", null), FLAME, twoHanded, null).layout;
+    expect(l.weapons.replaced).toEqual([]);
+    l = holdSpellWeapon(l, BLADE, twoHanded, "Item.sword").layout;
+    expect(heldHands(releaseSpellWeapon(l, FLAME, valid).layout)).toEqual([BLADE, null]);
+  });
+
+  it("normalize keeps the list only for summoned sets that exist", () => {
+    const n = normalize({ weapons: { temp: [{ ref: BLADE, hands: ["Item.sword", BLADE] }], wield: BLADE,
+      replaced: [{ ref: BLADE, previous: "Item.shield" }, { ref: FLAME, previous: "Item.sword" }, { ref: BLADE }, null] } });
+    expect(n.weapons.replaced).toEqual([{ ref: BLADE, previous: "Item.shield" }]);
+  });
+});

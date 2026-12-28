@@ -53,6 +53,10 @@ export function shortTooltip(view) {
   // Ce que le moteur juge (tour, budget, états) : ses phrases, déjà traduites.
   for ( const line of view.issues ?? [] ) lines.push(`<span class="ddu-reason">${esc(line)}</span>`);
   if ( view.canUpcast && view.upcast.length > 1 ) lines.push(`<em>${esc(loc("Bar.UpcastHint"))}</em>`);
+  // From other modules (api.ext): the description of a registered action, the lines its decorators add. Plain text.
+  if ( view.hint ) lines.push(esc(view.hint));
+  for ( const line of view.extLines ?? [] ) lines.push(`<span class="ddu-ext-line">${esc(game.i18n.localize(line))}</span>`);
+  if ( view.kind === "extension" ) return `<div class="ddu-tooltip">${lines.join("<br>")}</div>`;
   lines.push(`<em class="ddu-tooltip__hint">${esc(loc("Bar.TooltipHint"))}</em>`);
   return `<div class="ddu-tooltip">${lines.join("<br>")}</div>`;
 }

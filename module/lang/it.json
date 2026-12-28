@@ -103,7 +103,9 @@
         "reaction": "Reazioni",
         "cantrip": "Trucchetti",
         "level": "Slot incantesimo di livello {level}: {value}/{max}",
-        "pact": "Slot della Magia del Patto (livello {level}): {value}/{max}"
+        "pact": "Slot della Magia del Patto (livello {level}): {value}/{max}",
+        "unprepared": "Nascondi gli incantesimi non preparati",
+        "unpreparedOn": "Incantesimi non preparati nascosti: fai clic per mostrarli"
       },
       "Tab": {
         "default": "Vista predefinita",
@@ -284,9 +286,16 @@
         "npc": "Solo PNG",
         "all": "Tutti"
       },
-      "friezeHideDefeated": {
-        "Name": "Striscia: rimuovi gli sconfitti",
-        "Hint": "Le creature sconfitte scompaiono dalla striscia dei giocatori."
+      "friezeDeadMode": {
+        "Name": "Striscia: creature morte",
+        "Hint": "Cosa succede alle creature morte nella Striscia dell'iniziativa. Nascoste ai giocatori: le creature sconfitte spariscono dalla Striscia dei giocatori, il master le vede ancora. Rimosse dal combattimento: le creature che DAS · Core giudica morte lasciano il combattimento, i loro token e attori restano sulla scena. Il gruppo dei PG non viene mai rimosso. Saltare il turno di un PNG sconfitto è un'impostazione di DAS · Core.",
+        "off": "Disattivato (predefinito)",
+        "hide": "Nascoste ai giocatori",
+        "remove": "Rimosse dal combattimento"
+      },
+      "friezeDeathSavesPublic": {
+        "Name": "Striscia: mostra i tiri salvezza contro la morte a tutti",
+        "Hint": "Disattivato: solo il GM e i proprietari vedono i contatori; gli altri vedono solo che il personaggio è a terra."
       },
       "party": {
         "Name": "Ritratti del gruppo",
@@ -312,9 +321,10 @@
       },
       "partyMembers": {
         "Name": "Gruppo: chi ne fa parte",
-        "Hint": "Solo i personaggi assegnati ai giocatori, oppure qualsiasi personaggio di proprietà di un giocatore.",
+        "Hint": "I personaggi assegnati ai giocatori, qualsiasi personaggio posseduto da un giocatore, o i membri del Gruppo principale di dnd5e nel suo ordine (senza Gruppo principale: qualsiasi personaggio posseduto da un giocatore).",
         "owned": "Qualsiasi personaggio di proprietà di un giocatore",
-        "assigned": "Solo personaggi assegnati"
+        "assigned": "Solo personaggi assegnati",
+        "primary": "Gruppo principale di dnd5e"
       },
       "partyConnectedOnly": {
         "Name": "Gruppo: solo giocatori connessi",
@@ -378,6 +388,13 @@
       "rollWindow": {
         "Name": "Finestra di tiro in stile BG3",
         "Hint": "Quando il GM richiede un tiro, questo si apre in una finestra in stile Baldur's Gate 3 (CD, d20 cliccabile, bonus sotto forma di tessere, aiuti). Deselezionato: la finestra di tiro di dnd5e."
+      },
+      "friezeColors": {
+        "Name": "Striscia: colori",
+        "Hint": "Disposizione (predefinito): la cornice abituale, secondo la disposizione di ogni token. Fazione: ogni creatura prende il colore della sua fazione nella tabella delle fazioni di DAS · Core (colore neutrale senza fazione). Schieramento rispetto al gruppo: alleati del colore della fazione dei PG, nemici del colore ostile, gli altri del colore neutrale, secondo relazioni, atteggiamenti e rancori del Core. I colori delle carte chat non cambiano.",
+        "disposition": "Disposizione (predefinito)",
+        "faction": "Fazione",
+        "party": "Schieramento rispetto al gruppo"
       }
     },
     "Theme": {

@@ -107,9 +107,12 @@
  * ouvert, glisser au-dessus (.ddu-awake, le survol étant figé pendant un glisser).
  */
 .ddu-bar, .ddu-party, .ddu-frieze {
-  opacity: var(--ddu-fade-opacity);
   transition: opacity var(--ddu-fade-duration, var(--ui-fade-duration, 0.5s)) var(--ddu-fade-delay, var(--ui-fade-delay, 0.5s));
 }
+/* Layout step A2: each component's own resting opacity, else the general one (a theme may set either variable). */
+.ddu-bar { opacity: var(--ddu-fade-opacity-bar, var(--ddu-fade-opacity)); }
+.ddu-party { opacity: var(--ddu-fade-opacity-party, var(--ddu-fade-opacity)); }
+.ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(--ddu-fade-opacity)); }
 .ddu-bar:hover, .ddu-party:hover, .ddu-frieze:hover,
 .ddu-frieze:has(.ddu-frieze__init-input),   /* pas :focus-within : un bouton cliqué garde le focus, rien ne s'estomperait plus */
 .ddu-bar:has(.ddu-bar__popup, .ddu-d20),
@@ -576,17 +579,19 @@
 .ddu-party__hand,
 .ddu-party__inspiration {
   position: absolute;
-  display: none;
+  display: block;
   color: var(--ddu-gold);
   text-shadow: 0 0 3px var(--ddu-shade), 0 1px 2px var(--ddu-shade);
   pointer-events: none;
 }
 .ddu-party__crown { top: -9px; right: -7px; font-size: calc(15px * var(--ddu-scale)); transform: rotate(18deg); }
-.ddu-party__member--current .ddu-party__crown { display: block; }
 .ddu-party__swords { top: 38%; left: -16px; font-size: calc(14px * var(--ddu-scale)); color: var(--ddu-icon); }
-.ddu-party__member--combat .ddu-party__swords { display: block; }
-.ddu-party__hand { display: block; top: -8px; left: -6px; font-size: calc(15px * var(--ddu-scale)); color: var(--ddu-hand); pointer-events: auto; }
-.ddu-party__inspiration { display: block; bottom: 22%; right: -6px; font-size: calc(12px * var(--ddu-scale)); pointer-events: auto; }
+/* Issue #51: these elements are Font Awesome icons. This stylesheet is in a cascade layer; a Font Awesome loaded outside the layers by
+   another module sets their `display` and beats any normal rule here. Hiding one takes `!important` (tests/hidden-icons.test.mjs). */
+.ddu-party__member:not(.ddu-party__member--current) .ddu-party__crown,
+.ddu-party__member:not(.ddu-party__member--combat) .ddu-party__swords { display: none !important; }
+.ddu-party__hand { top: -8px; left: -6px; font-size: calc(15px * var(--ddu-scale)); color: var(--ddu-hand); pointer-events: auto; }
+.ddu-party__inspiration { bottom: 22%; right: -6px; font-size: calc(12px * var(--ddu-scale)); pointer-events: auto; }
 /* Moteur §282 : l'étoile du MJ — éteinte sans Inspiration, cliquable pour la donner ou la retirer. */
 .ddu-party__inspiration--off { opacity: 0.35; filter: grayscale(1); }
 .ddu-party__inspiration--gm { cursor: pointer; }
@@ -634,14 +639,16 @@
   top: 30%;
   left: 0;
   right: 0;
-  display: none;
+  display: block;
   text-align: center;
+  justify-content: center;   /* #51: a foreign Font Awesome may make it a flex box, where text-align does not centre */
   font-size: calc(22px * var(--ddu-scale));
   color: var(--ddu-icon);
   text-shadow: 0 0 4px var(--ddu-shade);
   pointer-events: none;
 }
-.ddu-portrait[data-tier="dead"] .ddu-portrait__skull { display: block; }
+/* Issue #51: `!important`, as for the crown and the swords of the Party. */
+.ddu-portrait:not([data-tier="dead"]) .ddu-portrait__skull { display: none !important; }
 .ddu-portrait--round .ddu-portrait__skull { font-size: calc(44px * var(--ddu-scale)); }
 
 /* ---------- Barre (SPEC §5) ---------- */
@@ -942,6 +949,8 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-filter--preview { box-shadow: 0 0 8px var(--ddu-gold); animation: ddu-pulse 0.9s ease-in-out infinite; }
 .ddu-filter .ddu-pip { width: calc(14px * var(--ddu-scale)); height: calc(14px * var(--ddu-scale)); }
 .ddu-pip--cantrip { border: 2px solid var(--ddu-cantrip); background: transparent; border-radius: 2px; }
+/* Issue #24: the « hide unprepared spells » button, at the end of the filter row. */
+.ddu-filter--unprepared { justify-content: center; font-size: calc(13px * var(--ddu-scale)); color: var(--ddu-gold); }
 .ddu-filter__level { font-family: var(--ddu-font-title); font-size: calc(13px * var(--ddu-scale)); color: var(--ddu-gold); }
 .ddu-slots { display: flex; gap: 2px; }
 .ddu-slot {
@@ -1573,3 +1582,137 @@ body.ddu-hide-hotbar #hotbar { display: none; }
 .ddu-bar__potion button { font-size: calc(14px * var(--ddu-scale)); white-space: nowrap; }
 .ddu-bar__potion button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ddu-bar__potion .ddu-pip { width: calc(12px * var(--ddu-scale)); height: calc(12px * var(--ddu-scale)); flex: none; }
+
+/*
+ * Extensions of other modules (api.ext, docs/EXTENSION-API.md). Everything an extension adds carries a `ddu-ext-…` class; a colour it
+ * gives is published as `--ddu-ext-color` on the element (like `--ddu-player`: a value, not a theme colour).
+ */
+/* Badges: a small mark in a corner of a cell, a portrait, a party frame, a strip slot. */
+.ddu-ext-badge {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: calc(16px * var(--ddu-scale));
+  height: calc(16px * var(--ddu-scale));
+  padding: 0 2px;
+  color: var(--ddu-ext-color, var(--ddu-text-strong));
+  font-size: calc(11px * var(--ddu-scale));
+  font-weight: bold;
+  line-height: 1;
+  text-shadow: 0 0 2px var(--ddu-shade), 0 0 3px var(--ddu-shade);
+  pointer-events: none;
+}
+.ddu-ext-badge img { width: calc(16px * var(--ddu-scale)); height: calc(16px * var(--ddu-scale)); border: none; object-fit: contain; }
+.ddu-ext-badge--tl { top: 1px; left: 2px; }
+.ddu-ext-badge--tr { top: 1px; right: 2px; }
+.ddu-ext-badge--bl { bottom: 1px; left: 2px; }
+.ddu-ext-badge--br { bottom: 1px; right: 2px; }
+.ddu-ext-badge--button {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid var(--ddu-gold-dim);
+  border-radius: 50%;
+  background: var(--ddu-button);
+}
+.ddu-ext-badge--button:hover { border-color: var(--ddu-gold); box-shadow: 0 0 6px var(--ddu-gold); }
+/* On a party frame the badges sit on the edge of the card, like the crown and the raised hand. */
+.ddu-party__frame > .ddu-ext-badge--tl { top: -6px; left: -6px; }
+.ddu-party__frame > .ddu-ext-badge--tr { top: -6px; right: -6px; }
+.ddu-party__frame > .ddu-ext-badge--bl { bottom: -4px; left: -6px; }
+.ddu-party__frame > .ddu-ext-badge--br { bottom: -4px; right: -6px; }
+/* A colour given by a decorator: the border of the strip's card and of the party's card, a ring inside a cell. */
+.ddu-frieze__slot.ddu-ext-colored .ddu-portrait,
+.ddu-party__member.ddu-ext-colored .ddu-portrait,
+.ddu-portrait.ddu-ext-colored { border-color: var(--ddu-ext-color); }
+.ddu-cell[style*="--ddu-ext-color"] { box-shadow: inset 0 0 0 2px var(--ddu-ext-color); }
+.ddu-ext-line { opacity: 0.9; }
+/* Parts of a portrait a decorator hides (`hide`). */
+.ddu-portrait--no-hp .ddu-portrait__hp,
+.ddu-portrait--no-ward .ddu-portrait__ward,
+.ddu-portrait--no-climb .ddu-portrait__climb,
+.ddu-portrait--no-death .ddu-portrait__death { display: none; }
+
+/* Bar: buttons registered for a slot — a column beside the portrait, a row under the Rest / End turn circle. */
+.ddu-bar__ext { display: flex; gap: 3px; pointer-events: auto; }
+.ddu-bar__ext[hidden] { display: none; }
+.ddu-bar__ext--portrait { flex-direction: column-reverse; align-self: flex-end; margin-left: calc(-4px * var(--ddu-scale)); }
+.ddu-bar__ext--end { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; z-index: 2; }
+.ddu-ext-button {
+  flex: none;
+  width: calc(26px * var(--ddu-scale));
+  height: calc(26px * var(--ddu-scale));
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--ddu-gold-dim);
+  border-radius: 50%;
+  background: var(--ddu-button);
+  color: var(--ddu-text);
+  font-size: calc(12px * var(--ddu-scale));
+  line-height: 1;
+}
+.ddu-ext-button:hover { border-color: var(--ddu-gold); color: var(--ddu-gold); box-shadow: 0 0 6px var(--ddu-gold); }
+.ddu-ext-button.ddu-on { border-color: var(--ddu-gold); background: var(--ddu-active); color: var(--ddu-gold); }
+
+/* Bar: a tab registered by another module — its zones side by side, each with its title above. */
+.ddu-tab--ext i { font-size: 0.85em; }
+.ddu-bar__zone { display: flex; flex-direction: column; gap: 2px; }
+.ddu-bar__zonelabel {
+  color: var(--ddu-text);
+  font-family: var(--ddu-font-title);
+  font-size: calc(11px * var(--ddu-scale));
+  line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.ddu-bar__zonegap { flex: none; width: 1px; margin: 0 6px; background: var(--ddu-gold-dim); }
+/* A registered action: an image like any cell, or a Font Awesome icon; `.ddu-on` while its state says active. */
+.ddu-cell__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ddu-gold);
+  font-size: calc(var(--ddu-cell) * 0.5);
+  pointer-events: none;
+}
+.ddu-cell.ddu-on { border-color: var(--ddu-gold); box-shadow: inset 0 0 0 2px var(--ddu-gold), 0 0 6px var(--ddu-active); }
+.ddu-cell--disabled .ddu-cell__icon { filter: grayscale(1) brightness(0.5); }
+
+/* Bar: the choice drawer (api.ext.bar.choose) — the level drawer's frame, a title, options that wrap. */
+.ddu-bar__choice { flex-direction: column; align-items: stretch; max-width: min(90vw, calc(640px * var(--ddu-scale))); }
+.ddu-bar__choicetitle { color: var(--ddu-gold); font-family: var(--ddu-font-title); font-size: calc(14px * var(--ddu-scale)); text-align: center; }
+.ddu-bar__choices { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6px * var(--ddu-scale)); }
+.ddu-bar__choice button { font-size: calc(14px * var(--ddu-scale)); }
+.ddu-bar__choice button img { width: calc(28px * var(--ddu-scale)); height: calc(28px * var(--ddu-scale)); border: none; border-radius: 4px; }
+.ddu-bar__choice button.ddu-ext-colored { border-color: var(--ddu-ext-color); box-shadow: inset 0 -3px 0 var(--ddu-ext-color); }
+.ddu-bar__choice button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Initiative Strip colours (setting friezeColors, off by default): only slots with data-colors. */
+.ddu-frieze__slot[data-camp="hostile"] { --ddu-faction-color: var(--ddu-side-hostile); }
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze {
+  border-color: var(--ddu-faction-color, var(--ddu-side-neutral));
+  border-width: clamp(3px, calc(5px * var(--ddu-scale)), 5px);
+  border-radius: 0;
+  background: var(--ddu-faction-color, var(--ddu-side-neutral));
+}
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__image,
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__veil,
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__flash {
+  border-radius: calc(9px * var(--ddu-scale));
+  overflow: hidden;
+}
+.ddu-frieze__slot[data-colors] .ddu-portrait--frieze .ddu-portrait__image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ddu-shade);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Issue #24: unprepared spell hidden in a generated tab (the cell keeps its index). */
+.ddu-cell.ddu-cell--hidden { display: none !important; }

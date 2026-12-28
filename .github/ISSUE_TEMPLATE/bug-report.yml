@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in DAS does not work as it should. Start with DAS's built-in bug report.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **First, open DAS's own bug report and paste it below.** In Foundry: *Game Settings* tab → **DAS Settings** →
+        *General* → **DAS bug report** → *Open the report* (or right-click a token → **Bug report…**). Do it right after
+        the problem, before reloading: the errors are kept in memory until the page reloads.
+        The report holds your versions and active modules, the errors DAS recorded (on the active GM: the players' too) and
+        the engine's latest actions. Player names become roles and the world name is hidden; read the preview, then click
+        **Copy** and paste it in the last field. (Its **Open on GitHub** button opens a new issue with the report already
+        in it: then add what happens, what you expected and the steps above it.)
+
+        If DAS · Core is not installed (DAS · Animations can run without it), copy the red lines of the browser console
+        (F12) instead.
+
+        **Never paste text from a book** (spell, feature or monster descriptions): this tracker is public. Name the item and
+        its book, that is enough.
+
+        A question rather than a bug? Ask on [Discord](https://discord.gg/PDSq8dYdTP).
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: In your own words. Which item, creature or window, and what you see.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What should have happened instead, and the rule or setting it comes from if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest way to make it happen again, starting from a new scene if you can.
+      placeholder: |
+        1. A level 5 fighter attacks a goblin with a longsword
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: DAS bug report
+      description: Paste the whole report here (Copy in the DAS bug report window). No report? Give your Foundry, dnd5e and DAS versions.
+      render: markdown
+    validations:
+      required: true

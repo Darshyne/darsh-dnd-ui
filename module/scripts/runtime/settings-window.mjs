@@ -7,20 +7,25 @@
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
-import { TABS } from "../core/settings-tabs.mjs";
+import { TABS, LEVEL_DEFAULTS } from "../core/settings-tabs.mjs";
+import { openLayoutMode } from "./keys.mjs";
+import { settingsWindowRegistrar } from "../adapter/engine.mjs";
+import { IconPackEditor } from "../apps/icon-pack-editor.mjs";
 
-const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true) });
+const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true), layout: openLayoutMode, iconPack: () => new IconPackEditor().render(true) });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
-    const register = game.modules.get("dnd5e-combat")?.api?.settings?.registerWindow;
-    if ( typeof register !== "function" ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
+    const register = settingsWindowRegistrar();
+    if ( !register ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
     register({
       namespace: MODULE_ID, title: "DDU.SettingsWindow.Title",
       menu: { name: "DDU.SettingsWindow.Menu.Name", label: "DDU.SettingsWindow.Menu.Label", hint: "DDU.SettingsWindow.Menu.Hint" },
       tabs: TABS.map(t => ({ ...t, label: `DDU.SettingsWindow.Tab.${t.id}`,
         tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DDU.SettingsWindow.Tool.${tool.id}.Name`,
-          hint: `DDU.SettingsWindow.Tool.${tool.id}.Hint`, button: `DDU.SettingsWindow.Tool.${tool.id}.Button`, open: OPEN[tool.id] })) }))
+          hint: `DDU.SettingsWindow.Tool.${tool.id}.Hint`, button: `DDU.SettingsWindow.Tool.${tool.id}.Button`, open: OPEN[tool.id] })) })),
+      // The engine's #423: an engine that predates `levelDefaults` (0.303.0 and older) ignores the key (no check, no error).
+      levelDefaults: LEVEL_DEFAULTS
     });
     // Le bouton des couleurs passe dans la fenêtre (onglet Apparence) : il quitte la liste de Foundry.
     game.settings.menus.delete(`${MODULE_ID}.themeMenu`);

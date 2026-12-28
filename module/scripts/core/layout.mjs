@@ -41,7 +41,7 @@ export function emptyLayout() {
     },
     known: [],
     tabKnown: Object.fromEntries(TABS.map(t => [tabContainer(t), []])),
-    weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [], temp: [], wield: null }
+    weapons: { sets: [[null, null], [null, null]], active: 0, lost: [], summoned: [], temp: [], wield: null, replaced: [] }
   };
 }
 
@@ -66,7 +66,12 @@ function normalizeWeapons(raw) {
     temp: (Array.isArray(raw?.temp) ? raw.temp : [])
       .filter(e => e && (typeof e.ref === "string") && Array.isArray(e.hands))
       .map(e => ({ ref: e.ref, hands: [0, 1].map(h => (typeof e.hands[h] === "string") ? e.hands[h] : null) })),
-    wield: (typeof raw?.wield === "string") ? raw.wield : null
+    wield: (typeof raw?.wield === "string") ? raw.wield : null,
+    // §85: what each summoned spell weapon replaced in its hand — `{ ref, previous }`, kept only while its summoned set exists.
+    replaced: (Array.isArray(raw?.replaced) ? raw.replaced : [])
+      .filter(e => e && (typeof e.ref === "string") && (typeof e.previous === "string")
+        && (Array.isArray(raw?.temp) ? raw.temp : []).some(t => t?.ref === e.ref))
+      .map(e => ({ ref: e.ref, previous: e.previous }))
   };
 }
 
@@ -369,6 +374,8 @@ export function holdSpellWeapon(layout, ref, twoHanded=() => false, setAside=nul
   const hands = [...base];
   hands[hand] = ref;
   out.weapons.temp = [...(out.weapons.temp ?? []).filter(e => e.ref !== ref), { ref, hands }];
+  // §85: what this hand held before is kept — another summoned set made from this one gets it back in that hand when this spell ends.
+  out.weapons.replaced = [...(out.weapons.replaced ?? []).filter(e => e.ref !== ref), ...(previous ? [{ ref, previous }] : [])];
   out.weapons.wield = ref;
   return { layout: out, changed: true, slot: { hand, previous } };
 }
@@ -431,7 +438,8 @@ export const holdWeaponKey = (layout, key) => ((key === SUMMONED_SET) ? wieldSum
  * `holdSpellWeapon` or by the player: an attack whose spell has ended must not stay usable. What it had replaced (`weapons.summoned`)
  * comes back to its slot if that slot is free and the object is still on the sheet (`valid`) and in no other slot. When another spell
  * weapon had replaced this one (Flame Blade over Produce Flame), what this one had replaced is handed over to it, to come back when
- * that one ends.
+ * that one ends. §85: a later summoned set made from this one (the flame in one hand, then Flame Blade in the other) gets back, in the
+ * hand this spell weapon held, what was there before it (the sword put away for the flame) — if still on the sheet and not in that set.
  * @param {Set<string>} valid
  * @returns {{layout: object, changed: boolean, restored: string[]}}
  */
@@ -447,8 +455,11 @@ export function releaseSpellWeapon(layout, ref, valid) {
   // §76: its summoned set goes (and it leaves any other summoned set). In hand, the summoned set before it is in hand again if one is
   // left, else the numbered set in hand before (`active`, never changed by a summoned set).
   const wasWielded = out.weapons.wield === ref;
+  const before = (out.weapons.replaced ?? []).find(e => e.ref === ref)?.previous ?? null;
+  const again = (before && valid.has(before)) ? before : null;
+  out.weapons.replaced = (out.weapons.replaced ?? []).filter(e => e.ref !== ref);
   out.weapons.temp = (out.weapons.temp ?? []).filter(e => e.ref !== ref)
-    .map(e => ({ ...e, hands: e.hands.map(h => (h === ref ? null : h)) }));
+    .map(e => ({ ...e, hands: e.hands.map(h => ((h !== ref) ? h : (e.hands.includes(again) ? null : again))) }));
   if ( wasWielded ) out.weapons.wield = out.weapons.temp.at(-1)?.ref ?? null;
   out.weapons.sets.forEach(set => { for ( let h = 0; h < 2; h++ ) if ( set[h] === ref ) set[h] = null; });
   for ( const list of Object.values(out.cells ?? {}) ) {

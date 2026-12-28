@@ -12,6 +12,20 @@ export function roman(n) {
 }
 
 /**
+ * Counter of a cell: its uses, or the quantity of an item with a single use per unit (10 flasks of oil with 1 use each used to
+ * show "1/1"). A quantity of 1 keeps showing the uses.
+ * @param {{uses?: {value: number, max: number}|null, quantity?: number|null}} cell
+ * @returns {string|null}
+ */
+export function countBadge(cell) {
+  const { uses, quantity } = cell;
+  const counted = (quantity !== null) && (quantity !== undefined);
+  if ( uses && (!counted || (uses.max > 1) || (quantity === 1)) ) return `${uses.value}/${uses.max}`;
+  if ( counted && (quantity !== 1) ) return String(quantity);
+  return null;
+}
+
+/**
  * La case passe-t-elle le filtre choisi ?
  * @param {{cost?: string, spellLevel?: number|null}} cell
  * @param {null|"action"|"bonus"|"reaction"|"cantrip"|{level: number}} filter
@@ -48,6 +62,17 @@ export function upcastOptions(slots, level) {
 export function castActivity(activities=[]) {
   const slotted = activities.filter(a => a.slot);
   return (slotted.find(a => a.timed) ?? slotted[0])?.id ?? null;
+}
+
+/**
+ * Issue #24: the Bar's « hide unprepared spells » button (filter row, apps/bar-unprepared.mjs) — a cell holding an unprepared
+ * spell is hidden in every view (default, custom, generated tabs). A ritual-castable spell is not “unprepared”
+ * (adapter/items.mjs, `ritualCast`): it remains.
+ * @param {{unprepared?: boolean}|null} view
+ * @param {boolean} on
+ */
+export function hidesUnprepared(view, on) {
+  return !!on && !!view?.unprepared;
 }
 
 /**

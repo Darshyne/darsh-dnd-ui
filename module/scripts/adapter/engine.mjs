@@ -8,8 +8,50 @@
 import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
+export const FACTIONS_CHANGED_HOOK = `${ENGINE_ID}.factionsChanged`;
+
+export function factionAppearanceChanged(changes) {
+  return ENGINE_ID in (changes.flags ?? {})
+    || Object.keys(changes).some(key => key === `flags.${ENGINE_ID}` || key.startsWith(`flags.${ENGINE_ID}.`));
+}
+
+/**
+ * Initiative Strip colour of a token (setting `friezeColors`).
+ * - "faction": the colour of its faction in the Core's faction table;
+ * - "party": its relation to the PC party — allies wear the party faction's colour, enemies "hostile".
+ * @returns {string|null}  A "#rrggbb" colour, "hostile" (the theme's hostile colour), or null (the theme's neutral one).
+ */
+export function initiativeColorOf(token, mode) {
+  const valid = color => (/^#[0-9a-f]{6}$/i.test(color ?? "") ? color : null);
+  const api = game.modules.get(ENGINE_ID)?.api?.factions;
+  if ( !api || !token || !["faction", "party"].includes(mode) ) return null;
+  try {
+    const factions = api.list();
+    if ( mode === "faction" ) {
+      const faction = api.of(token);
+      return valid(factions.find(f => f.id === faction)?.color);
+    }
+    // A virtual party token applies the Core's matrix, attitudes and grudges.
+    const relation = api.relation(token, { actor: { type: "character" }, disposition: 1 });
+    if ( relation === "hostile" ) return "hostile";
+    return (relation === "allied") ? valid(factions.find(f => f.id === api.PARTY)?.color) : null;
+  } catch ( err ) {
+    log.warn("engine: faction color failed", err);
+    return null;
+  }
+}
 
 /** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
+/**
+ * Take out of a combat the creatures the Core judges dead (`api.combat.removeDead`, Core 0.303.0): never the PC party or an
+ * initiative event, tokens and actors kept. GM only. An older Core without it: nothing removed.
+ * @returns {Promise<number>}  How many combatants left.
+ */
+export async function removeDeadCombatants(combat) {
+  const remove = game.modules.get(ENGINE_ID)?.api?.combat?.removeDead;
+  return (typeof remove === "function") ? remove(combat) : 0;
+}
+
 export function engineActive() {
   const mod = game.modules.get(ENGINE_ID);
   return !!(mod?.active && mod.api?.active);
@@ -18,6 +60,92 @@ export function engineActive() {
 /** Pourquoi le moteur est en veille, s'il l'est (`midi-qol`, `system`), sinon null. */
 export function engineReason() {
   return game.modules.get(ENGINE_ID)?.api?.reason ?? null;
+}
+
+/**
+ * The engine's verdict on each hit point change (Core with `api.floats.hpChangeSilent`, 2026-12-06): it then publishes, on every
+ * client, the hook `dnd5e-combat.hpChange` `({ actor, kind, value, source, byGM, silent })` a short moment after the change, `silent`
+ * when the GM changed the hit points by hand and the world keeps such changes silent (Core setting `floatHpGmSilent`).
+ */
+export function engineHpVerdicts() {
+  const mod = game.modules.get(ENGINE_ID);
+  return !!(mod?.active && (typeof mod.api?.floats?.hpChangeSilent === "function"));
+}
+
+/** The engine's hook carrying that verdict. */
+export const HP_CHANGE_HOOK = `${ENGINE_ID}.hpChange`;
+
+/* -------------------------------------------- */
+/*  Engine flags and usage options              */
+/* -------------------------------------------- */
+
+/** One of the engine's flags on a document (item, token, combatant), read as is; undefined without the document or the flag. */
+function engineFlag(doc, key) {
+  return doc?.getFlag?.(ENGINE_ID, key);
+}
+
+/** The key of the engine's basic action this item is (`dash`, `dodge`…), from `flags.dnd5e-combat.basicAction`; undefined otherwise. */
+export function basicActionOf(item) {
+  return engineFlag(item, "basicAction");
+}
+
+/** Is this item one of the engine's basic actions (Dash, Dodge…)? */
+export function isBasicAction(item) {
+  return !!basicActionOf(item);
+}
+
+/** Is this item the engine's « Revert form » action, posted on a transformed actor (`flags.dnd5e-combat.revertForm`)? */
+export function isRevertForm(item) {
+  return !!engineFlag(item, "revertForm");
+}
+
+/** Is this token document one of the engine's objects (a trap, a lever: `flags.dnd5e-combat.object`)? */
+export function isEngineObject(tokenDoc) {
+  return !!engineFlag(tokenDoc, "object");
+}
+
+/** The uuid of the summoner's effect the engine marks a summoned token with (`flags.dnd5e-combat.summonedBy`); undefined otherwise. */
+export function summonedByOf(tokenDoc) {
+  return engineFlag(tokenDoc, "summonedBy");
+}
+
+/** Path of the engine's flags in a document's update `changes` (`foundry.utils.hasProperty(changes, ENGINE_FLAGS)`). */
+export const ENGINE_FLAGS = `flags.${ENGINE_ID}`;
+
+/** The engine's flags carried by an update's `changes` (`changes.flags["dnd5e-combat"]`), or undefined. */
+export function engineFlagChanges(changes) {
+  return changes?.flags?.[ENGINE_ID];
+}
+
+/** Usage options for the engine (`attackMode`, `ammunition`, `potionMode`…), keyed as `item.use()` / `activity.use()` expect them. */
+export function engineUsage(options) {
+  return { [ENGINE_ID]: options };
+}
+
+/* -------------------------------------------- */
+/*  Direct API calls (no `api.active` check)    */
+/* -------------------------------------------- */
+
+/**
+ * How the engine casts this spell activity (`api.ui.ritual`): `"ritual"` when it will cast it as a ritual on its own (out of combat,
+ * no slot, engine §139). Called whenever the engine publishes it, even asleep — as the Bar always did.
+ */
+export function ritualOf(activity) {
+  return game.modules.get(ENGINE_ID)?.api?.ui?.ritual?.(activity);
+}
+
+/**
+ * The healing-potion house rule (engine issue #31, `api.ui.potion`): the choice for this activity, null without the rule, for anything
+ * but a healing potion, with an older engine or when the call fails.
+ */
+export function potionOf(activity) {
+  try { return activity ? (game.modules.get(ENGINE_ID)?.api?.ui?.potion?.(activity) ?? null) : null; } catch { return null; }
+}
+
+/** The engine's `api.settings.registerWindow` (engine ≥ 0.241.0), or null with an older engine. */
+export function settingsWindowRegistrar() {
+  const register = game.modules.get(ENGINE_ID)?.api?.settings?.registerWindow;
+  return (typeof register === "function") ? register : null;
 }
 
 /** Une lecture de `api.ui` ; null si le moteur est en veille, trop ancien, ou si la lecture échoue. */
@@ -260,12 +388,11 @@ export async function toggleSneak(token) {
 }
 
 /**
- * §54 (issue #6) : les jets demandés par le MJ (moteur ≥ 0.262.0, son SPEC §242). Le moteur ouvre la demande chez le joueur par le
- * hook `dnd5e-combat.groupRollPrompt` : une interface la prend en remplissant `prompt.result` (la promesse de son issue) ; sans
- * preneur, il ouvre la fenêtre de jet de dnd5e. Le point des résultats passe par `dnd5e-combat.groupRoll`.
+ * §54 (issue #6): rolls requested by the GM (engine >= 0.262.0, its SPEC §242). The engine opens the request on the player's side
+ * through the `dnd5e-combat.groupRollPrompt` hook: an interface takes it by filling `prompt.result` (the promise of its outcome);
+ * with no taker, it opens dnd5e's roll window. The engine's results summary (`dnd5e-combat.groupRoll`) is not listened to here.
  */
 export const GROUP_ROLL_PROMPT_HOOK = `${ENGINE_ID}.groupRollPrompt`;
-export const GROUP_ROLL_HOOK = `${ENGINE_ID}.groupRoll`;
 
 /** L'Avantage / le Désavantage que le système donnera à ce jet (`api.rolls.mode`), relu quand un effet change ; null sans moteur assez récent. */
 export function rollMode(actor, request) {
@@ -294,6 +421,12 @@ export function rollBreakdown(actor, request) {
 
 /** Issue #35 (moteur §381, `api.ui.awaiting`) : le hook que le moteur appelle sur chaque client quand la liste des attentes change. */
 export const AWAITING_HOOK = `${ENGINE_ID}.awaiting`;
+
+/** #49 (Core #417, `api.ui.cursorKinds`): the board's situational cursor kinds `[{ kind, variable, … }]`; [] with an older Core. */
+export function cursorKindsOf() {
+  const list = read("cursorKinds");
+  return Array.isArray(list) ? list : [];
+}
 
 /**
  * Qui la table attend (moteur §381) : la liste publique du moteur, avec ce que ce client en montre (`shown`). Vide avec un moteur plus

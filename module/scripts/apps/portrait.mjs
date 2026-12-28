@@ -8,13 +8,35 @@
  */
 import { veilFor, changeOf } from "../core/health.mjs";
 import { healthOf, deathSavesOf, isDead, portraitImage, healthPolicyFor, sideOf } from "../adapter/actor.mjs";
-import { wardsOf, climbOf } from "../adapter/engine.mjs";
+import { wardsOf, climbOf, engineHpVerdicts } from "../adapter/engine.mjs";
 import { setStill } from "../adapter/media.mjs";
 import { climbBadge } from "../core/climb.mjs";
+import { hasPortraitDecorators, decoratePortrait } from "../adapter/extensions.mjs";
+import { PORTRAIT_PARTS } from "../core/extensions.mjs";
+import { applyDecoration } from "./ext-dom.mjs";
 import { loc, setting } from "../shared.mjs";
 
 /** @type {Set<Portrait>} */
 const live = new Set();
+
+/**
+ * How long a flash held for the engine's verdict waits (ms): the engine answers about 250 ms after the change; past this, the change
+ * is dropped without a flash (no verdict: better quiet than a leak).
+ */
+export const VERDICT_WAIT = 2000;
+
+/**
+ * Whether this client flashes a hit point change at once, or holds it until the engine tells whether the change is silent
+ * (2026-12-06, Discord report: the initiative cards flashed on the GM's silent changes, so the players knew the GM had touched an
+ * NPC's hit points). Pure.
+ * @param {object} viewer
+ * @param {boolean} viewer.seesSheet  This user sees the actor's sheet (GM, owner, observer): they see every change anyway.
+ * @param {boolean} viewer.verdicts   The engine publishes its verdict (`engineHpVerdicts`); without it, the flash is immediate as before.
+ * @returns {"now"|"hold"}
+ */
+export function flashTiming({ seesSheet = false, verdicts = false } = {}) {
+  return (seesSheet || !verdicts) ? "now" : "hold";
+}
 
 export class Portrait {
   /**
@@ -23,22 +45,30 @@ export class Portrait {
    * @param {TokenDocument} [options.token]   Prioritaire : un token non lié a son propre acteur.
    * @param {"round"|"card"} [options.shape]
    * @param {boolean} [options.showSide]      Cadre coloré selon la disposition (Frise).
+   * @param {boolean} [options.showDeathSavesToEveryone] Show death saves to non-owners (PR #31, Strip setting `friezeDeathSavesPublic`).
    * @param {string} [options.policy]         Politique de PV imposée ("exact"…) ; sinon selon les droits.
    * @param {string} [options.label]          Nom à donner à l'image (ex. « ??? » pour une créature au nom
    *                                          masqué) ; sinon celui du token ou de l'acteur.
    * @param {string} [options.img]            Image montrée quand il n'y a ni token ni acteur : un évènement de l'initiative
    *                                          du moteur (un piège, une action d'antre, son §250), qui n'est pas une créature.
+   * @param {string} [options.where]          The component showing it ("bar", "party", "frieze", "preview"), told to the decorators
+   *                                          of other modules (api.ext.portrait.registerDecorator).
    */
-  constructor({ actor, token, shape = "card", showSide = false, policy = null, label = null, img = null } = {}) {
+  constructor({ actor, token, shape = "card", showSide = false, showDeathSavesToEveryone = true, policy = null, label = null, img = null,
+    where = null } = {}) {
+    this.where = where;
     this.token = token ?? null;
     this.actor = token?.actor ?? actor ?? null;
     this.shape = shape;
     this.showSide = showSide;
+    this.showDeathSavesToEveryone = showDeathSavesToEveryone;
     this.policy = policy;
     this.label = label;
     this.img = img;
     this.element = this.#build();
     this.health = null;
+    /** A flash waiting for the engine's verdict (`Portrait.verdict`): `{ kind, at }`, or null. */
+    this.held = null;
     this.refresh({ flash: false });
     live.add(this);
   }
@@ -129,10 +159,15 @@ export class Portrait {
 
     this.#renderClimb(actor);
     this.#renderDeath(deathSavesOf(actor));
+    this.#decorate(actor);
 
     if ( flash && health ) {
       const change = changeOf(this.health, health);
-      if ( change ) this.#flash(change);
+      if ( change ) {
+        const seesSheet = game.user.isGM || !!actor.testUserPermission?.(game.user, "OBSERVER");
+        if ( flashTiming({ seesSheet, verdicts: engineHpVerdicts() }) === "now" ) this.#flash(change);
+        else this.held = { kind: change, at: Date.now() };
+      }
     }
     this.health = health;
   }
@@ -166,10 +201,33 @@ export class Portrait {
     this.health = null;
   }
 
+  /** Whether the last refresh carried a decoration (to clear it once the last decorator is gone). */
+  #decorated = false;
+
+  /**
+   * Decorations of other modules (api.ext.portrait.registerDecorator, docs/EXTENSION-API.md): classes, badges, a colour, and parts
+   * hidden (`hide`: hp, ward, climb, death) — after the portrait's own drawing, which showed or hid them by its own rules.
+   */
+  #decorate(actor) {
+    const el = this.element;
+    for ( const part of PORTRAIT_PARTS ) el.classList.remove(`ddu-portrait--no-${part}`);
+    if ( !hasPortraitDecorators() ) {
+      if ( this.#decorated ) applyDecoration(el, null);
+      this.#decorated = false;
+      return;
+    }
+    const detail = { actor, token: this.token, shape: this.shape, where: this.where };
+    const deco = decoratePortrait(detail);
+    applyDecoration(el, deco, { detail });
+    this.#decorated = true;
+    for ( const part of deco?.hide ?? [] ) if ( PORTRAIT_PARTS.includes(part) ) el.classList.add(`ddu-portrait--no-${part}`);
+  }
+
   #renderDeath(saves) {
     const box = this.element.querySelector(".ddu-portrait__death");
-    box.hidden = !saves;
-    if ( !saves ) return;
+    const privateToOwner = !this.showDeathSavesToEveryone && !game.user.isGM && !this.subject?.isOwner;
+    box.hidden = !saves || privateToOwner;
+    if ( box.hidden ) return;
     const pips = (n, kind) => Array.from({ length: 3 }, (_, i) =>
       `<span class="ddu-pip ddu-pip--${kind}${i < n ? " ddu-pip--on" : ""}"></span>`).join("");
     box.innerHTML = `<span class="ddu-death ddu-death--success">${pips(saves.success, "success")}</span>`
@@ -186,6 +244,23 @@ export class Portrait {
   destroy() {
     live.delete(this);
     this.element.remove();
+  }
+
+  /**
+   * The engine's verdict on a hit point change of `actor` (hook `dnd5e-combat.hpChange`): each of its portraits holding a flash plays
+   * it, unless the change is silent; the held flash is dropped either way.
+   * @param {Actor} actor
+   * @param {boolean} silent
+   */
+  static verdict(actor, silent) {
+    const now = Date.now();
+    for ( const p of live ) {
+      if ( !p.held ) continue;
+      if ( !((p.subject === actor) || (actor?.uuid && (p.subject?.uuid === actor.uuid))) ) continue;
+      const { kind, at } = p.held;
+      p.held = null;
+      if ( !silent && ((now - at) <= VERDICT_WAIT) && p.element.isConnected ) p.#flash(kind);
+    }
   }
 
   /** Rafraîchit les portraits d'un acteur (ou de tous). Appelé par les hooks (runtime/portraits). */

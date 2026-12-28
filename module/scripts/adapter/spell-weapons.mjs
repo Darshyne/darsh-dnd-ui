@@ -64,7 +64,22 @@ async function commit(actor, before, layout) {
  * @param {string|null} [options.ended]
  * @returns {Promise<{held: string[], released: string[]}>}
  */
-export async function syncSpellWeapons(actor, { added=null, ended=null }={}) {
+export function syncSpellWeapons(actor, options={}) {
+  // §84 (engine §640): one spell weapon may end while another starts (the Produce Flame flame put away for Flame Blade). Run concurrently,
+  // the two syncs would each read the layout and the later write would undo the other (the blade lost): one after the other, per actor.
+  const key = actor?.uuid ?? "";
+  const run = () => syncNow(actor, options);
+  const step = (syncQueue.get(key) ?? Promise.resolve()).then(run, run);
+  const tail = step.catch(() => null);
+  syncQueue.set(key, tail);
+  tail.then(() => { if ( syncQueue.get(key) === tail ) syncQueue.delete(key); });
+  return step;
+}
+
+/** §84: the pending sync of each actor (uuid → promise), so that syncs run one after the other. */
+const syncQueue = new Map();
+
+async function syncNow(actor, { added=null, ended=null }={}) {
   const weapons = spellWeaponsOf(actor);
   const active = weapons.map(spellWeaponRef);
   const held = [];

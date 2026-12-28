@@ -3,9 +3,10 @@
  */
 import { Frieze } from "../apps/frieze.mjs";
 import { route } from "./router.mjs";
-import { AWAITING_HOOK } from "../adapter/engine.mjs";
+import { AWAITING_HOOK, FACTIONS_CHANGED_HOOK, factionAppearanceChanged } from "../adapter/engine.mjs";
 import { setting } from "../shared.mjs";
 import { autoSelectsTurn } from "../core/select.mjs";
+import { registerFriezeDead, startFriezeDead } from "./frieze-dead.mjs";
 
 /** @type {Frieze|null} */
 let frieze = null;
@@ -19,6 +20,7 @@ export function startFrieze() {
   frieze = new Frieze();
   frieze.attach();
   frieze.render();
+  startFriezeDead();
 }
 
 /**
@@ -44,12 +46,18 @@ export function registerFrieze() {
   const redraw = () => frieze?.scheduleRender();
   for ( const hook of [
     "createCombat", "updateCombat", "deleteCombat", "combatStart", "combatTurnChange",
-    "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"
+    "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady", FACTIONS_CHANGED_HOOK
   ] ) route(hook, "frieze", redraw);
 
   // Nom, image, disposition d'un token ; effets (pastille d'état) : redessin léger.
   route("updateToken", "frieze", (token, changes) => {
-    if ( ["name", "texture", "disposition", "displayName", "hidden"].some(k => k in changes) ) redraw();
+    if ( ["name", "texture", "disposition", "displayName", "hidden"].some(k => k in changes)
+      || factionAppearanceChanged(changes) ) redraw();
+  });
+  route("updateActor", "frieze", (actor, changes) => {
+    if ( factionAppearanceChanged(changes)
+      || foundry.utils.hasProperty(changes, "system.details.type")
+      || foundry.utils.hasProperty(changes, "system.identifier") || "ownership" in changes ) redraw();
   });
   for ( const hook of ["createActiveEffect", "deleteActiveEffect", "updateActiveEffect"] ) {
     route(hook, "frieze", redraw);
@@ -60,4 +68,5 @@ export function registerFrieze() {
   route("hoverToken", "frieze", (token, hovered) => frieze?.onTokenHover(token, hovered));
   // Issue #35 : qui la table attend (moteur §381) — le sablier seul, sans redessin.
   route(AWAITING_HOOK, "frieze: awaiting", () => frieze?.markAwaited());
+  registerFriezeDead();
 }
