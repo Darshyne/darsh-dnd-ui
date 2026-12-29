@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Portrait, flashTiming, VERDICT_WAIT } from "../module/scripts/apps/portrait.mjs";
 
 /**
- * Un portrait gardé par sa zone mais sorti de la page (Groupe replié, Barre repliée) doit rester suivi : remis dans la page, il
- * suit de nouveau les PV de son acteur. Faux DOM minimal — juste ce que Portrait touche.
+ * A portrait kept by its area but taken out of the page (Party folded, Bar folded) must stay tracked: put back in the page, it
+ * follows its actor's HP again. Minimal fake DOM — just what Portrait touches.
  */
 function fakeElement() {
   const classes = new Set();
@@ -82,9 +82,9 @@ describe("Portrait : suivi des portraits vivants", () => {
     const portrait = portraitOf(hero);
     portrait.element.isConnected = true;
 
-    portrait.element.isConnected = false;      // le Groupe se replie : il garde le portrait, sans le poser
-    Portrait.refreshFor(other);                // n'importe quel updateActor pendant ce temps
-    portrait.element.isConnected = true;       // le Groupe se déplie et réutilise le même portrait
+    portrait.element.isConnected = false;      // the Party folds: it keeps the portrait, without placing it
+    Portrait.refreshFor(other);                // any updateActor meanwhile
+    portrait.element.isConnected = true;       // the Party unfolds and reuses the same portrait
     portrait.refresh();
 
     hero.system.attributes.hp.value = 10;

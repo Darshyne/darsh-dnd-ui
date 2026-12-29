@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { equipWeaponSet } from "../module/scripts/adapter/items.mjs";
 
 /**
- * §52 : passer d'un jeu d'armes à l'autre. Les objets ne changent chez le client qu'au retour du serveur : deux bascules
- * rapprochées (touche pressée deux fois) doivent finir avec le dernier jeu demandé en main.
+ * §52: switching from one weapon set to another. The items only change on the client when the server answers: two switches
+ * close together (key pressed twice) must end with the last set asked for in hand.
  */
 function actorWith(equipped, { delay = 5, fail = 0 } = {}) {
   const items = new Map(Object.entries(equipped).map(([id, on]) => [id, { system: { equipped: on } }]));

@@ -1,4 +1,4 @@
-/** Issue #35 (moteur §381) : le sablier sur le Groupe et la Frise — qui est attendu, d'après la liste du moteur. */
+/** Issue #35 (engine §381): the hourglass on the Party and the Strip — who is awaited, according to the engine's list. */
 import { describe, it, expect } from "vitest";
 import { awaitedKeys, awaitedNames } from "../module/scripts/core/awaiting.mjs";
 

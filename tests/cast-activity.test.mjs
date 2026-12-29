@@ -3,16 +3,16 @@ import { castActivity } from "../module/scripts/core/cells.mjs";
 import { castActivityOf } from "../module/scripts/adapter/items.mjs";
 
 /**
- * Issue #11 : un sort à plusieurs activités lancé depuis la Barre avec un emplacement déjà choisi. L'activité qui lance le sort a
- * un temps d'incantation ; une suite que le sort déclenche ensuite (des dégâts de plus à chaque attaque qui touche) n'en a pas.
- * Quand la donnée laisse à cette suite « dépense un emplacement » (la valeur par défaut de dnd5e), la Barre la prenait pour
- * l'incantation : des dégâts tout de suite, et pas de malédiction posée.
+ * Issue #11: a spell with several activities cast from the Bar with a slot already chosen. The activity that casts the spell has
+ * a casting time; a follow-up the spell triggers afterwards (extra damage on each attack that hits) has none.
+ * When the data leaves that follow-up "spends a slot" (dnd5e's default value), the Bar took it for
+ * the casting: damage right away, and no curse applied.
  */
 
-/** Une activité telle que dnd5e la prépare sur un sort à emplacements : `slot` = sa case « dépense un emplacement ». */
+/** An activity as dnd5e prepares it on a spell using slots: `slot` = its "spends a slot" checkbox. */
 const activity = (id, type, { time="", slot=true }={}) => ({ id, type, requiresSpellSlot: true, activation: { type: time },
   consumption: { spellSlot: slot } });
-/** Un sort : ses activités dans l'ordre où dnd5e les range (`contents`). */
+/** A spell: its activities in the order dnd5e stores them (`contents`). */
 const spell = (...acts) => ({ type: "spell", system: { level: 1, activities: { contents: acts, size: acts.length } } });
 
 describe("issue #11 : l'activité qui lance le sort, emplacement choisi", () => {

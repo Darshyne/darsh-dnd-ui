@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { valueBetween, reorder, hasPlayed } from "../module/scripts/core/initiative.mjs";
 
-/** Applique des mises à jour puis trie comme le cœur (décroissant, égalité par id). */
+/** Applies updates then sorts like the core (descending, ties by id). */
 function apply(order, updates) {
   const byId = new Map(updates.map(u => [u.id, u.initiative]));
   const list = order.map(c => ({ ...c, initiative: byId.has(c.id) ? byId.get(c.id) : c.initiative }));
@@ -61,8 +61,8 @@ describe("reorder", () => {
     expect(apply(pair, reorder(pair, "a", 2))).toEqual(["b", "c", "a", "z"]);
   });
 
-  // Propriété : quel que soit le tirage (peu de valeurs, donc beaucoup d'égalités), l'ordre obtenu après le tri du
-  // cœur est celui demandé. Générateur à graine fixe : un échec se rejoue à l'identique.
+  // Property: whatever the draw (few values, so many ties), the order obtained after the core's
+  // sort is the one asked for. Fixed-seed generator: a failure replays identically.
   it("propriété : tout déplacement donne l'ordre demandé, égalités comprises", () => {
     let seed = 7;
     const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;

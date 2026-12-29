@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Les raccourcis s'enregistrent au hook `init`, avant le chargement des traductions (le cœur appelle `init`, puis
- * `game.i18n.initialize()`). Un nom mis en forme à ce moment-là reste la clé brute, et « Configurer les contrôles » la traduit
- * ensuite sans ses variables : chaque nom enregistré doit donc être une clé dont le texte n'attend aucune variable.
+ * The shortcuts are registered at the `init` hook, before the translations are loaded (the core calls `init`, then
+ * `game.i18n.initialize()`). A name formatted at that moment stays the raw key, and "Configure Controls" then translates it
+ * without its variables: each registered name must therefore be a key whose text expects no variable.
  */
 const LANG = join(import.meta.dirname, "../module/lang");
 const flat = (node, prefix = "") => Object.entries(node).flatMap(([k, v]) =>
@@ -23,7 +23,7 @@ describe("raccourcis clavier : noms dans « Configurer les contrôles »", () =>
       helpers: { interaction: { KeyboardManager: { MODIFIER_KEYS: { SHIFT: "Shift" } } } }
     };
     globalThis.CONST = { KEYBINDING_PRECEDENCE: { PRIORITY: 0 } };
-    // Au hook init : aucune traduction chargée, le cœur rend la clé telle quelle.
+    // At the init hook: no translation loaded, the core returns the key as is.
     globalThis.game = {
       i18n: { localize: key => key, format: key => key },
       keybindings: { register: (namespace, action, data) => registered.push({ action, ...data }) }

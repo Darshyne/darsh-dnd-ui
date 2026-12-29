@@ -9,12 +9,12 @@ const css = readFileSync(join(moduleDir, "styles", "darsh-dnd-ui.css"), "utf8").
 const lang = code => JSON.parse(readFileSync(join(moduleDir, "lang", `${code}.json`), "utf8")).DDU.Theme;
 const same = (a, b) => JSON.stringify(parseColor(a)) === JSON.stringify(parseColor(b));
 
-/** Les variables déclarées dans les blocs `:root { … }` du CSS. */
+/** The variables declared in the CSS `:root { … }` blocks. */
 const rootVars = new Map();
 for ( const [, body] of css.matchAll(/:root\s*\{([^}]*)\}/g) ) {
   for ( const [, name, value] of body.matchAll(/--ddu-([a-z0-9-]+)\s*:\s*([^;]+);/g) ) rootVars.set(name, value.trim());
 }
-/** Variables qui ne sont pas des couleurs (tailles, polices, fondu, posées par le code). */
+/** Variables that are not colours (sizes, fonts, fade, set by the code). */
 const NOT_COLORS = new Set(["scale", "fade-opacity", "fade-opacity-bar", "fade-opacity-party", "fade-opacity-frieze", "frame-width", "radius-card", "font-title", "font-text", "cell", "portrait-round",
   "portrait-party-w", "portrait-party-h", "portrait-frieze-w", "portrait-frieze-h", "panel", "material"]);
 
@@ -73,7 +73,7 @@ describe("thèmes livrés", () => {
     }
   });
 
-  /** Contraste WCAG entre deux couleurs posées l'une sur l'autre (la translucide sur la seconde, opaque). */
+  /** WCAG contrast between two colours laid one over the other (the translucent one over the second, opaque). */
   const luminance = ([r, g, b]) => {
     const c = [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
     return (0.2126 * c[0]) + (0.7152 * c[1]) + (0.0722 * c[2]);
@@ -84,7 +84,7 @@ describe("thèmes livrés", () => {
   for ( const id of PRESET_IDS ) {
     it(`${id} : texte lisible sur les fonds (contraste ≥ 4,5)`, () => {
       const c = fullColors(PRESETS[id]);
-      // Fonds translucides : vus sur une scène sombre (la plupart des cartes) — le pire cas pour un thème sombre est rare.
+      // Translucent backgrounds: seen on a dark scene (most maps) — the worst case for a dark theme is rare.
       const scene = "#202020";
       for ( const bg of ["bg", "panel-top", "panel-bottom", "grid"] ) {
         const back = over(c[bg], scene);

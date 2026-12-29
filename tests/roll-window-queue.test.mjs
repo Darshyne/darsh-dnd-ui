@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
 /**
- * §54 : les demandes de jet s'ouvrent une à la fois, à la file. Une fenêtre qui échoue ne doit pas emporter les suivantes : le moteur
- * tient une demande dont la promesse est rejetée pour répondue, sans jet.
+ * §54: roll requests open one at a time, in a queue. A failing window must not take the following ones with it: the engine
+ * considers a request whose promise is rejected as answered, without a roll.
  */
 describe("§54 : file des fenêtres de jet", () => {
   let ask;
@@ -19,9 +19,9 @@ describe("§54 : file des fenêtres de jet", () => {
     for ( const k of ["Hooks", "game"] ) delete globalThis[k];
   });
 
-  /** Une demande que la fenêtre ne sait pas ouvrir. */
+  /** A request the window cannot open. */
   const broken = () => ({ get actor() { throw new Error("demande illisible"); } });
-  /** Une demande dont le délai est passé pendant l'attente : pas de fenêtre, issue nulle. */
+  /** A request whose delay passed during the wait: no window, null outcome. */
   const expired = () => ({ signal: { aborted: true } });
 
   it("une demande dont le délai est passé ne s'ouvre pas", async () => {

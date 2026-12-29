@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { smoothDamp, smoothDamp2D, settled, viewAhead } from "../module/scripts/core/camera.mjs";
 
-/** Simule `seconds` à 60 images/s ; rend les positions successives. */
+/** Simulates `seconds` at 60 frames/s; returns the successive positions. */
 function run(from, to, { smoothTime=0.45, maxSpeed=1260, seconds=6 }={}) {
   let position = { ...from }, velocity = { x: 0, y: 0 };
   const track = [position];
