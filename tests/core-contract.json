@@ -1,3 +1,4 @@
 {
-  "dynamic": [{ "pattern": "\\bread\\(\"([A-Za-z]+)\"", "prefix": "ui." }]
+  "dynamic": [{ "pattern": "\\bread\\(\"([A-Za-z]+)\"", "prefix": "ui." }],
+  "allow": ["ui.showRange", "ui.clearRange"]
 }
