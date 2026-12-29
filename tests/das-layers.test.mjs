@@ -124,7 +124,7 @@ const FILES = filesUnder(SCRIPTS).map(full => {
   return { full, path, folder: path.includes("/") ? path.split("/")[0] : ".", code: clean(source), bare: clean(source, { strings: false }) };
 });
 const inFolder = (f, entries) => entries.some(e => (e === ".") ? (f.folder === ".") : ((f.path === e) || f.path.startsWith(e.endsWith("/") ? e : `${e}/`)));
-const rule = (declared, title, fn) => declared ? it(title, fn) : it.skip(`${title} (sauté : non déclaré dans tests/das-tests.json)`, fn);
+const rule = (declared, title, fn) => declared ? it(title, fn) : it.skip(`${title} (skipped: not declared in tests/das-tests.json)`, fn);
 
 /** The imports of a file: `{ spec, index }` (static, side effects, dynamic with a written path). */
 const importsOf = f => [
@@ -133,7 +133,7 @@ const importsOf = f => [
   ...f.code.matchAll(/(?<![\w$.])import\(\s*["']([^"']+)["']\s*\)/g)
 ].map(m => ({ spec: m[1], index: m.index + m[0].lastIndexOf(m[1]) }));
 
-describe("couches du module", () => {
+describe("layers of the module", () => {
   rule(SETTINGS.imports, "aucun dossier n'importe un dossier qui lui est interdit", () => {
     const problems = [];
     for ( const f of FILES ) {

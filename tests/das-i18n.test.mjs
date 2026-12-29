@@ -82,7 +82,7 @@ for ( const l of declared ) {
 const EN = LANGS.en ?? {};
 const OTHERS = Object.keys(LANGS).filter(l => l !== "en");
 
-describe("fichiers de langue", () => {
+describe("language files", () => {
   it("every file is valid JSON and listed in module.json, en and fr included", () => {
     const problems = [...langErrors];
     for ( const l of ["en", "fr"] ) if ( !declared.some(d => d.lang === l) ) problems.push(`module/module.json languages — « ${l} » n'est pas déclaré → l'ajouter`);
@@ -287,7 +287,7 @@ const run = SETTINGS ? it : it.skip;
 const prefixAllowed = key => Object.keys(ALLOW).find(a => (a === key) || (a.endsWith(".") && key.startsWith(a)));
 const isAllowed = key => { const a = prefixAllowed(key); if ( a ) used.add(a); return Boolean(a); };
 
-describe("keys requested by the code" + (SETTINGS ? "" : " (sauté : pas de section i18n dans tests/das-tests.json)"), () => {
+describe("keys requested by the code" + (SETTINGS ? "" : " (skipped: no i18n section in tests/das-tests.json)"), () => {
   run("chaque clé écrite en dur existe dans en.json", () => {
     const { keys } = relevé();
     expect(keys.size, `le relevé n'a trouvé que ${keys.size} clés : un motif de das-tests.json (i18n) ne marche plus ?`).toBeGreaterThanOrEqual(SETTINGS.minKeys ?? 1);

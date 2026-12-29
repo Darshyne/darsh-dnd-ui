@@ -86,7 +86,7 @@ const callOf = name => `(?<![.\\w$])${escaped(name)}\\(\\s*\\)`;
 /** Does this file know this access function: does it declare it, or import it? */
 const knows = (text, name) => new RegExp(`(?:function\\s+${escaped(name)}\\s*\\(|const\\s+${escaped(name)}\\s*=|import\\s*\\{[^}]*\\b${escaped(name)}\\b[^}]*\\})`).test(text);
 const baseName = path => path.split("/").pop();
-/** Les imports en espace de noms d'un fichier : `import * as engine from "./adapter/engine.mjs"` → `{ name: "engine", file: "engine.mjs" }`. */
+/** The namespace imports of a file: `import * as engine from "./adapter/engine.mjs"` → `{ name: "engine", file: "engine.mjs" }`. */
 const namespaces = text => [...text.matchAll(new RegExp(`import\\s*\\*\\s*as\\s+(${NAME})\\s+from\\s*["']([^"']+)["']`, "g"))]
   .map(found => ({ name: found[1], file: baseName(found[2]) }));
 /**
@@ -207,13 +207,13 @@ function settingUses() {
 
 const where = use => `${use.file}:${use.line}`;
 
-describe.skipIf(!surface && !process.env.CI)("contrat avec DAS · Core (dnd5e-combat)", () => {
-  it("le contrat du moteur est lisible (docs/reference/surface.json)", () => {
+describe.skipIf(!surface && !process.env.CI)("contract with DAS · Core (dnd5e-combat)", () => {
+  it("the engine's contract is readable (docs/reference/surface.json)", () => {
     expect(surface, "moteur introuvable : DAS_CORE, ../Foundry dnd5e moteur de combat ou core/").toBeTruthy();
     expect(surface.api.length).toBeGreaterThan(50);
   });
 
-  it("chaque chemin d'API appelé existe dans le moteur", () => {
+  it("every API path called exists in the engine", () => {
     const paths = new Set(surface.api);
     const broken = apiUses().map(use => ({ use, at: divergence(use.path, paths) }))
       .filter(({ at }) => at && !allowed.has(at))
@@ -221,21 +221,21 @@ describe.skipIf(!surface && !process.env.CI)("contrat avec DAS · Core (dnd5e-co
     expect([...new Set(broken)], "absents de docs/reference/surface.json du moteur").toEqual([]);
   });
 
-  it("chaque hook du moteur écouté ou nommé existe (hook émis ou moment)", () => {
+  it("every engine hook listened to or named exists (emitted hook or moment)", () => {
     const known = new Set([...surface.hooks.map(name => name.slice(CORE_ID.length + 1)), ...(surface.moments ?? [])]);
     const broken = hookUses().filter(use => !known.has(use.name) && !allowed.has(`${CORE_ID}.${use.name}`))
       .map(use => `${CORE_ID}.${use.name} (${where(use)})`);
     expect([...new Set(broken)], "hooks que le moteur n'émet pas").toEqual([]);
   });
 
-  it("chaque réglage du moteur lu ou écrit existe", () => {
+  it("every engine setting read or written exists", () => {
     const known = new Set(surface.settings);
     const broken = settingUses().filter(use => !known.has(use.name) && !allowed.has(`setting:${use.name}`))
       .map(use => `${use.name} (${where(use)})`);
     expect([...new Set(broken)], "réglages absents du moteur").toEqual([]);
   });
 
-  it("le relevé voit bien des appels (sinon le test ne garde rien)", () => {
+  it("the survey does see calls (otherwise the test guards nothing)", () => {
     const seen = {
       api: [...new Set(apiUses().map(use => use.path.join(".")))].sort(),
       hooks: [...new Set(hookUses().map(use => use.name))].sort(),

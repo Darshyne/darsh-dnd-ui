@@ -174,7 +174,7 @@ function exportsOf(file, seen = new Set()) {
   return names;
 }
 
-describe("imports relatifs du module", () => {
+describe("relative imports of the module", () => {
   it("every relative import targets a file that exists", () => {
     const missing = [];
     for ( const file of FILES ) {
@@ -225,7 +225,7 @@ describe("imports relatifs du module", () => {
   });
 });
 
-describe("manifeste module/module.json", () => {
+describe("manifest module/module.json", () => {
   const manifestFile = join(MODULE, "module.json");
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
 
