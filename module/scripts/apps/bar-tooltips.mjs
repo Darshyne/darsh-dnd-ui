@@ -4,6 +4,7 @@
  * stay on the Bar (`bar.hoverCell`, `bar.altHeld`).
  */
 import { restoreShortTooltips } from "../core/short-tooltips.mjs";
+import { clearRangeOf } from "../adapter/engine.mjs";
 import { cellView } from "../adapter/items.mjs";
 import { fullTooltip } from "./tooltip.mjs";
 import { setting } from "../shared.mjs";
@@ -22,7 +23,8 @@ export class BarTooltips {
     if ( related === cell ) return;
     for ( const el of this.bar.element.querySelectorAll(".ddu-filter--preview") ) el.classList.remove("ddu-filter--preview");
     this.bar.hoverCell = on ? cell : null;
-    if ( !on ) return;
+    if ( !on ) { clearRangeOf(); return; }
+    this.bar.previewRange(cell);
     if ( event.altKey ) this.bar.altHeld = true;     // Alt pressed while the window had no focus: no keydown seen
     if ( setting("barFullTooltips") || event.altKey ) this.showFull(cell, { now: event.altKey });
     const cost = cell.dataset.cost;
