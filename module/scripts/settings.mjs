@@ -1,5 +1,5 @@
 /**
- * Réglages du socle. Les réglages propres à la Barre, au Groupe et à la Frise arrivent avec eux
+ * Settings of the base module. The settings specific to the Bar, the Party and the Strip arrive with them
  * (SPEC §9).
  */
 import { MODULE_ID, SCALE_KEYS, followsTable, layoutWritten, replayLayout } from "./shared.mjs";
@@ -17,12 +17,12 @@ const layout = (key, react) => value => { layoutWritten(key, value); return reac
 const refreshAll = () => Portrait.refreshFor(null, { flash: false });
 
 /**
- * @param {Function} rescale   Recalculer l'échelle (`{ auto }` : la valeur qui vient de changer).
- * @param {Function} refade    Recalculer l'opacité hors survol (%).
+ * @param {Function} rescale   Recompute the scale (`{ auto }`: the value that just changed).
+ * @param {Function} refade    Recompute the unhovered opacity (%).
  * @param {Function} recalendar Re-apply the calendars-in-combat classes (runtime/calendars.mjs).
  */
 export function registerSettings(rescale, refade, recalendar) {
-  // §54 : la fenêtre de jet à la BG3 quand le MJ demande un jet (runtime/roll-window.mjs) ; coupée, celle de dnd5e.
+  // §54: the BG3-style roll window when the GM asks for a roll (runtime/roll-window.mjs); off, dnd5e's.
   game.settings.register(MODULE_ID, "rollWindow", {
     name: "DDU.Settings.rollWindow.Name", hint: "DDU.Settings.rollWindow.Hint", scope: "client", config: true, type: Boolean, default: true
   });
@@ -40,7 +40,7 @@ export function registerSettings(rescale, refade, recalendar) {
     onChange: refreshAll
   });
 
-  // Ancien réglage unique, remplacé par un réglage par composant (0.14.0) ; gardé caché pour reprendre sa valeur
+  // Old single setting, replaced by one setting per component (0.14.0); kept hidden to take over its value
   // (runtime/display.mjs, `migrateScale`).
   game.settings.register(MODULE_ID, "scale", {
     scope: "client", config: false, type: Number, default: 100
@@ -113,7 +113,7 @@ export function registerSettings(rescale, refade, recalendar) {
 /** Initiative Strip colours: the disposition frame (today's look), faction colours, or side against the party. */
 const FRIEZE_COLORS = Object.freeze(["disposition", "faction", "party"]);
 
-/** Réglages de la Frise (SPEC §7, §9). `redraw` : redessiner la Frise. */
+/** Settings of the Strip (SPEC §7, §9). `redraw`: redraw the Strip. */
 export function registerFriezeSettings(redraw) {
   const client = (key, def, extra = {}) => game.settings.register(MODULE_ID, key, {
     name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`,
@@ -127,7 +127,7 @@ export function registerFriezeSettings(redraw) {
   client("friezeRound", true);
   client("friezeInitiativeText", true);
   client("friezeAutoSelect", false, { onChange: undefined });
-  // §48 : le MJ choisit à part — aucun, PNJ seulement, tous (réglage de monde : la fenêtre ne le montre qu'au MJ).
+  // §48: the GM chooses separately — none, NPCs only, all (world setting: the window only shows it to the GM).
   world("friezeAutoSelectGM", "none", { type: String, onChange: undefined,
     choices: Object.fromEntries(GM_SELECT_MODES.map(m => [m, `DDU.Settings.friezeAutoSelectGM.${m}`])) });
   world("friezePrepToPlayers", true);
@@ -145,9 +145,9 @@ export function registerFriezeSettings(redraw) {
 }
 
 /**
- * Réglages du Groupe (SPEC §6, §9).
- * @param {Function} redraw     Redessiner le Groupe.
- * @param {Function} reattach   Le déplacer (changement de côté).
+ * Settings of the Party (SPEC §6, §9).
+ * @param {Function} redraw     Redraw the Party.
+ * @param {Function} reattach   Move it (side change).
  */
 export function registerPartySettings(redraw, reattach) {
   const reg = (key, scope, type, def, extra = {}) => game.settings.register(MODULE_ID, key, {
@@ -183,7 +183,7 @@ export function registerPartySettings(redraw, reattach) {
     choices: { beneath: "DDU.Settings.partyCompanionsPlace.beneath", beside: "DDU.Settings.partyCompanionsPlace.beside" }
   });
   reg("partyHealthExact", "world", Boolean, true);
-  // Replié par le bouton en tête du Groupe (0.16.1).
+  // Folded by the button at the head of the Party (0.16.1).
   game.settings.register(MODULE_ID, "partyCollapsed", {
     scope: "client", config: false, type: Boolean, default: false, onChange: redraw
   });
@@ -193,15 +193,15 @@ export function registerPartySettings(redraw, reattach) {
 }
 
 /**
- * Réglages du plateau (SPEC §10, 0.15.0) : tracé du chemin, déplacement et caméra.
- * @param {Function} rulers   Redessiner les règles affichées.
+ * Scene settings (SPEC §10, 0.15.0): path drawing, movement and camera.
+ * @param {Function} rulers   Redraw the displayed rulers.
  */
 export function registerCanvasSettings(rulers) {
   const reg = (key, scope, def, extra = {}) => game.settings.register(MODULE_ID, key, {
     name: `DDU.Settings.${key}.Name`, hint: `DDU.Settings.${key}.Hint`,
     scope, config: true, type: Boolean, default: def, ...extra
   });
-  // §49 : aplats / pastilles fondues / petits ronds — une case à cocher avant la 0.27.0 (relue par `pathStyleOf`).
+  // §49: flat fills / faded patches / small dots — a checkbox before 0.27.0 (read by `pathStyleOf`).
   reg("softPath", "client", "soft", { onChange: rulers, type: String,
     choices: Object.fromEntries(PATH_STYLES.map(k => [k, `DDU.Settings.softPath.${k}`])) });
   reg("rulerOutOfCombat", "client", false, { onChange: rulers });
@@ -212,9 +212,9 @@ export function registerCanvasSettings(rulers) {
 }
 
 /**
- * Réglages de la Barre (SPEC §5, §9).
- * @param {Function} redraw   Redessiner la Barre.
- * @param {Function} hotbar   Appliquer « replier la barre de macros ».
+ * Settings of the Bar (SPEC §5, §9).
+ * @param {Function} redraw   Redraw the Bar.
+ * @param {Function} hotbar   Apply "collapse the macro bar".
  */
 export function registerBarSettings(redraw, hotbar) {
   const reg = (key, scope, def, extra = {}) => game.settings.register(MODULE_ID, key, {
@@ -228,15 +228,15 @@ export function registerBarSettings(redraw, hotbar) {
   // Issue #24: the Bar's « hide unprepared spells » button (apps/bar-unprepared.mjs) — not in the settings window.
   game.settings.register(MODULE_ID, "barHideUnprepared", { scope: "client", config: false, type: Boolean, default: false, onChange: redraw });
   reg("barLockPlayers", "world", false);
-  // §62 (issue #9) : l'onglet choisi est retenu par personnage sur ce client (mémoire dans `barTabs`, caché).
+  // §62 (issue #9): the chosen tab is remembered per character on this client (memory in `barTabs`, hidden).
   reg("barRememberTab", "client", true);
   game.settings.register(MODULE_ID, "barTabs", { scope: "client", config: false, type: Object, default: {} });
-  // §52 : jeux d'armes en rotation sur ce client (flèches et raccourcis), de 2 à 6.
+  // §52: weapon sets in rotation on this client (arrows and shortcuts), from 2 to 6.
   game.settings.register(MODULE_ID, "weaponSets", {
     name: "DDU.Settings.weaponSets.Name", hint: "DDU.Settings.weaponSets.Hint",
     scope: "client", config: true, type: Number, range: { min: 2, max: 6, step: 1 }, default: 2, onChange: redraw
   });
-  // §51 : repliée par sa languette (ou le raccourci) — seul l'onglet reste. Réglage client, comme `partyCollapsed`.
+  // §51: folded by its handle (or the shortcut) — only the tab remains. Client setting, like `partyCollapsed`.
   game.settings.register(MODULE_ID, "barCollapsed", {
     scope: "client", config: false, type: Boolean, default: false, onChange: redraw
   });

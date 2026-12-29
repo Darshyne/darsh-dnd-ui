@@ -1,8 +1,8 @@
 /**
- * Échelle et fondu de toute l'interface du module (SPEC §3) : deux variables CSS tenues à jour,
- * `--ddu-scale` (taille propre à chaque composant × adaptation à la fenêtre — posée sur la Frise, le Groupe et la Barre,
- * et sur la racine pour le reste, sans réglage) et `--ddu-fade-opacity`
- * (opacité d'un composant que la souris ne survole pas). Le fondu lui-même est dans la feuille de style.
+ * Scale and fade of the whole module interface (SPEC §3): two CSS variables kept up to date,
+ * `--ddu-scale` (each component's own size × adaptation to the window — set on the Strip, the Party and the Bar,
+ * and on the root for the rest, without a setting) and `--ddu-fade-opacity`
+ * (opacity of a component the mouse is not hovering). The fade itself is in the stylesheet.
  */
 import { scaleFor, fadeOpacity, componentFade, FADE_PARTS } from "../core/scale.mjs";
 import { applyPositions } from "../apps/layout-mode.mjs";
@@ -12,13 +12,13 @@ import { getBar } from "./bar.mjs";
 import { getFrieze } from "./frieze.mjs";
 import { getParty } from "./party.mjs";
 
-/** Classe posée sur un composant qu'un glisser survole : il reste net (le survol CSS est figé pendant un glisser). */
+/** Class set on a component that a drag hovers: it stays crisp (CSS hover is frozen during a drag). */
 const AWAKE = "ddu-awake";
 
 /**
- * Recalcule `--ddu-scale` : sur la racine (adaptation à la fenêtre seule) et sur chaque composant (sa taille × cette
- * adaptation). La feuille de style redéclare les tailles dérivées (`--ddu-cell`, portraits) sur chaque composant, pour
- * qu'elles suivent sa propre échelle. La valeur passée prime sur le réglage (appel depuis son `onChange`).
+ * Recomputes `--ddu-scale`: on the root (window adaptation only) and on each component (its size × that
+ * adaptation). The stylesheet redeclares the derived sizes (`--ddu-cell`, portraits) on each component, so
+ * they follow its own scale. The value passed wins over the setting (call from its `onChange`).
  * @param {object} [options]
  * @param {boolean} [options.auto]
  */
@@ -28,10 +28,10 @@ export function applyScale({ auto = setting("scaleAuto") } = {}) {
   changed = setScale(getFrieze()?.element, scaleFor({ ...size, percent: setting("scaleFrieze") })) || changed;
   const party = setScale(getParty()?.element, scaleFor({ ...size, percent: setting("scaleParty") }));
   changed = setScale(getBar()?.element, scaleFor({ ...size, percent: setting("scaleBar") })) || changed;
-  if ( party || changed ) getParty()?.place();    // la colonne se centre d'après sa hauteur, qui vient de changer
+  if ( party || changed ) getParty()?.place();    // the column centres according to its height, which has just changed
 }
 
-/** Pose `--ddu-scale` sur un élément ; vrai si la valeur a changé. */
+/** Sets `--ddu-scale` on an element; true if the value changed. */
 function setScale(element, scale) {
   if ( !element ) return false;
   const value = String(scale);
@@ -41,8 +41,8 @@ function setScale(element, scale) {
 }
 
 /**
- * 0.14.0 : l'ancien réglage unique « Taille de l'interface » devient la valeur de départ des trois réglages par
- * composant, une fois, sur ce client (aucun des trois encore enregistré).
+ * 0.14.0: the old single "Taille de l'interface" setting becomes the starting value of the three per-component
+ * settings, once, on this client (none of the three saved yet).
  */
 export async function migrateScale() {
   const legacy = setting("scale");
@@ -68,7 +68,7 @@ export function applyFade(percent = setting("fadeOpacity")) {
   }
 }
 
-/** Au ready, une fois les trois composants posés : suivi de la taille de la fenêtre, réveil au glisser. */
+/** At ready, once the three components are placed: window size tracking, wake-up on drag. */
 export function startDisplay() {
   window.addEventListener("resize", foundry.utils.debounce(() => applyScale(), 50));
 

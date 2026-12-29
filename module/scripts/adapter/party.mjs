@@ -1,9 +1,9 @@
 /**
- * Lecture du groupe pour la colonne de portraits (SPEC §6).
- * - Invocations : le moteur marque le token (`flags["dnd5e-combat"].summonedBy` = uuid d'un effet de
- *   l'invocateur, moteur adapter/summons.mjs:76) ; dnd5e marque l'acteur invoqué
- *   (`flags.dnd5e.summon.origin` = uuid de l'objet d'invocation, documents/activity/summon.mjs:145).
- * - Inspiration héroïque : system.attributes.inspiration (data/actor/character.mjs:83).
+ * Party reading for the portrait column (SPEC §6).
+ * - Summons: the engine marks the token (`flags["dnd5e-combat"].summonedBy` = uuid of an effect of the
+ *   summoner, engine adapter/summons.mjs:76); dnd5e marks the summoned actor
+ *   (`flags.dnd5e.summon.origin` = uuid of the summoning item, documents/activity/summon.mjs:145).
+ * - Heroic Inspiration: system.attributes.inspiration (data/actor/character.mjs:83).
  */
 import { iconEffectsOf } from "./actor.mjs";
 import { summonedByOf } from "./engine.mjs";
@@ -45,12 +45,12 @@ export function partyActors({ mode = "owned", connectedOnly = false } = {}) {
       if ( players.some(u => actor.testUserPermission(u, "OWNER")) ) set.add(actor);
     }
   }
-  // Un personnage transformé (Forme sauvage) : sa forme prend sa place dans la colonne, tant qu'elle a un token
-  // sur la scène ; sinon on garde l'original (une forme restée sans token n'est qu'un reste).
+  // A transformed character (Wild Shape): the form takes their place in the column, as long as it has a token
+  // on the scene; otherwise the original is kept (a form left without a token is only a leftover).
   return [...set].filter(a => !a.isPolymorphed).map(a => currentFormOf(a) ?? a);
 }
 
-/** La forme actuelle d'un acteur d'origine (acteur transformé dont un token est sur la scène), ou null. */
+/** The current form of an original actor (transformed actor with a token on the scene), or null. */
 export function currentFormOf(original) {
   const scene = canvas.scene;
   if ( !scene ) return null;
@@ -61,7 +61,7 @@ export function currentFormOf(original) {
   return null;
 }
 
-/** Acteur qui a invoqué ce token (moteur ou dnd5e), ou null. */
+/** Actor who summoned this token (engine or dnd5e), or null. */
 export function summonerOf(tokenDoc) {
   const effectUuid = summonedByOf(tokenDoc);
   if ( effectUuid ) {
@@ -78,8 +78,8 @@ export function summonerOf(tokenDoc) {
 }
 
 /**
- * Compagnons d'un personnage sur la scène affichée : ses invocations, et les autres tokens que ses
- * joueurs possèdent (familier, monture…) sans être eux-mêmes des membres du groupe.
+ * A character's companions on the displayed scene: their summons, and the other tokens their
+ * players own (familiar, mount…) without being party members themselves.
  * @param {Actor} actor
  * @param {Set<Actor>} members
  * @returns {TokenDocument[]}
@@ -103,30 +103,30 @@ export function companionsOf(actor, members) {
   return out;
 }
 
-/** Couleur du joueur qui possède ce personnage (le premier trouvé). */
+/** Colour of the player who owns this character (the first one found). */
 export function ownerColor(actor) {
   const user = game.users.find(u => !u.isGM && u.character?.id === actor.id)
     ?? game.users.find(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
   return user?.color?.css ?? user?.color ?? null;
 }
 
-/** Personnage que ce client contrôle en ce moment (celui qu'affichera la Barre). */
+/** Character this client currently controls (the one the Bar will display). */
 export function currentActor() {
   const controlled = canvas.tokens?.controlled ?? [];
   if ( controlled.length ) return controlled.at(-1).actor ?? null;
   return game.user.character ?? null;
 }
 
-/** Token de ce personnage sur la scène affichée (le premier). */
+/** Token of this character on the displayed scene (the first one). */
 export function tokenOnScene(actor) {
   return actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 }
 
 /**
- * Combattant de ce personnage dans le combat affiché, ou null.
- * Un acteur de token non lié (trois Goules d'une même fiche) porte l'id de sa fiche : on le reconnaît par son token,
- * sinon toutes les copies rendraient le combattant de la première. Un acteur lié présent plusieurs fois : celui dont
- * c'est le tour, sinon le premier.
+ * Combatant of this character in the displayed combat, or null.
+ * An unlinked token actor (three Ghouls of one same sheet) carries the id of its sheet: it is recognised by its token,
+ * otherwise all the copies would return the first one's combatant. A linked actor present several times: the one whose
+ * turn it is, otherwise the first.
  */
 export function combatantOf(actor, combat) {
   if ( !combat || !actor ) return null;
@@ -138,7 +138,7 @@ export function combatantOf(actor, combat) {
 }
 
 /**
- * Effets à montrer à côté du portrait (ceux dont le token montre l'icône), la concentration marquée.
+ * Effects to show next to the portrait (those whose icon the token shows), concentration marked.
  * @returns {{id: string, name: string, img: string, concentration: boolean, duration: string}[]}
  */
 export function effectsOf(actor) {

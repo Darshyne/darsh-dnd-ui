@@ -1,9 +1,9 @@
 /**
- * §54 (issue #6) : quand le MJ demande un jet (moteur ≥ 0.262.0, son SPEC §242), la fenêtre à la manière de BG3 prend la demande
- * chez celui qui lance — réglage client `rollWindow` (settings.mjs, actif par défaut) ; coupé, le moteur ouvre la fenêtre de dnd5e.
+ * §54 (issue #6): when the GM asks for a roll (engine ≥ 0.262.0, its SPEC §242), the BG3-style window takes the request
+ * on the machine of whoever rolls — client setting `rollWindow` (settings.mjs, on by default); off, the engine opens the dnd5e window.
  *
- * Dice So Nice, s'il est installé, lance les dés de ce jet comme d'habitude — mais chacun ne voit que son propre jet : sur les autres postes, le
- * hook `diceSoNiceMessagePreProcess` (prévu par Dice So Nice pour qu'un module change sa décision d'animer, son main.js 6.4.4) l'éteint.
+ * Dice So Nice, if installed, rolls the dice of this roll as usual — but each one only sees their own roll: on the other machines, the
+ * `diceSoNiceMessagePreProcess` hook (provided by Dice So Nice so a module can change its decision to animate, its main.js 6.4.4) turns it off.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -11,18 +11,18 @@ import { RollWindow, OPEN_WINDOWS } from "../apps/roll-window.mjs";
 import { GROUP_ROLL_PROMPT_HOOK, isGroupRollResult } from "../adapter/engine.mjs";
 
 export function registerRollWindow() {
-  // Une fenêtre à la fois : une demande qui arrive pendant qu'une autre est ouverte attend sa fermeture (vu en jeu : deux demandes au même
-  // personnage se superposaient). Si son délai passe pendant l'attente, le moteur lance et elle ne s'ouvre pas.
+  // One window at a time: a request arriving while another is open waits for it to close (seen in game: two requests to the same
+  // character overlapped). If its delay passes during the wait, the engine rolls and it does not open.
   let queue = Promise.resolve();
   route(GROUP_ROLL_PROMPT_HOOK, "BG3 roll window", prompt => {
     if ( prompt.result || !game.settings.get(MODULE_ID, "rollWindow") ) return;
     prompt.result = queue.then(() => (prompt.signal?.aborted ? null : new RollWindow(prompt).run()));
-    // Une fenêtre qui échoue ne retient pas les suivantes : l'échec reste celui de sa demande (le moteur le journalise), la file
-    // repart. Sans cela, toutes les demandes d'après étaient rejetées d'emblée, sans fenêtre ni jet, jusqu'au rechargement.
+    // A failing window does not hold back the following ones: the failure stays that of its request (the engine logs it), the queue
+    // moves on. Without that, all later requests were rejected straight away, with neither window nor roll, until reload.
     queue = prompt.result.catch(() => {});
   });
-  // Un effet posé, changé ou retiré sur le personnage d'une fenêtre ouverte : ses tuiles et son mode se relisent (au tour suivant de la
-  // boucle : l'acteur a alors préparé ses nouvelles données).
+  // An effect applied, changed or removed on the character of an open window: its tiles and mode are read again (on the next turn of the
+  // loop: the actor has then prepared its new data).
   const onEffect = effect => {
     const actor = (effect?.parent instanceof Actor) ? effect.parent : effect?.parent?.actor;
     if ( !actor ) return;

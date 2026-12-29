@@ -1,10 +1,10 @@
 /**
- * Le Groupe : colonne de portraits des personnages sur le côté (SPEC §6).
- * Composant DOM en position fixe (voir #place).
+ * The Party: column of character portraits on the side (SPEC §6).
+ * DOM component in fixed position (see #place).
  *
- * Par membre : portrait carte (voile, PV), couronne sur le personnage contrôlé, épées croisées s'il est
- * au combat, colonne d'effets à droite (concentration d'abord), main levée, inspiration, liseré du joueur.
- * Ses compagnons et invocations suivent, en petit. Les portraits sont gardés d'un rendu à l'autre.
+ * Per member: card portrait (veil, HP), crown on the controlled character, crossed swords if in
+ * combat, effects column on the right (concentration first), raised hand, inspiration, player's edging.
+ * Their companions and summons follow, smaller. Portraits are kept from one render to the next.
  */
 import { Portrait } from "./portrait.mjs";
 import { markAwaited } from "./awaiting.mjs";
@@ -25,7 +25,7 @@ export class Party {
     this.element = document.createElement("section");
     this.element.id = "ddu-party";
     this.element.className = "ddu-party";
-    /** @type {Map<string, Portrait>} clé : "a:<actorId>" ou "t:<tokenId>" */
+    /** @type {Map<string, Portrait>} key: "a:<actorId>" or "t:<tokenId>" */
     this.portraits = new Map();
     this.highlighted = null;
     this.dragId = null;
@@ -45,9 +45,9 @@ export class Party {
   }
 
   /**
-   * Position fixe, centrée verticalement. À gauche : **collée au bord de l'écran** (demande de l'utilisateur,
-   * 2026-09-27), sauf si elle chevaucherait les outils de scène (le MJ en a une longue colonne) : elle se met
-   * alors à côté d'eux, sur la 2e colonne de #ui-left. À droite : contre la barre latérale.
+   * Fixed position, centred vertically. On the left: **stuck to the screen edge** (user request,
+   * 2026-09-27), unless it would overlap the scene tools (the GM has a long column of them): it then goes
+   * next to them, in the 2nd column of #ui-left. On the right: against the sidebar.
    */
   #place() {
     const style = this.element.style;
@@ -60,15 +60,15 @@ export class Party {
     style.right = "";
     const height = this.element.getBoundingClientRect().height;
     const top = (window.innerHeight - height) / 2;
-    // Bas réel des outils de scène : le dernier bouton affiché, pas l'élément (qui s'étire).
+    // Real bottom of the scene tools: the last button displayed, not the element (which stretches).
     let controlsBottom = 0;
     for ( const b of document.querySelectorAll("#scene-controls button") ) {
       const r = b.getBoundingClientRect();
       if ( r.height ) controlsBottom = Math.max(controlsBottom, r.bottom);
     }
     const players = document.getElementById("players")?.getBoundingClientRect();
-    // Réglage client « Groupe : placement » : automatique (bord si rien n'est chevauché), toujours au bord,
-    // toujours à côté des outils.
+    // "Groupe : placement" client setting: automatic (edge if nothing is overlapped), always at the edge,
+    // always next to the tools.
     const placement = setting("partyPlacement");
     const clear = placement === "edge" ? true : placement === "beside" ? false
       : (top > controlsBottom + 8) && (!players?.height || (top + height < players.top - 8));
@@ -80,7 +80,7 @@ export class Party {
     this.element.classList.toggle("ddu-party--edge", clear);
   }
 
-  /** Changement de côté : on déplace simplement l'élément. */
+  /** Side change: the element is simply moved. */
   reattach() {
     this.element.remove();
     this.attach();
@@ -106,7 +106,7 @@ export class Party {
       mergeOrder(setting("partyOrder") ?? [], primary), mine?.id ?? null);
     const current = currentActor();
 
-    // Construire la liste des entrées (membres puis leurs compagnons) avant de réutiliser les portraits.
+    // Build the list of entries (members then their companions) before reusing the portraits.
     const entries = [];
     for ( const { actor } of ordered ) {
       entries.push({ key: `a:${actor.id}`, actor, token: null, companion: false });
@@ -124,7 +124,7 @@ export class Party {
 
     this.element.replaceChildren();
     if ( !entries.length ) { this.#placedShape = null; return; }
-    // Bouton en tête de colonne : replier le Groupe (seul le bouton reste) ou le déplier. Réglage client.
+    // Button at the head of the column: fold the Party (only the button remains) or unfold it. Client setting.
     const collapsed = !!setting("partyCollapsed");
     this.element.classList.toggle("ddu-party--collapsed", collapsed);
     // PR #36: companions beside their character (client setting) instead of beneath.
@@ -134,8 +134,8 @@ export class Party {
     const icon = collapsed ? "fa-users" : (left ? "fa-chevron-left" : "fa-chevron-right");
     this.element.insertAdjacentHTML("beforeend", `<button type="button" class="ddu-party__toggle" data-tooltip="${
       esc(loc(collapsed ? "Party.Show" : "Party.Hide"))}"><i class="fa-solid ${icon}"></i></button>`);
-    // La place dépend de la hauteur de la colonne : de qui y est, repliée ou non, et du côté. Rien de cela n'a changé (un PV, un
-    // effet, un token sélectionné) : la colonne reste où elle est, sans mesure.
+    // The place depends on the column's height: who is in it, folded or not, and the side. None of that has changed (an HP, an
+    // effect, a selected token): the column stays where it is, without measuring.
     const shape = `${collapsed}|${left}|${beside}|${entries.map(e => e.key).join(",")}`;
     if ( !collapsed ) {
       const list = document.createElement("ol");
@@ -151,16 +151,16 @@ export class Party {
     }
   }
 
-  /** Ce pour quoi la colonne a été placée la dernière fois (voir `render`). */
+  /** What the column was last placed for (see `render`). */
   #placedShape = null;
 
-  /** Une mesure demandée, pas encore faite. */
+  /** A measurement requested, not yet done. */
   #placing = null;
 
   /**
-   * Placer la colonne à l'image suivante, une seule fois. `#place` mesure la colonne, les outils de scène et la liste des joueurs
-   * (`getBoundingClientRect`) : faite ici même, juste après avoir redessiné, la mesure obligeait le navigateur à refaire toute la
-   * mise en page de l'interface à chaque dessin du Groupe.
+   * Place the column at the next frame, only once. `#place` measures the column, the scene tools and the player list
+   * (`getBoundingClientRect`): done right here, just after redrawing, the measurement forced the browser to redo the whole
+   * interface layout at each drawing of the Party.
    */
   #placeSoon() {
     this.#placing ??= requestAnimationFrame(() => {
@@ -169,12 +169,12 @@ export class Party {
     });
   }
 
-  /** Issue #35 : le sablier sur le portrait de qui la table attend (moteur §381), sans redessiner la colonne. */
+  /** Issue #35: the hourglass on the portrait of whoever the table is waiting for (engine §381), without redrawing the column. */
   markAwaited() {
     markAwaited(this.element, ".ddu-party__member", ".ddu-party__frame");
   }
 
-  /** Replacer la colonne (outils de scène changés, fenêtre redimensionnée). */
+  /** Place the column again (scene tools changed, window resized). */
   place() {
     if ( !this.element.hidden ) this.#place();
   }
@@ -202,15 +202,15 @@ export class Party {
     li.dataset.key = key;
     li.dataset.actorId = actor.id;
     if ( token ) li.dataset.tokenId = token.id;
-    // Glisser : le MJ réordonne le groupe ; un joueur pose le token de son personnage s'il n'est pas déjà sur la scène.
-    // Jamais un compagnon ni une invocation : leur token existe déjà, le cœur en poserait un double (Lumière, 0.16.2).
+    // Drag: the GM reorders the party; a player places their character's token if it is not already on the scene.
+    // Never a companion or a summon: their token already exists, the core would place a double of it (Lumière, 0.16.2).
     if ( game.user.isGM && !companion ) li.draggable = true;
     else if ( actor.isOwner && !companion && !tokenOnScene(actor) ) li.draggable = true;
 
     const color = ownerColor(actor);
     if ( color ) li.style.setProperty("--ddu-player", color);
 
-    // Combat : en combat (épées), son tour (liseré doré), déjà joué ce round.
+    // Combat: in combat (swords), its turn (golden edging), already played this round.
     const combatant = combatantOf(actor, combat);
     const index = combatant ? combat.turns.indexOf(combatant) : -1;
     li.classList.toggle("ddu-party__member--combat", !!combatant);
@@ -238,7 +238,7 @@ export class Party {
         frame.insertAdjacentHTML("beforeend",
           `<i class="ddu-party__hand fa-solid fa-hand" data-tooltip="${esc(loc("Party.HandRaised"))}"></i>`);
       }
-      // Moteur §282 : le MJ voit l'étoile de chaque personnage joueur, éteinte quand il n'a pas l'Inspiration ; un clic la donne ou la retire.
+      // Engine §282: the GM sees the star of each player character, dimmed when they do not have Inspiration; a click gives or removes it.
       const inspired = hasInspiration(actor);
       const gm = game.user.isGM && (actor.type === "character");
       if ( inspired || gm ) {
@@ -255,7 +255,7 @@ export class Party {
     }
     li.append(frame);
 
-    // Colonne d'effets à droite : concentration d'abord, 3 visibles + « +n ».
+    // Effects column on the right: concentration first, 3 visible + "+n".
     const { shown, rest, more } = effectColumn(effectsOf(actor), companion ? 1 : 3);
     if ( shown.length ) {
       const col = document.createElement("div");
@@ -287,7 +287,7 @@ export class Party {
   }
 
   /* -------------------------------------------- */
-  /*  Gestes                                      */
+  /*  Gestures                                    */
   /* -------------------------------------------- */
 
   #resolve(target) {
@@ -295,8 +295,8 @@ export class Party {
     if ( !li ) return null;
     const token = li.dataset.tokenId ? canvas.scene?.tokens.get(li.dataset.tokenId) : null;
     const actor = token?.actor ?? game.actors.get(li.dataset.actorId);
-    // `tokenOnScene` rend déjà un TokenDocument (`getActiveTokens(false, true)`) : avant la 0.9.0 on en lisait `.document`,
-    // donc rien — le portrait d'un personnage n'avait ni sélection au clic, ni « Cibler », ni « Signaler ».
+    // `tokenOnScene` already returns a TokenDocument (`getActiveTokens(false, true)`): before 0.9.0 `.document` was read from it,
+    // so nothing — a character's portrait had neither click selection, nor "Cibler", nor "Signaler".
     return actor ? { li, actor, token: token ?? tokenOnScene(actor) ?? null } : null;
   }
 
@@ -321,8 +321,8 @@ export class Party {
     el.addEventListener("pointerover", event => this.#onHover(event, true), { passive: true });
     el.addEventListener("pointerout", event => this.#onHover(event, false), { passive: true });
 
-    // Glisser : sur le canevas, le cœur pose le token de l'acteur (données Actor) ; dans la colonne,
-    // le MJ réordonne le groupe.
+    // Drag: on the canvas, the core places the actor's token (Actor data); in the column,
+    // the GM reorders the party.
     el.addEventListener("dragstart", event => {
       const r = this.#resolve(event.target);
       if ( !r ) return;
@@ -360,7 +360,7 @@ export class Party {
     }
   }
 
-  /** Survol d'un token sur le canevas : surligner son portrait. */
+  /** Hovering a token on the canvas: highlight its portrait. */
   onTokenHover(token, hovered) {
     const actorId = token.actor?.id;
     for ( const li of this.element.querySelectorAll(".ddu-party__member") ) {
@@ -450,11 +450,11 @@ export class Party {
       }
     ];
     const menu = new foundry.applications.ux.ContextMenu(this.element, ".ddu-party__member", base, { jQuery: false, fixed: true });
-    // SPEC §6.4 (0.9.0) : sous les entrées du portrait, celles du menu contextuel du moteur pour ce token — ce que le
-    // token en main peut en faire (suivre, échanger, observer…), sans avoir à le chercher sur la carte. Relues à
-    // chaque ouverture : `onOpen` passe avant le rendu du menu (applications/ux/context-menu.mjs:599).
+    // SPEC §6.4 (0.9.0): below the portrait's entries, those of the engine's context menu for this token — what the
+    // token in hand can do with it (follow, trade, observe…), without having to look for it on the map. Read again at
+    // each opening: `onOpen` runs before the menu renders (applications/ux/context-menu.mjs:599).
     menu.onOpen = target => {
-      // Le moteur propose aussi « Donner / Retirer l'Inspiration héroïque » au MJ : celles du portrait suffisent.
+      // The engine also offers "Donner / Retirer l'Inspiration héroïque" to the GM: those of the portrait are enough.
       const own = new Set(["DND5ECOMBAT.Heroique.MenuDonner", "DND5ECOMBAT.Heroique.MenuRetirer"].map(k => game.i18n.localize(k)));
       const extra = tokenMenuOf(resolve(target)?.token).filter(entry => !own.has(entry.label)).map(entry => ({
         label: entry.label, icon: `<i class="${foundry.utils.escapeHTML(entry.icon ?? "")}"></i>`, group: "engine",

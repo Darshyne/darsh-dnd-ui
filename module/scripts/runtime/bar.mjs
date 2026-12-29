@@ -1,5 +1,5 @@
 /**
- * Branchement de la Barre sur les hooks du cœur (SPEC §4.3).
+ * Wiring of the Bar to the core hooks (SPEC §4.3).
  */
 import { Bar } from "../apps/bar.mjs";
 import { route } from "./router.mjs";
@@ -22,24 +22,24 @@ export function startBar() {
 }
 
 
-/** Les champs qu'un pas de marche change (`_id` est toujours là). */
-// 0.25.1 : `_movementHistory` (en combat, chaque pas porte l'historique du déplacement) et `_regions` (régions traversées) sont
-// des pas aussi — sans eux, chaque case d'une marche en combat redessinait toute la Barre (~55 ms avec trois rangées, mesuré le 2026-10-18).
+/** The fields a walking step changes (`_id` is always there). */
+// 0.25.1: `_movementHistory` (in combat, each step carries the movement history) and `_regions` (regions crossed) are
+// steps too — without them, each square of a walk in combat redrew the whole Bar (~55 ms with three rows, measured on 2026-10-18).
 const MOVE_KEYS = new Set(["_id", "x", "y", "elevation", "rotation", "level", "sort", "movementAction", "_movementHistory", "_regions"]);
 const onlyMoved = changes => Object.keys(changes ?? {}).every(k => MOVE_KEYS.has(k));
 
 export function registerBar() {
   const redraw = () => bar?.scheduleRender();
   const mine = actor => !!bar?.actor && (actor?.id === bar.actor.id);
-  // 0.25.1 : tant que le token de la Barre marche, elle ne se redessine pas ; une seule fois, immobile depuis un demi-seconde. Une
-  // marche au clic du moteur enchaîne des déplacements du cœur ; sur The Forge chaque morceau attend le serveur, et l'ancien délai fixe
-  // (0,4 s) expirait en pleine marche — un redessin complet par morceau, l'animation figée. En marche : déplacement du cœur en attente ou
-  // en pause, ou animation de marche en cours (V14, documents/token.mjs `movement.state`, canvas/placeables/token.mjs `animationContexts`).
+  // 0.25.1: as long as the Bar's token walks, it does not redraw; only once, still for half a second. A click-to-move
+  // walk of the engine chains core movements; on The Forge each piece waits for the server, and the old fixed delay
+  // (0.4 s) expired mid-walk — a full redraw per piece, the animation frozen. Walking: core movement pending or
+  // paused, or walk animation in progress (V14, documents/token.mjs `movement.state`, canvas/placeables/token.mjs `animationContexts`).
   const moving = doc => ["pending", "paused"].includes(doc?.movement?.state)
     || !!doc?.object?.animationContexts?.has?.(doc.object.movementAnimationName);
   const walking = () => (bar?.actor?.getActiveTokens?.(false, true) ?? []).some(moving);
-  // 0.25.2 : immobile, la Barre ne recalcule que ce qui dépend de la position (`refreshPosition` : raisons de grisé, anneau) — sauf si la
-  // fiche, un objet, un effet ou le combattant a changé pendant la marche : alors un rendu complet.
+  // 0.25.2: when still, the Bar only recomputes what depends on the position (`refreshPosition`: greying reasons, ring) — unless the
+  // sheet, an item, an effect or the combatant changed during the walk: then a full render.
   let waiting = null;
   let full = false;
   const redrawWhenStill = ({ complete=false }={}) => {
@@ -57,7 +57,7 @@ export function registerBar() {
     };
     waiting = setTimeout(check, 250);
   };
-  // Ce qui change pendant la marche (fiche, effets, budget) attend aussi la fin, et demande un rendu complet.
+  // What changes during the walk (sheet, effects, budget) also waits for the end, and asks for a full render.
   const redrawMine = () => (walking() ? redrawWhenStill({ complete: true }) : redraw());
 
   for ( const hook of [
@@ -76,8 +76,8 @@ export function registerBar() {
       if ( mine(item.parent) ) redrawMine();
     });
   }
-  // 0.19.0 : une arme d'un jeu qui quitte la fiche est notée ; ramassée, elle reprend sa place (équipée si son jeu est en main).
-  // Chez le MJ actif (adapter/weapon-return.mjs).
+  // 0.19.0: a weapon of a set leaving the sheet is noted; picked up, it takes its place back (equipped if its set is in hand).
+  // On the active GM (adapter/weapon-return.mjs).
   route("preDeleteItem", "bar", item => {
     if ( game.users.activeGM?.isSelf ) recordDeparture(item);
   });
@@ -103,18 +103,18 @@ export function registerBar() {
       if ( mine(actor) ) redrawMine();
     });
   }
-  // Budget du moteur (flags du combattant) et déplacement (historique du token) : pastilles et anneau.
+  // The engine's budget (combatant flags) and movement (token history): pips and ring.
   route("updateCombatant", "bar", combatant => {
     if ( mine(combatant.actor) ) redrawMine();
   });
-  // Éclairage recalculé par le cœur (lumière déplacée, obscurité de la scène, ténèbres magiques) : le témoin seul.
+  // Lighting recomputed by the core (light moved, scene darkness, magical darkness): the indicator alone.
   route("lightingRefresh", "bar", () => bar?.refreshLight());
-  // Un simple pas de marche (position, orientation, niveau) : la Barre se redessine une seule fois, le token arrêté. Une marche au clic
-  // du moteur met le token à jour à chaque point de contrôle ; un redessin complet (35-45 ms pour un PJ, mesuré le 2026-10-17) par
-  // case figeait l'animation — saccadé sur The Forge, où chaque morceau attend en plus le serveur.
+  // A simple walking step (position, rotation, level): the Bar redraws only once, the token stopped. A click-to-move walk
+  // of the engine updates the token at each checkpoint; a full redraw (35-45 ms for a PC, measured on 2026-10-17) per
+  // square froze the animation — jerky on The Forge, where each piece also waits for the server.
   route("updateToken", "bar", (token, changes) => {
-    // Transformation (Forme sauvage, métamorphose) : le token garde son id mais change d'acteur ; s'il est
-    // contrôlé, la Barre doit suivre le nouvel acteur (aucun controlToken n'est émis).
+    // Transformation (Wild Shape, polymorph): the token keeps its id but changes actor; if it is
+    // controlled, the Bar must follow the new actor (no controlToken is emitted).
     if ( ("actorId" in changes) && token.object?.controlled ) return redraw();
     if ( !mine(token.actor) ) return;
     if ( onlyMoved(changes) ) return redrawWhenStill();
@@ -123,9 +123,9 @@ export function registerBar() {
 }
 
 /**
- * Replier la barre de macros du cœur quand la Barre la remplace. Réglage de monde pour le MJ : garder sa
- * barre de macros, la Barre se posant au-dessus (elle est la première enfant de #ui-bottom, la barre de
- * macros suit).
+ * Collapse the core macro bar when the Bar replaces it. World setting for the GM: keep their
+ * macro bar, the Bar sitting above it (it is the first child of #ui-bottom, the macro bar
+ * follows).
  */
 export function applyHotbarSetting() {
   const gmKeeps = game.user?.isGM && setting("barGMHotbar");

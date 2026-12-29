@@ -21,15 +21,15 @@ export class BarMenu {
     this.host = host;
   }
 
-  /** Référence d'une case ou d'un emplacement d'arme ciblé par le menu. */
+  /** Reference of a cell or weapon slot targeted by the menu. */
   #refOf(el) {
     if ( el?.classList.contains("ddu-weapon") ) return this.weapons.refAt(el);
     return el?.dataset.ref ?? null;
   }
 
   /**
-   * Menu du clic droit sur une case ou une arme (demande de l'utilisateur, 2026-09-27) : Détails (infobulle complète
-   * épinglée), Ouvrir la fiche, Retirer de la barre — ce dernier absent quand la barre est verrouillée.
+   * Right-click menu on a cell or a weapon (user request, 2026-09-27): Details (full tooltip,
+   * pinned), Open the sheet, Remove from the bar — the latter absent when the bar is locked.
    */
   create() {
     return new foundry.applications.ux.ContextMenu(this.bar.element, ".ddu-cell[data-ref], .ddu-weapon", [
@@ -39,7 +39,7 @@ export class BarMenu {
         onClick: (_e, t) => this.tooltips.showFull(t, { locked: true })
       },
       {
-        // 0.18.0 : allumer / éteindre une source de lumière portée, case ou arme (une torche dans un jeu d'armes).
+        // 0.18.0: light / put out a carried light source, cell or weapon (a torch in a weapon set).
         label: "DDU.Bar.Menu.Light", icon: '<i class="fa-solid fa-fire"></i>',
         visible: t => {
           const item = resolveRef(this.bar.actor, this.#refOf(t))?.item;
@@ -48,7 +48,7 @@ export class BarMenu {
         onClick: (_e, t) => toggleLight(resolveRef(this.bar.actor, this.#refOf(t))?.item)
       },
       {
-        // §61 : ce seul lancement par dnd5e, sans DAS (moteur §395) — MJ et joueurs, sur ce qu'ils possèdent.
+        // §61: this single use through dnd5e, without DAS (engine §395) — GM and players, on what they own.
         label: "DDU.Bar.Menu.WithoutDas", icon: '<i class="fa-solid fa-dice-d20"></i>',
         visible: t => {
           const r = resolveRef(this.bar.actor, this.#refOf(t));
@@ -60,7 +60,7 @@ export class BarMenu {
         }
       },
       {
-        // §61 : la correction du MJ (moteur §396) — rattraper une erreur : dégâts, effets, concentration au choix.
+        // §61: the GM's correction (engine §396) — fix a mistake: damage, effects, concentration as chosen.
         label: "DDU.Bar.Menu.Correction", icon: '<i class="fa-solid fa-screwdriver-wrench"></i>',
         visible: t => {
           const r = resolveRef(this.bar.actor, this.#refOf(t));

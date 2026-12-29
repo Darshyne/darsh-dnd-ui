@@ -2,7 +2,7 @@ import { TABLE_KEYS, layoutValue, ownsLayout, settleFollower } from "./core/layo
 
 export const MODULE_ID = "darsh-dnd-ui";
 
-/** Réglages de taille, un par composant (Frise, Groupe, Barre). */
+/** Size settings, one per component (Strip, Party, Bar). */
 export const SCALE_KEYS = Object.freeze(["scaleFrieze", "scaleParty", "scaleBar"]);
 
 export const log = {
@@ -11,7 +11,7 @@ export const log = {
   error: (...a) => console.error(`${MODULE_ID} |`, ...a)
 };
 
-/** Traduction d'une clé du module (`DDU.x` → `DDU.x`). */
+/** Translation of a module key (`DDU.x` → `DDU.x`). */
 export function loc(key, data) {
   const full = `DDU.${key}`;
   return data ? game.i18n.format(full, data) : game.i18n.localize(full);

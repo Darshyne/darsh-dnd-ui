@@ -1,8 +1,8 @@
 /**
- * Le plan de la fenêtre de réglages de Combat UI (runtime/settings-window.mjs) : onglets, réglages rangés, outils. Pur.
+ * The layout of Combat UI's settings window (runtime/settings-window.mjs): tabs, filed settings, tools. Pure.
  */
 
-/** Le plan : chaque onglet, ses réglages (clés de ce module) et ses outils. */
+/** The layout: each tab, its settings (this module's keys) and its tools. */
 export const TABS = Object.freeze([
   { id: "appearance", icon: "fa-solid fa-palette",
     keys: ["portraitImage", "scaleBar", "scaleFrieze", "scaleParty", "scaleAuto", "fadeOpacity", "fadeBar", "fadeParty", "fadeFrieze", "enemyHealth", "rollWindow", "calendarsHideInCombat"],

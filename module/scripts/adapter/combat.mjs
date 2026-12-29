@@ -1,20 +1,20 @@
 /**
- * Lecture du combat pour la Frise. Rien n'est copié : tout se lit sur le Combat du cœur à chaque rendu.
- * Cœur V14 lu sur place : Combat#turns / #turn / #started (client/documents/combat.mjs:70,488),
- * Combatant#visible, #isDefeated, #isOwner ; tracker natif pour les gestes (combat-tracker.mjs:555-672).
+ * Combat reading for the Strip. Nothing is copied: everything is read from the core Combat at each render.
+ * Core V14 read in place: Combat#turns / #turn / #started (client/documents/combat.mjs:70,488),
+ * Combatant#visible, #isDefeated, #isOwner; native tracker for the gestures (combat-tracker.mjs:555-672).
  */
 import { hasPlayed } from "../core/initiative.mjs";
 import { deadModeOf } from "../core/dead-mode.mjs";
 import { setting } from "../shared.mjs";
 
-/** Le combat affiché par ce client (celui du tracker natif). */
+/** The combat displayed by this client (that of the native tracker). */
 export function viewedCombat() {
   return game.combats?.viewed ?? null;
 }
 
 /**
- * Doit-on montrer la Frise pour ce combat ?
- * MJ : dès qu'il y a des combattants ; joueurs : une fois le combat démarré (ou avant, si le monde le veut).
+ * Should the Strip be shown for this combat?
+ * GM: as soon as there are combatants; players: once the combat has started (or before, if the world wants it).
  */
 export function friezeWanted(combat, { prepToPlayers = false } = {}) {
   if ( !combat || !combat.turns?.length ) return false;
@@ -29,13 +29,13 @@ export function deadMode() {
 }
 
 /**
- * Combattants à montrer, dans l'ordre du cœur.
+ * Combatants to show, in the core's order.
  * @returns {{combatant: Combatant, index: number, active: boolean, played: boolean}[]}
  */
 export function entriesOf(combat, { hideDefeated = false } = {}) {
   const out = [];
   combat.turns.forEach((combatant, index) => {
-    if ( !combatant.visible ) return;             // caché : les joueurs ne le voient pas (le MJ, si)
+    if ( !combatant.visible ) return;             // hidden: players do not see it (the GM does)
     if ( hideDefeated && combatant.isDefeated && !game.user.isGM ) return;
     out.push({
       combatant,
@@ -47,7 +47,7 @@ export function entriesOf(combat, { hideDefeated = false } = {}) {
   return out;
 }
 
-/** Nom montré à ce client : celui du combattant, sauf créature du MJ au nom masqué. */
+/** Name shown to this client: the combatant's, except for a GM creature with a masked name. */
 export function nameFor(combatant) {
   if ( game.user.isGM || combatant.isOwner ) return combatant.name;
   const token = combatant.token;
@@ -56,7 +56,7 @@ export function nameFor(combatant) {
   return "???";
 }
 
-/** « Niv. 5 » pour un PJ, « FP 2 » pour un PNJ (le FP seulement pour le MJ et les propriétaires). */
+/** "Niv. 5" for a PC, "FP 2" for an NPC (CR only for the GM and owners). */
 export function subtitleFor(combatant) {
   const actor = combatant.actor;
   if ( !actor ) return "";
@@ -71,19 +71,19 @@ export function subtitleFor(combatant) {
   return game.i18n.format("DDU.Frieze.CR", { cr: label });
 }
 
-/** L'initiative est-elle montrée à ce client pour ce combattant ? */
+/** Is the initiative shown to this client for this combatant? */
 export function initiativeVisible(combatant, { enemyInitiative = true } = {}) {
   if ( game.user.isGM || combatant.isOwner ) return true;
   return enemyInitiative;
 }
 
-/** Le token du combattant est-il visible sur le canevas de ce client (règle du tracker natif) ? */
+/** Is the combatant's token visible on this client's canvas (native tracker rule)? */
 export function tokenVisible(combatant) {
   const token = combatant.token?.object;
   return !!(token && canvas.ready && combatant.sceneId === canvas.scene?.id && token.visible);
 }
 
-/** Basculer « vaincu » comme le tracker natif (combat-tracker.mjs:667). */
+/** Toggle "defeated" like the native tracker (combat-tracker.mjs:667). */
 export async function toggleDefeated(combatant) {
   const isDefeated = !combatant.isDefeated;
   await combatant.update({ defeated: isDefeated });
@@ -91,8 +91,8 @@ export async function toggleDefeated(combatant) {
 }
 
 /**
- * Lancer l'initiative d'un combattant. Un joueur passe par le dialogue dnd5e (avantage, bonus :
- * Actor5e#rollInitiativeDialog, documents/actor/actor.mjs:1909) ; le MJ lance directement.
+ * Roll a combatant's initiative. A player goes through the dnd5e dialog (advantage, bonus:
+ * Actor5e#rollInitiativeDialog, documents/actor/actor.mjs:1909); the GM rolls directly.
  */
 export function rollInitiativeFor(combat, combatant, event) {
   if ( !game.user.isGM && combatant.actor ) return combatant.actor.rollInitiativeDialog({ event });

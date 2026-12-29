@@ -1,21 +1,21 @@
 /**
- * §54 (issue #6) : la fenêtre de jet à la manière de BG3, quand le MJ demande un jet (moteur, son SPEC §242). Plein écran, assombri :
- * le libellé du MJ, la compétence et le test, le médaillon (DD — « ? » quand il est caché —, un ou deux d20 à cliquer, le mode du jet),
- * une tuile par bonus (caractéristique, maîtrise, bonus de la fiche, dés d'un effet comme l'Assistance, modificateur du MJ), une tuile
- * par aide possible (Assistance, Inspiration bardique, Soutien : un clic la demande à l'aidant, par le moteur — une seule de chaque sorte),
- * le bonus total (« +7~10 »), forcer l'Avantage ou le Désavantage, Annuler.
+ * §54 (issue #6): the BG3-style roll window, when the GM asks for a roll (engine, its SPEC §242). Full screen, darkened:
+ * the GM's label, the skill and the check, the medallion (DC — "?" when hidden —, one or two d20s to click, the roll mode),
+ * one tile per bonus (ability, proficiency, sheet bonus, dice of an effect such as Guidance, GM modifier), one tile
+ * per possible help (Guidance, Bardic Inspiration, Help: a click asks the helper for it, through the engine — only one of each kind),
+ * the total bonus ("+7~10"), force Advantage or Disadvantage, Cancel.
  *
- * Le mode du jet : celui de la demande du MJ, du Soutien et du système (fiche, états, dons, sorts : `prompt.mode`, lu par le moteur comme
- * dnd5e le lira) — sauf si le joueur force l'Avantage ou le Désavantage (`prompt.roll({ mode })`).
+ * The roll mode: that of the GM's request, of Help and of the system (sheet, conditions, feats, spells: `prompt.mode`, read by the engine as
+ * dnd5e will read it) — unless the player forces Advantage or Disadvantage (`prompt.roll({ mode })`).
  *
- * Le jet est celui de dnd5e, lancé par le moteur. Avec Dice So Nice, ses dés roulent comme d'habitude (plein écran, sa configuration) pendant
- * que le d20 du médaillon tourne ; quand Dice So Nice a rendu son résultat, le d20 s'arrête sur le chiffre sorti, puis chaque bonus s'ajoute
- * (comme dans BG3 : la tuile s'allume, le chiffre grossit), puis le total final, puis le verdict (bandeau Réussite / Échec, quand le DD est
- * visible). Sans Dice So Nice, seul le d20 du médaillon tourne. Chaque joueur ne voit les dés de Dice So Nice que de son propre jet
+ * The roll is dnd5e's, made by the engine. With Dice So Nice, its dice roll as usual (full screen, its configuration) while
+ * the medallion's d20 spins; when Dice So Nice has given its result, the d20 stops on the number rolled, then each bonus adds up
+ * (as in BG3: the tile lights up, the number grows), then the final total, then the verdict (Success / Failure banner, when the DC is
+ * visible). Without Dice So Nice, only the medallion's d20 spins. Each player only sees the Dice So Nice dice of their own roll
  * (runtime/roll-window.mjs).
  *
- * Habillage : tout passe par des variables `--ddu-roll-*` ; si les images du cadre sont posées dans `assets/roll/` (gabarit dans
- * `docs/gabarit-cadre-jet.md`), la fenêtre les prend (attribut `data-skin` sur la racine), sinon elle se dessine en CSS.
+ * Skinning: everything goes through `--ddu-roll-*` variables; if the frame images are placed in `assets/roll/` (template in
+ * `docs/gabarit-cadre-jet.md`), the window takes them (`data-skin` attribute on the root), otherwise it draws itself in CSS.
  */
 import { loc } from "../shared.mjs";
 import { bonusRange, rangeText, diceShown, effectiveMode } from "../core/roll-window.mjs";
@@ -24,19 +24,19 @@ import { stillSrc } from "../adapter/media.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const ASSETS = "modules/darsh-dnd-ui/assets/roll";
-/** Les images du cadre, une par emplacement (WebP, double résolution) ; `d20` : la face du d20 du médaillon. */
+/** The frame images, one per slot (WebP, double resolution); `d20`: the face of the medallion's d20. */
 export const SKIN_SLOTS = Object.freeze(["medallion", "tile", "tile-active", "banner", "button", "d20"]);
 const ABILITY_ICONS = { str: "fa-hand-fist", dex: "fa-feather", con: "fa-heart-pulse", int: "fa-brain", wis: "fa-eye", cha: "fa-masks-theater" };
 const KIND_ICONS = { proficiency: "fa-medal", bonus: "fa-plus", dice: "fa-dice", exhaustion: "fa-face-tired", request: "fa-crown",
   inspiration: "fa-music" };
 const AID_LABELS = { guidance: "Roll.Aid.Guidance", inspiration: "Roll.Aid.Inspiration", help: "Roll.Aid.Help" };
-const RESULT_MS = 8000;   // le résultat reste affiché (le bouton Fermer, ou un clic, ferme plus tôt)
-const STEP_MS = 380;   // une tuile qui s'ajoute au total
-const SPIN_MS = 900;   // sans Dice So Nice : le d20 tourne au moins ce temps
-const DSN_MAX_MS = 12000;   // on n'attend jamais Dice So Nice plus longtemps
+const RESULT_MS = 8000;   // the result stays displayed (the Close button, or a click, closes sooner)
+const STEP_MS = 380;   // one tile adding to the total
+const SPIN_MS = 900;   // without Dice So Nice: the d20 spins at least this long
+const DSN_MAX_MS = 12000;   // Dice So Nice is never waited for any longer
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/** Les images présentes, cherchées une fois par session (une requête HEAD par emplacement). */
+/** The images present, looked up once per session (one HEAD request per slot). */
 let skins = null;
 function findSkins() {
   skins ??= Promise.all(SKIN_SLOTS.map(slot => fetch(`${ASSETS}/${slot}.webp`, { method: "HEAD" })
@@ -44,10 +44,10 @@ function findSkins() {
   return skins;
 }
 
-/** Dice So Nice montrera-t-il ce jet en 3D sur ce poste ? */
+/** Will Dice So Nice show this roll in 3D on this machine? */
 const dice3dShown = () => !!(game.dice3d?.box && (game.dice3d.isEnabled?.() ?? true));
 
-/** Un d20 vu de face : hexagone, triangle central relié aux sommets voisins ; la valeur au centre (`counting` : elle porte le décompte). */
+/** A d20 seen from the front: hexagon, central triangle linked to the neighbouring vertices; the value in the centre (`counting`: it carries the tally). */
 function d20Svg(value, state="", counting=false) {
   const hex = "50,4 90,27 90,73 50,96 10,73 10,27";
   const tri = "50,24 78,68 22,68";
@@ -58,33 +58,33 @@ function d20Svg(value, state="", counting=false) {
     <text x="50" y="58"${counting ? ` class="ddu-roll__count"` : ""}>${esc(value)}</text></svg>`;
 }
 
-/** Le même, en image (emplacement `d20` du thème) : la face du dé, la valeur écrite par-dessus. */
+/** The same, as an image (theme's `d20` slot): the die face, the value written on top. */
 function d20Image(value, state="", counting=false) {
   return `<span class="ddu-roll__d20 ddu-roll__d20--image ${state}"><img src="${ASSETS}/d20.webp" alt="" draggable="false">
     <span${counting ? ` class="ddu-roll__count"` : ""}>${esc(value)}</span></span>`;
 }
 
-/** Les fenêtres ouvertes sur ce poste (runtime/roll-window.mjs les rafraîchit quand un effet change sur leur personnage). */
+/** The windows open on this machine (runtime/roll-window.mjs refreshes them when an effect changes on their character). */
 export const OPEN_WINDOWS = new Set();
 
 export class RollWindow {
-  /** @param {object} prompt  Ce que le moteur donne (son runtime/group-roll.mjs). */
+  /** @param {object} prompt  What the engine provides (its runtime/group-roll.mjs). */
   constructor(prompt) {
     this.prompt = prompt;
     this.actor = prompt.actor;
     this.request = prompt.request;
     this.tiles = prompt.breakdown ?? [];
-    /** L'état de chaque aide : `pending`, `granted`, `refused`. */
+    /** The state of each help: `pending`, `granted`, `refused`. */
     this.aidState = new Map();
-    this.helped = false;   // Soutien accordé : l'Avantage
-    this.forced = null;    // "advantage" | "disadvantage" : forcé par le joueur
+    this.helped = false;   // Help granted: Advantage
+    this.forced = null;    // "advantage" | "disadvantage": forced by the player
     this.phase = "ready";   // ready → rolling → result
     this.result = null;
     this.skins = new Set();
     this.element = null;
   }
 
-  /** Ouvre la fenêtre ; la promesse se résout quand elle se ferme (jet lancé ou annulé). */
+  /** Opens the window; the promise resolves when it closes (roll made or cancelled). */
   run() {
     const { promise, resolve } = Promise.withResolvers();
     this.resolve = resolve;
@@ -101,16 +101,16 @@ export class RollWindow {
     return promise;
   }
 
-  /** Le mode du jet et d'où il vient (core/roll-window.mjs `effectiveMode`). */
+  /** The roll mode and where it comes from (core/roll-window.mjs `effectiveMode`). */
   get mode() {
     return effectiveMode({ request: this.request, system: this.prompt.mode ?? {}, helped: this.helped, forced: this.forced });
   }
 
-  /** Titre et sous-titre à la manière de BG3 : la compétence, puis « Test de Dextérité ». */
+  /** Title and subtitle in the BG3 manner: the skill, then "Test de Dextérité". */
   #titles() {
     const { type, key } = this.request;
     const abilities = CONFIG.DND5E.abilities ?? {};
-    // §61 : l'initiative demandée au lancement d'un combat (moteur §397) — « Initiative », puis le test de sa caractéristique.
+    // §61: the initiative asked for when a combat starts (engine §397) — "Initiative", then its ability check.
     if ( type === "initiative" ) {
       const initKey = this.actor.system.attributes?.init?.ability || CONFIG.DND5E.defaultAbilities?.initiative || "dex";
       const ability = game.i18n.localize(abilities[initKey]?.label ?? initKey);
@@ -132,16 +132,16 @@ export class RollWindow {
     const icon = tile.kind === "ability" ? (ABILITY_ICONS[tile.key] ?? "fa-dice-d20") : KIND_ICONS[tile.kind] ?? "fa-plus";
     const label = tile.kind === "request" ? loc("Roll.GMModifier") : tile.kind === "proficiency" ? loc("Roll.Proficiency", { name: tile.label })
       : tile.kind === "inspiration" ? loc("Roll.Inspired", { name: tile.label }) : tile.label;
-    // Un dé en réserve (Inspiration bardique déjà reçue) : il ne s'ajoute qu'après un échec, si le joueur le veut.
+    // A die held in reserve (Bardic Inspiration already received): it is only added after a failure, if the player wants it.
     const reserve = tile.reserve ? ` data-tooltip="${esc(loc("Roll.ReserveHint"))}"` : "";
     const art = tile.img ? `<img src="${esc(tile.img)}" alt="" draggable="false">` : `<i class="fa-solid ${icon}"></i>`;
-    const used = tile.reserve && this.reserveUsed ? " applied" : "";   // le dé en réserve a servi : sa tuile reste allumée
+    const used = tile.reserve && this.reserveUsed ? " applied" : "";   // the reserve die has been used: its tile stays lit
     return `<div class="ddu-roll__tile ddu-frame--roll-tile${tile.reserve ? " reserve" : ""}${used}" data-kind="${esc(tile.kind)}" data-tile="${index}"${reserve}>
       <b class="value">${esc(tile.value)}</b><span class="art">${art}</span><span class="label">${esc(label)}</span>
       ${tile.reserve ? `<small class="ddu-roll__reserve">${esc(loc("Roll.Reserve"))}</small>` : ""}</div>`;
   }
 
-  /** Une aide de cette sorte est-elle déjà demandée ou accordée ? Une seule de chaque sorte par jet. */
+  /** Is a help of this kind already asked for or granted? Only one of each kind per roll. */
   #kindTaken(kind) {
     return [...this.aidState].some(([i, st]) => (this.prompt.aids[i]?.kind === kind) && (st !== "refused"));
   }
@@ -151,7 +151,7 @@ export class RollWindow {
     const status = own || (this.#kindTaken(aid.kind) ? "taken" : "");
     const value = aid.kind === "help" ? "" : aid.kind === "inspiration" ? `+${aid.formula ?? "d6"}` : "+1d4";
     const label = loc(AID_LABELS[aid.kind], { name: aid.helper.name });
-    // Token vidéo (§64) : image fixe (vignette, sinon le portrait de l'aidant) ; la vignette arrivée, la fenêtre se redessine.
+    // Video token (§64): still image (thumbnail, otherwise the helper's portrait); once the thumbnail arrives, the window redraws.
     const art = stillSrc(aid.token?.texture?.src ?? aid.helper.img, aid.helper.img, () => { if ( this.element ) this.render(); });
     const tip = status ? loc(`Roll.AidState.${status}`) : loc(`Roll.AidHint.${aid.kind}`);
     const advantage = aid.kind === "help" ? `<i class="fa-solid fa-angles-up adv"></i>` : "";
@@ -161,7 +161,7 @@ export class RollWindow {
       <span class="label">${esc(label)}</span></button>`;
   }
 
-  /** Le mode dans le médaillon : flèche verte vers le haut (Avantage) ou rouge vers le bas (Désavantage), et d'où il vient. */
+  /** The mode in the medallion: green arrow up (Advantage) or red arrow down (Disadvantage), and where it comes from. */
   #modeHtml() {
     const { mode, sources } = this.mode;
     if ( mode === "normal" ) return "";
@@ -172,7 +172,7 @@ export class RollWindow {
       <small>${esc(from)}</small></p>`;
   }
 
-  /** Forcer l'Avantage ou le Désavantage (un second clic rend la main au MJ et au système). */
+  /** Force Advantage or Disadvantage (a second click hands control back to the GM and the system). */
   #forceHtml() {
     if ( this.phase !== "ready" ) return "";
     const button = (mode, icon) => `<button type="button" class="ddu-roll__force ${mode}${this.forced === mode ? " on" : ""}" data-force="${mode}"
@@ -198,17 +198,17 @@ export class RollWindow {
     const r = this.request;
     const [title, subtitle] = this.#titles();
     const pending = [...this.aidState.values()].includes("pending");
-    // L'Inspiration bardique n'y entre pas : son dé se lance après le test, s'il est raté (moteur, runtime/roll-bonus.mjs).
+    // Bardic Inspiration does not enter into it: its die is rolled after the check, if failed (engine, runtime/roll-bonus.mjs).
     const range = rangeText(bonusRange(this.tiles.filter(t => !t.reserve).map(t => t.value)));
     const dc = r.hideDc && (r.dc === null) ? "?" : r.dc;
-    // Sans DD, la place reste : les dés ne bougent pas dans le cadre (le gabarit du médaillon la prévoit).
+    // Without DC, the space remains: the dice do not move within the frame (the medallion template provides for it).
     const dcBlock = (dc === null) || (dc === undefined) ? `<div class="ddu-roll__dc"></div>`
       : `<div class="ddu-roll__dc"><small>${esc(loc("Roll.DC"))}</small><b>${esc(dc)}</b></div>`;
     let banner = `<button type="button" class="ddu-roll__banner" data-act="roll" ${pending ? "disabled" : ""}>${esc(loc(pending ? "Roll.Waiting" : "Roll.Click"))}</button>`;
     if ( this.phase === "rolling" ) banner = `<p class="ddu-roll__banner">${esc(loc("Roll.Rolling"))}</p>`;
     let ribbon = "";
     if ( this.phase === "result" ) {
-      banner = `<p class="ddu-roll__banner ddu-roll__result"></p>`;   // la place reste ; le bandeau Réussite / Échec s'y pose
+      banner = `<p class="ddu-roll__banner ddu-roll__result"></p>`;   // the space remains; the Success / Failure banner goes there
       const outcome = this.result?.success === true ? "success" : this.result?.success === false ? "failure" : "";
       if ( outcome && this.result?.final ) {
         ribbon = `<p class="ddu-roll__ribbon ${outcome}">${esc(loc(outcome === "success" ? "Roll.Success" : "Roll.Failure"))}</p>`;
@@ -237,8 +237,8 @@ export class RollWindow {
     if ( !this.element ) {
       this.element = document.createElement("div");
       this.element.className = "ddu-roll";
-      // Le rang d'une fenêtre qui s'ouvre (ApplicationV2._maxZ, client/applications/api/application.mjs:131) : au-dessus de ce qui est
-      // déjà ouvert, sous ce qui s'ouvrira — le choix d'Inspiration bardique après un échec restait caché dessous (vu par l'utilisateur).
+      // The rank of a window that opens (ApplicationV2._maxZ, client/applications/api/application.mjs:131): above what is
+      // already open, below what will open — the Bardic Inspiration choice after a failure stayed hidden underneath (seen by the user).
       const Api = foundry.applications.api.ApplicationV2;
       if ( Number.isFinite(Api._maxZ) ) this.element.style.zIndex = String(++Api._maxZ);
       this.element.addEventListener("click", event => this.#onClick(event));
@@ -246,7 +246,7 @@ export class RollWindow {
     }
     this.element.dataset.phase = this.phase;
     this.element.innerHTML = html;
-    // Sur un petit écran, la fenêtre se réduit pour tenir en hauteur (vu en 1440 × 900 : le titre et Annuler dépassaient).
+    // On a small screen, the window shrinks to fit in height (seen in 1440 × 900: the title and Cancel stuck out).
     const stage = this.element.querySelector(".ddu-roll__stage");
     const fit = Math.min(1, (window.innerHeight * 0.92) / (stage?.offsetHeight || 1));
     if ( stage && (fit < 1) ) stage.style.transform = `scale(${fit.toFixed(3)})`;
@@ -282,14 +282,14 @@ export class RollWindow {
     catch ( err ) { console.error(err); }
     this.aidState.set(index, granted ? "granted" : "refused");
     if ( granted && (aid.kind === "help") ) this.helped = true;
-    // L'Assistance accordée ajoute son 1d4 à la fiche : les tuiles se relisent.
+    // Granted Guidance adds its 1d4 to the sheet: the tiles are read again.
     if ( granted && (aid.kind === "guidance") ) this.tiles = rollBreakdown(this.actor, this.request) ?? this.tiles;
     if ( this.element ) this.render();
   }
 
   /**
-   * Dice So Nice lance plein écran, au-dessus de tout : en mode « sous l'interface » de son réglage, son canevas passerait sous la fenêtre —
-   * on le monte juste au-dessus le temps du jet. Rend la fonction qui le remet.
+   * Dice So Nice throws full screen, above everything: in its "below the interface" setting, its canvas would go under the window —
+   * it is raised just above for the duration of the roll. Returns the function that puts it back.
    */
   #liftDice() {
     const canvas = game.dice3d?.canvas;
@@ -307,14 +307,14 @@ export class RollWindow {
     const dsn = dice3dShown();
     const lower = dsn ? this.#liftDice() : () => {};
     let message = null;
-    // `deferBonus` : les dés d'après le jet (Inspiration bardique…) attendent que le joueur ait vu son résultat (`afterRoll`, plus bas).
+    // `deferBonus`: the after-roll dice (Bardic Inspiration…) wait until the player has seen their result (`afterRoll`, below).
     try { message = await this.prompt.roll({ advantage: this.helped, mode: this.forced, deferBonus: true }); }
     catch ( err ) { console.error(err); }
     if ( !(message instanceof ChatMessage) || !this.element ) {
       lower();
       return this.close();
     }
-    // Le d20 du médaillon tourne tant que Dice So Nice roule (sinon un instant), puis s'arrête sur le chiffre sorti.
+    // The medallion's d20 spins as long as Dice So Nice rolls (otherwise for a moment), then stops on the number rolled.
     if ( dsn ) {
       const wait = game.dice3d.waitFor3DAnimationByMessageID?.(message.id) ?? Promise.resolve();
       await Promise.race([wait.catch(() => null), sleep(DSN_MAX_MS)]);
@@ -345,15 +345,15 @@ export class RollWindow {
   }
 
   /**
-   * Comme dans BG3 : chaque tuile s'allume à son tour et s'ajoute au chiffre du d20 — un bonus fixe de sa valeur, un dé (Assistance) de
-   * ce qu'il a donné dans le jet. Le total affiché à la fin est celui de dnd5e.
+   * As in BG3: each tile lights up in turn and adds to the d20's number — a fixed bonus by its value, a die (Guidance) by
+   * what it gave in the roll. The total shown at the end is dnd5e's.
    */
   async #countUp(roll) {
     const extraDice = (roll?.dice ?? []).slice(1).map(d => d.total);
     let shown = Number(this.result.kept ?? 0);
     for ( const [i, tile] of this.tiles.entries() ) {
       if ( !this.element ) return;
-      if ( tile.reserve ) continue;   // après le jet, s'il est raté (#afterRoll)
+      if ( tile.reserve ) continue;   // after the roll, if failed (#afterRoll)
       const value = String(tile.value);
       const sign = value.startsWith("-") ? -1 : 1;
       let add = 0;
@@ -367,7 +367,7 @@ export class RollWindow {
       if ( count ) {
         count.textContent = String(shown);
         count.classList.remove("bump");
-        void count.getBoundingClientRect();   // relance l'animation
+        void count.getBoundingClientRect();   // restarts the animation
         count.classList.add("bump");
       }
       await sleep(STEP_MS);
@@ -375,8 +375,8 @@ export class RollWindow {
   }
 
   /**
-   * Après le décompte : le moteur propose les dés d'après le jet (Inspiration bardique sur un échec, dé d'aptitude) — la question s'ouvre
-   * au-dessus de la fenêtre ; accepté, le dé s'ajoute au chiffre du d20 (sa tuile s'allume) et le verdict suit le nouveau total.
+   * After the tally: the engine offers the after-roll dice (Bardic Inspiration on a failure, feature die) — the question opens
+   * above the window; accepted, the die adds to the d20's number (its tile lights up) and the verdict follows the new total.
    */
   async #afterRoll() {
     const extra = await this.prompt.afterRoll?.().catch(err => { console.error(err); return null; });
@@ -404,8 +404,8 @@ export class RollWindow {
   }
 
   /**
-   * Un effet a changé sur le personnage (une Assistance lancée depuis une fiche, un état posé par le MJ) : les tuiles et le mode du système
-   * se relisent, tant que le jet n'est pas parti.
+   * An effect has changed on the character (a Guidance cast from a sheet, a condition applied by the GM): the tiles and the system's mode
+   * are read again, as long as the roll has not gone off.
    */
   refreshFromActor() {
     if ( !this.element || (this.phase !== "ready") ) return;

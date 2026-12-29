@@ -1,11 +1,11 @@
 /**
- * §58 (issue #8) : saisie du tiroir des PV de la Barre. Pur : aucune API Foundry.
+ * §58 (issue #8): input of the Bar's HP drawer. Pure: no Foundry API.
  *
- * Le champ accepte un nombre (« 7 »), ou un nombre signé (« -7 » : dégâts, « +5 » : soin). Un signe l'emporte sur le
- * bouton par défaut d'Entrée ; un bouton cliqué (dégâts, soin, PV temporaires) l'emporte sur le signe.
+ * The field accepts a number ("7"), or a signed number ("-7": damage, "+5": healing). A sign wins over
+ * Enter's default button; a clicked button (damage, healing, temporary HP) wins over the sign.
  */
 
-/** Lit le champ : `{ value, sign }` (`sign` -1, +1, ou 0 sans signe), ou null si ce n'est pas un entier positif. */
+/** Reads the field: `{ value, sign }` (`sign` -1, +1, or 0 without a sign), or null if it is not a positive integer. */
 export function parseAmount(text) {
   const m = /^\s*([+-]?)\s*(\d+)\s*$/.exec(String(text ?? ""));
   if ( !m ) return null;
@@ -15,8 +15,8 @@ export function parseAmount(text) {
 }
 
 /**
- * Ce qu'il faut faire : `{ kind: "damage" | "heal" | "temp", value }`, ou null. `kind` : le bouton cliqué ; absent
- * (Entrée), le signe décide, et sans signe ce sont des dégâts.
+ * What to do: `{ kind: "damage" | "heal" | "temp", value }`, or null. `kind`: the button clicked; absent
+ * (Enter), the sign decides, and without a sign it is damage.
  */
 export function planOf(text, kind=null) {
   const amount = parseAmount(text);

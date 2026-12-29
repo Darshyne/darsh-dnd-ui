@@ -32,7 +32,7 @@ export class BarDrag {
     const startX = event.clientX;
     const start = this.bar.layout;
     let applied = 0;
-    this.bar.pending = true;          // pendant le geste, rien ne relit le flag
+    this.bar.pending = true;          // during the gesture, nothing reads the flag again
     const onMove = e => {
       const delta = Math.round((e.clientX - startX) / cellWidth);
       if ( delta === applied ) return;
@@ -67,7 +67,7 @@ export class BarDrag {
       const hand = Number(weapon.dataset.weaponHand);
       this.bar.drag = { kind: "weapon", set, hand, ref: this.bar.layout.weapons.sets[set][hand] };
     } else return;
-    // Données Foundry : l'objet se lâche aussi sur une fiche ou sur la barre de macros.
+    // Foundry data: the item can also be dropped on a sheet or on the macro bar.
     const r = resolveRef(this.bar.actor, this.bar.drag.ref);
     const doc = r?.activity ?? r?.item ?? r?.macro;
     event.dataTransfer.effectAllowed = "copyMove";
@@ -110,7 +110,7 @@ export class BarDrag {
     event.stopPropagation();
     this.bar.dropped = true;
 
-    // Depuis la Barre elle-même.
+    // From the Bar itself.
     const drag = this.bar.drag;
     if ( drag ) {
       this.bar.drag = null;
@@ -120,15 +120,15 @@ export class BarDrag {
         return this.weapons.place(target.set, target.hand, drag.ref, (drag.kind === "weapon") ? { set: drag.set, hand: drag.hand } : null);
       }
       if ( this.#handsOnly(drag.ref) ) return;
-      // Dans la vue par défaut et dans un même conteneur : on déplace (ou on échange) ; d'un onglet vers ailleurs :
-      // on copie, l'icône reste dans son onglet (core/layout.mjs#isMove).
+      // In the default view and in the same container: moved (or swapped); from a tab to elsewhere:
+      // copied, the icon stays in its tab (core/layout.mjs#isMove).
       if ( drag.kind === "cell" && isMove(drag.container, target.container) ) {
         return this.host.update(move(this.bar.layout, drag, target));
       }
       return this.host.update(place(this.bar.layout, target.container, target.index, drag.ref));
     }
 
-    // Depuis une fiche, un compendium, la barre de macros.
+    // From a sheet, a compendium, the macro bar.
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const doc = data?.uuid ? await fromUuid(data.uuid) : null;
     if ( !doc ) return;
@@ -163,9 +163,9 @@ export class BarDrag {
   }
 
   /**
-   * §56 (retour de l'utilisateur, 2026-10-28) : une munition lâchée sur l'arme elle-même — la pastille est petite, le joueur vise souvent
-   * l'arme. Elle devient la munition de l'arme si celle-ci la tire, sinon elle est refusée ; jamais une munition à la place de l'arme.
-   * true : le dépôt est traité (équipé ou refusé).
+   * §56 (user feedback, 2026-10-28): ammunition dropped on the weapon itself — the badge is small, players often aim at
+   * the weapon. It becomes the weapon's ammunition if the weapon fires it, otherwise it is refused; never ammunition in place of the weapon.
+   * true: the drop is handled (equipped or refused).
    */
   async #ammoOnWeapon(target, item) {
     if ( (item?.type !== "consumable") || (item.system.type?.value !== "ammo") ) return false;
@@ -179,7 +179,7 @@ export class BarDrag {
     return true;
   }
 
-  /** §56 : une munition de la fiche lâchée sur la pastille d'une arme devient celle qu'elle tire. */
+  /** §56: ammunition from the sheet dropped on a weapon's badge becomes the one it fires. */
   async #dropAmmo(event, target) {
     event.preventDefault();
     event.stopPropagation();
@@ -194,7 +194,7 @@ export class BarDrag {
     if ( !(await setAmmoOf(weapon, doc.id)) ) ui.notifications.warn(loc("Bar.AmmoWrong", { ammo: doc.name, weapon: weapon.name }));
   }
 
-  /** Lâché hors de la Barre : la case est retirée (BG3), sauf si la barre est verrouillée. */
+  /** Dropped outside the Bar: the cell is removed (BG3), unless the bar is locked. */
   onEnd(event) {
     const drag = this.bar.drag;
     this.bar.drag = null;

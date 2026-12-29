@@ -14,7 +14,7 @@ export class BarTooltips {
     this.bar = bar;
   }
 
-  /** Survol d'une case : les pastilles qu'elle consommerait s'allument (SPEC §5.4). */
+  /** Hovering a cell: the pips it would consume light up (SPEC §5.4). */
   hover(event, on) {
     const cell = event.target.closest?.(".ddu-cell[data-ref]");
     if ( !cell ) return;
@@ -32,20 +32,20 @@ export class BarTooltips {
     const level = Number(cell.dataset.level);
     if ( level > 0 ) {
       const view = cellView(this.bar.actor, cell.dataset.ref, this.bar.ctx);
-      const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50 : l'incantation gratuite ne prend pas d'emplacement
+      const slot = view?.freeCast ? null : view?.upcast?.[0]?.key;   // §50: free casting takes no slot
       if ( slot ) this.bar.element.querySelector(`.ddu-filter[data-slot="${slot}"]`)?.classList.add("ddu-filter--preview");
     }
   }
 
   /**
-   * Remplace l'infobulle courte d'une case par la complète (description enrichie).
+   * Replaces a cell's short tooltip with the full one (enriched description).
    * @param {HTMLElement} cell
    * @param {object} [options]
-   * @param {boolean} [options.now]      L'afficher tout de suite (Alt), sinon au délai normal du cœur.
-   * @param {boolean} [options.locked]   L'épingler (touche d'épinglage).
+   * @param {boolean} [options.now]      Show it right away (Alt), otherwise after the core's usual delay.
+   * @param {boolean} [options.locked]   Pin it (pin key).
    */
   async showFull(cell, { now = false, locked = false } = {}) {
-    if ( this.bar.popup ) return false;                // infobulles tues pendant un tiroir (#muteTooltips)
+    if ( this.bar.popup ) return false;                // tooltips muted while a drawer is open (#muteTooltips)
     const view = cellView(this.bar.actor, cell.dataset.ref, this.bar.ctx);
     if ( !view ) return false;
     cell.dataset.shortTooltip ??= cell.dataset.tooltipHtml;
@@ -82,7 +82,7 @@ export class BarTooltips {
     if ( cell?.isConnected ) this.showFull(cell, { now: true });
   }
 
-  /** Épingle l'infobulle complète de la case survolée. @returns {boolean} true si une case était survolée. */
+  /** Pins the full tooltip of the hovered cell. @returns {boolean} true if a cell was hovered. */
   pinHovered() {
     const cell = this.bar.hoverCell;
     if ( !cell?.isConnected || this.bar.element.hidden ) return false;

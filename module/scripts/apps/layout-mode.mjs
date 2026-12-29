@@ -1,15 +1,15 @@
 /**
- * Layout step A3a (journal §95, request #47): the « Disposition de l'interface » mode. A banner (Save / Cancel) and a frame over
+ * Layout step A3a (journal §95, request #47): the "Disposition de l'interface" mode. A banner (Save / Cancel) and a frame over
  * the Bar, the Party and the Strip, each with − / + for its size and its resting opacity. While the mode is on, the three
  * components are `inert` (no click, drag, focus or key reaches their content) and show their resting opacity; every change is
  * a preview on the CSS variables only. "Save" writes the changed settings (their own onChange redraws); "Cancel" redraws from
  * the unchanged settings. Escape is never listened to. The mode closes without saving when the character's turn starts.
  * The three components are main-page UI outside any window: they are found in the global document by their stable classes.
- * Layout step A4 (§97): each frame is dragged to move its component (free position), « Réinitialiser » gives it back its place.
+ * Layout step A4 (§97): each frame is dragged to move its component (free position), "Réinitialiser" gives it back its place.
  * #47 correction: an absent component is shown as a stand-in (apps/layout-standins.mjs); the banner opens at the centre of the
  * window, above the frames, and moves by its title.
- * A7b: named layouts kept per browser — a list in the banner loads one into the draft (the file import's path), « Enregistrer
- * sous » stores the draft under a name, rename and delete act on the one loaded.
+ * A7b: named layouts kept per browser — a list in the banner loads one into the draft (the file import's path), "Enregistrer
+ * sous" stores the draft under a name, rename and delete act on the one loaded.
  */
 import { MODULE_ID, followsTable, loc, replayLayout, setFollowsTable, setting } from "../shared.mjs";
 import { FADE_INHERIT, componentFade, scaleFor } from "../core/scale.mjs";
@@ -56,7 +56,7 @@ export class LayoutMode {
     this.positions = { ...this.initialPositions };
     this.partySide = setting("partyPosition");    // A5: the Party's side, set by its last gesture (core partySideAfter)
     this.turn = this.#component("bar")?.classList.contains("ddu-bar--turn") ?? false;
-    this.named = "";    // A7b: the name of the layout last loaded (a named one, or a file's), proposed by « Enregistrer sous »
+    this.named = "";    // A7b: the name of the layout last loaded (a named one, or a file's), proposed by "Enregistrer sous"
     this.#build();
     document.body.classList.add(BODY_CLASS);
     this.#watch();
@@ -234,7 +234,7 @@ export class LayoutMode {
     return { ...this.draft, layoutPositions: normalizePositions(positions), partyPosition: this.partySide };
   }
 
-  /** A6: « Réinitialiser » gives a component the table's values (size, opacity, position; the Party its side), else the defaults. */
+  /** A6: "Réinitialiser" gives a component the table's values (size, opacity, position; the Party its side), else the defaults. */
   #reset(part) {
     this.#apply(normalizeLayout(game.settings.get(MODULE_ID, "layoutTable")), part);
   }
@@ -393,7 +393,7 @@ export class LayoutMode {
 
   /** Writes the changed settings, then closes. A moved component is stored where it really is (inside the allowed zone). */
   async save() {
-    // A6: the table's layout exactly (after « Réinitialiser »): the client follows the table again, its own values cleared.
+    // A6: the table's layout exactly (after "Réinitialiser"): the client follows the table again, its own values cleared.
     if ( (this.partySide !== "hidden") && matchesTable(this.#values(), game.settings.get(MODULE_ID, "layoutTable"), this.#defaults()) ) {
       this.#close();
       if ( !followsTable() ) {

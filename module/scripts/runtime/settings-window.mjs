@@ -1,8 +1,8 @@
 /**
- * La fenêtre de réglages de Combat UI (2026-10-18) : la même que celle du moteur (« DAS · Core »), déclarée par son API publique
- * `api.settings.registerWindow` (moteur ≥ 0.241.0). Cinq onglets ; l'éditeur de couleurs y devient un outil ouvert à tous (chacun
- * choisit son thème). Au `setup`, quand tous les modules ont posé leur API : avec un moteur plus ancien, rien ne change — les réglages
- * restent dans la liste de Foundry, avec le bouton des couleurs.
+ * Combat UI's settings window (2026-10-18): the same as the engine's ("DAS · Core"), declared through its public API
+ * `api.settings.registerWindow` (engine ≥ 0.241.0). Five tabs; the colour editor becomes a tool open to all there (each one
+ * chooses their theme). At `setup`, when all modules have set their API: with an older engine, nothing changes — the settings
+ * stay in Foundry's list, with the colour button.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -17,7 +17,7 @@ const OPEN = Object.freeze({ theme: () => new ThemeEditor().render(true), layout
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
     const register = settingsWindowRegistrar();
-    if ( !register ) return;   // moteur antérieur à 0.241.0 : la liste de Foundry
+    if ( !register ) return;   // engine earlier than 0.241.0: Foundry's list
     register({
       namespace: MODULE_ID, title: "DDU.SettingsWindow.Title",
       menu: { name: "DDU.SettingsWindow.Menu.Name", label: "DDU.SettingsWindow.Menu.Label", hint: "DDU.SettingsWindow.Menu.Hint" },
@@ -27,7 +27,7 @@ export function registerSettingsWindow() {
       // The engine's #423: an engine that predates `levelDefaults` (0.303.0 and older) ignores the key (no check, no error).
       levelDefaults: LEVEL_DEFAULTS
     });
-    // Le bouton des couleurs passe dans la fenêtre (onglet Apparence) : il quitte la liste de Foundry.
+    // The colour button moves into the window (Appearance tab): it leaves Foundry's list.
     game.settings.menus.delete(`${MODULE_ID}.themeMenu`);
   });
 }

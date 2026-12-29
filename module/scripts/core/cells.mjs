@@ -1,8 +1,8 @@
 /**
- * Règles d'affichage des cases de la Barre, pures (testées par Vitest) : filtres, emplacements pour la
- * surcharge, raisons d'une case grisée qui tiennent à la case elle-même. Aucune règle de jeu n'est décidée ici :
- * le tour, le budget et les états sont jugés par le moteur (adapter/engine.mjs `issuesOf`), et une case grisée
- * reste cliquable (SPEC §5.5).
+ * Display rules of the Bar's cells, pure (tested by Vitest): filters, slots for
+ * upcasting, reasons for a greyed-out cell that come from the cell itself. No game rule is decided here:
+ * turn, budget and conditions are judged by the engine (adapter/engine.mjs `issuesOf`), and a greyed-out cell
+ * remains clickable (SPEC §5.5).
  */
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
@@ -26,10 +26,10 @@ export function countBadge(cell) {
 }
 
 /**
- * La case passe-t-elle le filtre choisi ?
+ * Does the cell pass the chosen filter?
  * @param {{cost?: string, spellLevel?: number|null}} cell
  * @param {null|"action"|"bonus"|"reaction"|"cantrip"|{level: number}} filter
- *   Un niveau montre les sorts de ce niveau et en dessous (BG3), sorts mineurs compris.
+ *   A level shows the spells of that level and below (BG3), cantrips included.
  */
 export function matchesFilter(cell, filter) {
   if ( !filter ) return true;
@@ -41,7 +41,7 @@ export function matchesFilter(cell, filter) {
 }
 
 /**
- * Emplacements utilisables pour lancer un sort de ce niveau (surcharge comprise), du plus bas au plus haut.
+ * Slots usable to cast a spell of this level (upcasting included), from lowest to highest.
  * @param {{key: string, level: number, value: number, max: number}[]} slots
  */
 export function upcastOptions(slots, level) {
@@ -50,14 +50,14 @@ export function upcastOptions(slots, level) {
 }
 
 /**
- * L'activité qui LANCE un sort à emplacements, quand le niveau est déjà choisi et qu'il faut la désigner sans la question de
- * dnd5e. Celle qui dépense l'emplacement et a un temps d'incantation ; à défaut, la première qui le dépense. Une suite du sort
- * (des dégâts de plus à chaque attaque qui touche) n'a pas de temps d'incantation : si la donnée lui laisse « dépense un
- * emplacement » (la valeur par défaut de dnd5e), elle n'est pas prise pour l'incantation (issue #11). Même critère que le moteur
- * (son SPEC §42.1).
- * @param {{id: string, slot: boolean, timed: boolean}[]} activities  Dans l'ordre de l'objet. `slot` : elle dépense l'emplacement ;
- *   `timed` : elle a un temps d'incantation (action, action Bonus, réaction, minute…).
- * @returns {string|null}  Son identifiant, ou null : aucune ne dépense d'emplacement.
+ * The activity that CASTS a spell using slots, when the level is already chosen and it must be designated without dnd5e's
+ * question. The one that spends the slot and has a casting time; failing that, the first one that spends it. A follow-up of the spell
+ * (extra damage on each attack that hits) has no casting time: if the data leaves it "spends a
+ * slot" (dnd5e's default value), it is not taken for the casting (issue #11). Same criterion as the engine
+ * (its SPEC §42.1).
+ * @param {{id: string, slot: boolean, timed: boolean}[]} activities  In the item's order. `slot`: it spends the slot;
+ *   `timed`: it has a casting time (action, Bonus Action, reaction, minute…).
+ * @returns {string|null}  Its id, or null: none spends a slot.
  */
 export function castActivity(activities=[]) {
   const slotted = activities.filter(a => a.slot);
@@ -76,15 +76,15 @@ export function hidesUnprepared(view, on) {
 }
 
 /**
- * Raisons propres à la case pour lesquelles elle est grisée (clés de traduction DDU.Reason.*). Celles du tour (pas
- * son tour, action dépensée, Neutralisé…) viennent du moteur, déjà traduites.
+ * Reasons specific to the cell for which it is greyed out (DDU.Reason.* translation keys). Those of the turn (not
+ * their turn, action spent, Incapacitated…) come from the engine, already translated.
  * @param {object} c
  * @param {{value: number, max: number}|null} [c.uses]
  * @param {number|null} [c.quantity]
  * @param {number|null} [c.spellLevel]
  * @param {boolean} [c.needsSlot]
  * @param {boolean} [c.unprepared]
- * @param {object[]} [c.slots]           Emplacements de l'acteur.
+ * @param {object[]} [c.slots]           The actor's slots.
  * @returns {string[]}
  */
 export function reasonsFor(c) {

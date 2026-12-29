@@ -1,6 +1,6 @@
 /**
- * Aperçu des portraits (étape 1 du SPEC) : montre le portrait des tokens contrôlés sous ses trois formes
- * (Barre, Groupe, Frise) pour le vérifier en jeu avant que les zones existent. Ouvert par
+ * Portrait preview (SPEC step 1): shows the portrait of the controlled tokens in its three forms
+ * (Bar, Party, Strip) to check it in game before the areas exist. Opened by
  * `game.modules.get("darsh-dnd-ui").api.preview()`.
  */
 import { Portrait } from "./portrait.mjs";
@@ -19,7 +19,7 @@ export class PortraitPreview extends ApplicationV2 {
   /** @type {Portrait[]} */
   #portraits = [];
 
-  /** Tokens contrôlés, sinon le personnage de l'utilisateur. */
+  /** Controlled tokens, otherwise the user's character. */
   #subjects() {
     const tokens = canvas.tokens?.controlled.map(t => t.document).filter(t => t.actor) ?? [];
     if ( tokens.length ) return tokens.map(token => ({ token }));

@@ -1,15 +1,15 @@
 /**
- * Lecture dnd5e 6 des objets d'un acteur pour la Barre. Champs vérifiés dans la source vendorée
- * (Foundry dnd5e-automation/references/dnd5e-6/src/module) :
- * - activités : item.system.activities (collection), activity.activation.type (config.mjs:998),
- *   activity.requiresSpellSlot, activity.img (data/activity/base-activity.mjs:57) ;
- * - utilisations : { spent, max, value, recovery[].period } (data/shared/uses-field.mjs:20) ;
- * - sorts : system.level, system.method, system.prepared (0 non préparé, 1 préparé, 2 toujours ;
- *   data/item/spell.mjs:52, config.mjs:3235), canPrepare (spell.mjs:193) ;
- * - emplacements : actor.system.spells.<spell1…spell9|pact>.{value, max, level}
- *   (data/actor/templates/creature.mjs:104-139) ;
- * - surcharge : usageConfig.spell.slot = clé d'emplacement (documents/activity/mixin.mjs:487-495).
- * Actions de base du moteur : items portant flags["dnd5e-combat"].basicAction (SPEC §4.1).
+ * dnd5e 6 reading of an actor's items for the Bar. Fields checked in the vendored source
+ * (Foundry dnd5e-automation/references/dnd5e-6/src/module):
+ * - activities: item.system.activities (collection), activity.activation.type (config.mjs:998),
+ *   activity.requiresSpellSlot, activity.img (data/activity/base-activity.mjs:57);
+ * - uses: { spent, max, value, recovery[].period } (data/shared/uses-field.mjs:20);
+ * - spells: system.level, system.method, system.prepared (0 unprepared, 1 prepared, 2 always;
+ *   data/item/spell.mjs:52, config.mjs:3235), canPrepare (spell.mjs:193);
+ * - slots: actor.system.spells.<spell1…spell9|pact>.{value, max, level}
+ *   (data/actor/templates/creature.mjs:104-139);
+ * - override: usageConfig.spell.slot = slot key (documents/activity/mixin.mjs:487-495).
+ * The engine's basic actions: items carrying flags["dnd5e-combat"].basicAction (SPEC §4.1).
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
 import { servedPath } from "../core/icon-pack.mjs";
@@ -38,10 +38,10 @@ export async function loadPackIcons(actions) {
 const TIMED = ["action", "bonus", "reaction"];
 
 /* -------------------------------------------- */
-/*  Références                                  */
+/*  References                                  */
 /* -------------------------------------------- */
 
-/** Référence stockée dans la disposition, relative à l'acteur (ou au monde pour une macro). */
+/** Reference stored in the layout, relative to the actor (or to the world for a macro). */
 export function refOf(doc) {
   if ( !doc ) return null;
   if ( doc.documentName === "Macro" ) return `Macro.${doc.id}`;
@@ -67,7 +67,7 @@ export function resolveRef(actor, ref) {
   return { item };
 }
 
-/** Toutes les références valides de l'acteur (objets et leurs activités). */
+/** All the actor's valid references (items and their activities). */
 export function validRefs(actor) {
   const set = new Set();
   for ( const item of actor?.items ?? [] ) {
@@ -78,7 +78,7 @@ export function validRefs(actor) {
 }
 
 /* -------------------------------------------- */
-/*  Catégories et onglets                       */
+/*  Categories and tabs                         */
 /* -------------------------------------------- */
 
 function hasActivities(item) {
@@ -86,14 +86,14 @@ function hasActivities(item) {
 }
 
 /**
- * Activité qu'on déclenche soi-même. Est passive une activité sans type d'activation (dnd5e 6 en donne une à beaucoup
- * d'aptitudes passives : Régénération, Affinité élémentaire…) ou d'un type que dnd5e marque `passive` (repos, début
- * et fin de tour, rencontre ; config.mjs:1031-1096, lu de même par la fiche PNJ, applications/actor/npc-sheet.mjs:514).
- * Sauf « Spécial », marqué passif lui aussi mais porté par des aptitudes qu'on clique (Fougue, Frappe brutale).
- * 0.20.2 : sans type d'activation, une activité qui dépense les utilisations d'un AUTRE objet (une option d'une réserve commune) se
- * déclenche quand même — Vœu d'hostilité (2024 : « quand vous entreprenez l'action Attaque », sans coût propre) dépense le Conduit
- * divin et restait dans les Passifs, impossible à utiliser. Une aptitude qui ne dépense que ses propres utilisations (Acharnement,
- * Chanceux : le moteur les joue) reste passive.
+ * Activity that one triggers oneself. An activity is passive if it has no activation type (dnd5e 6 gives one to many
+ * passive features: Regeneration, Elemental Affinity…) or a type that dnd5e marks `passive` (rest, start
+ * and end of turn, encounter; config.mjs:1031-1096, read the same way by the NPC sheet, applications/actor/npc-sheet.mjs:514).
+ * Except "Special", also marked passive but carried by features one clicks (Action Surge, Brutal Strike).
+ * 0.20.2: without an activation type, an activity that spends the uses of ANOTHER item (an option of a shared pool) is still
+ * triggered — Vow of Enmity (2024: "when you take the Attack action", no cost of its own) spends Channel
+ * Divinity and stayed in the Passives, impossible to use. A feature that only spends its own uses (Relentless Endurance,
+ * Lucky: the engine plays them) stays passive.
  */
 function spendsUses(activity) {
   const own = activity?.item?.id;
@@ -101,8 +101,8 @@ function spendsUses(activity) {
 }
 
 /**
- * Un acteur piège : type de créature personnalisé « Trap » (les pièges du DMG 2024), ou le token d'un objet du moteur. Ses activités
- * n'ont pas de type d'activation (« Trigger Trap ») mais le MJ les lance à la main : elles vont dans la Barre, pas dans les Passifs.
+ * A trap actor: custom creature type "Trap" (the traps of the 2024 DMG), or the token of an engine object. Its activities
+ * have no activation type ("Trigger Trap") but the GM uses them by hand: they go in the Bar, not in the Passives.
  */
 const TRAP_TYPE = /^(traps?|pièges?)$/i;
 function trapActor(actor) {
@@ -118,12 +118,12 @@ function isActiveActivity(activity) {
   return !CONFIG.DND5E.activityActivationTypes[type]?.passive;
 }
 
-/** Objet qui a au moins une activité qu'on déclenche soi-même. */
+/** Item that has at least one activity one triggers oneself. */
 export function isActiveItem(item) {
   return (item.system.activities ?? []).some(isActiveActivity);
 }
 
-/** Sort utilisable sans préparation, ou préparé. */
+/** Spell usable without preparation, or prepared. */
 export function isSpellReady(item) {
   if ( item.type !== "spell" ) return true;
   if ( item.system.level === 0 ) return true;
@@ -131,27 +131,27 @@ export function isSpellReady(item) {
 }
 
 /**
- * Onglet où va un objet : "common" (actions de base, armes), "class" (sorts, aptitudes),
- * "items" (consommables et autres objets à activité), "passives" (aptitude sans activité qu'on déclenche) ou null.
+ * Tab an item goes to: "common" (basic actions, weapons), "class" (spells, features),
+ * "items" (consumables and other items with an activity), "passives" (feature with no activity one triggers) or null.
  */
 export function tabOf(item) {
-  // 0.20.2 : la copie d'un sort que dnd5e garde pour une activité « cast » (Ennemi juré → Marque du chasseur, objet magique) — la
-  // fiche de dnd5e la cache ; la Barre en faisait une seconde case « non préparé ».
+  // 0.20.2: the copy of a spell that dnd5e keeps for a "cast" activity (Favored Enemy → Hunter's Mark, magic item) — the
+  // dnd5e sheet hides it; the Bar made a second "unprepared" cell out of it.
   if ( item?.getFlag?.("dnd5e", "cachedFor") ) return null;
   if ( isBasicAction(item) ) return "common";
   if ( !hasActivities(item) ) return ["feat", "spell"].includes(item.type) ? "passives" : null;
   if ( item.type === "weapon" ) return "common";
   if ( item.type === "spell" ) return "class";
-  // Aptitude dont aucune activité ne se déclenche : rien à cliquer dans la Barre (demande du 2026-10-03). Les objets
-  // ne sont pas concernés : une lampe porte une activité sans type d'activation et doit rester.
+  // Feature with no triggerable activity: nothing to click in the Bar (request of 2026-10-03). Items
+  // are not concerned: a lamp carries an activity without activation type and must stay.
   if ( (item.type === "feat") && !isActiveItem(item) ) return "passives";
   if ( item.type === "spell" || item.type === "feat" ) return "class";
   return "items";
 }
 
 /**
- * Entrées à placer automatiquement dans la vue par défaut (SPEC §5.6) : actions de base, armes
- * équipées, sorts prêts, aptitudes à activité, consommables.
+ * Entries to place automatically in the default view (SPEC §5.6): basic actions, equipped
+ * weapons, ready spells, features with an activity, consumables.
  * @returns {{ref: string, container: string}[]}
  */
 export function autoEntries(actor) {
@@ -160,13 +160,13 @@ export function autoEntries(actor) {
   for ( const item of items ) {
     const tab = tabOf(item);
     if ( !tab || tab === "passives" ) continue;
-    // Une arme naturelle (Attaque à mains nues du Moine, griffes…) n'est jamais « équipée » : elle ne se tient pas en main.
-    // Vu en jeu le 2026-10-10 : le Moine n'avait aucune attaque dans sa Barre.
+    // A natural weapon (the Monk's Unarmed Strike, claws…) is never "equipped": it is not held in hand.
+    // Seen in game on 2026-10-10: the Monk had no attack in their Bar.
     if ( item.type === "weapon" && !item.system.equipped && (item.system.type?.value !== "natural") ) continue;
     if ( item.type === "spell" && !isSpellReady(item) ) continue;
     out.push({ ref: `Item.${item.id}`, container: tab });
   }
-  // Sorts par niveau, puis nom : la Classe se lit comme un grimoire.
+  // Spells by level, then name: the Class tab reads like a grimoire.
   return out.sort((a, b) => spellOrder(actor, a.ref) - spellOrder(actor, b.ref));
 }
 
@@ -175,7 +175,7 @@ function spellOrder(actor, ref) {
   return item?.type === "spell" ? 1 + item.system.level : 0;
 }
 
-/** Références (objets et activités) de ce qui n'a pas sa place dans la vue par défaut (aptitudes passives). */
+/** References (items and activities) of what does not belong in the default view (passive features). */
 export function inactiveRefs(actor) {
   const set = new Set();
   for ( const item of actor?.items ?? [] ) {
@@ -186,7 +186,7 @@ export function inactiveRefs(actor) {
   return set;
 }
 
-/** Références d'un onglet généré (tout ce qui s'y range, prêt ou non). */
+/** References of a generated tab (everything that goes there, ready or not). */
 export function tabRefs(actor, tab) {
   const items = [...(actor?.items ?? [])].filter(i => tabOf(i) === tab);
   items.sort((a, b) => {
@@ -198,8 +198,8 @@ export function tabRefs(actor, tab) {
 }
 
 /**
- * Nom de l'onglet Classe : les classes de l'acteur (« Clerc », « Clerc / Guerrier »). En forme animale, le
- * nom de la forme (dnd5e nomme l'acteur « Druide (Loup) » et lui donne une « Temporary Class »).
+ * Name of the Class tab: the actor's classes ("Clerc", "Clerc / Guerrier"). In animal form, the
+ * name of the form (dnd5e names the actor "Druide (Loup)" and gives it a "Temporary Class").
  */
 export function classLabel(actor) {
   if ( actor?.isPolymorphed ) {
@@ -211,10 +211,10 @@ export function classLabel(actor) {
 }
 
 /* -------------------------------------------- */
-/*  Ressources                                  */
+/*  Resources                                   */
 /* -------------------------------------------- */
 
-/** Emplacements de sorts de l'acteur (ceux qu'il a). */
+/** The actor's spell slots (those they have). */
 export function slotsOf(actor) {
   const spells = actor?.system?.spells ?? {};
   const out = [];
@@ -227,7 +227,7 @@ export function slotsOf(actor) {
   return out.sort((a, b) => (a.level - b.level) || (a.pact ? 1 : -1));
 }
 
-/** L'acteur a-t-il des sorts mineurs ? (pour afficher le filtre) */
+/** Does the actor have cantrips? (to show the filter) */
 export function hasCantrips(actor) {
   return !!actor?.items.some(i => i.type === "spell" && i.system.level === 0);
 }
@@ -246,8 +246,8 @@ function usesOf(doc) {
 }
 
 /**
- * Ressources de classe : aptitudes à utilisations limitées qui se récupèrent au repos (Conduit divin,
- * Ki, Inspiration bardique…). Déduites des objets, pas d'une liste en dur (SPEC §5.4).
+ * Class resources: features with limited uses that are recovered on a rest (Channel Divinity,
+ * Ki, Bardic Inspiration…). Deduced from the items, not from a hard-coded list (SPEC §5.4).
  */
 export function classResources(actor) {
   const out = [];
@@ -261,22 +261,22 @@ export function classResources(actor) {
 }
 
 /* -------------------------------------------- */
-/*  Case                                        */
+/*  Cell                                        */
 /* -------------------------------------------- */
 
 /**
- * Enchantements appliqués à un objet (Arme élémentaire, Arme magique, Pacte de la lame…) : effets de type
- * « enchantment » posés sur l'objet (`ActiveEffect5e#isAppliedEnchantment`, documents/active-effect.mjs:163 ;
- * `EnchantmentData#isApplied` = `transfer` sur un objet, data/active-effect/enchantment.mjs:50).
- * @returns {string[]}  Noms des enchantements actifs.
+ * Enchantments applied to an item (Elemental Weapon, Magic Weapon, Pact of the Blade…): effects of type
+ * "enchantment" placed on the item (`ActiveEffect5e#isAppliedEnchantment`, documents/active-effect.mjs:163;
+ * `EnchantmentData#isApplied` = `transfer` on an item, data/active-effect/enchantment.mjs:50).
+ * @returns {string[]}  Names of the active enchantments.
  */
 export function enchantmentsOf(item) {
   return (item?.effects ?? []).filter(e => e.isAppliedEnchantment && !e.disabled && !e.isSuppressed).map(e => e.name);
 }
 
 /**
- * L'activité de ce sort que la Barre lance avec l'emplacement choisi (core/cells.mjs `castActivity`), ou null. Lu comme dnd5e :
- * `requiresSpellSlot && consumption.spellSlot` pour l'emplacement, `activation.type` pour le temps d'incantation.
+ * The activity of this spell that the Bar uses with the chosen slot (core/cells.mjs `castActivity`), or null. Read like dnd5e:
+ * `requiresSpellSlot && consumption.spellSlot` for the slot, `activation.type` for the casting time.
  * @param {Item} item
  * @returns {object|null}
  */
@@ -288,11 +288,11 @@ export function castActivityOf(item) {
 }
 
 /**
- * Modèle d'affichage d'une case.
+ * Display model of a cell.
  * @param {Actor} actor
  * @param {string} ref
  * @param {object} ctx   { slots, multi }
- *   `reasons` : clés DDU.Reason.* propres à la case ; `issues` : phrases du moteur (tour, budget, états), déjà traduites.
+ *   `reasons`: DDU.Reason.* keys specific to the cell; `issues`: sentences from the engine (turn, budget, conditions), already translated.
  */
 export function cellView(actor, ref, ctx) {
   const r = resolveRef(actor, ref);
@@ -301,48 +301,48 @@ export function cellView(actor, ref, ctx) {
     return { ref, kind: "macro", name: r.macro.name, img: r.macro.img, cost: null, reasons: [], issues: [], spellLevel: null };
   }
   const { item } = r;
-  if ( item.getFlag?.("dnd5e", "cachedFor") ) return null;   // 0.20.2 : copie de sort d'une activité « cast » (voir tabOf)
+  if ( item.getFlag?.("dnd5e", "cachedFor") ) return null;   // 0.20.2: spell copy of a "cast" activity (see tabOf)
   const activity = r.activity ?? item.system.activities?.contents?.[0] ?? null;
   const type = activity?.activation?.type ?? null;
-  // 0.19.2 : le coût que le moteur fera payer (Observateur : Chercher par une action Bonus), sinon l'activation de la donnée.
-  // 0.25.3 : avec les raisons, en un seul calcul du moteur (`cellStateOf`).
+  // 0.19.2: the cost the engine will charge (Observant: Search as a Bonus Action), otherwise the activation in the data.
+  // 0.25.3: with the reasons, in a single engine computation (`cellStateOf`).
   const engineState = cellStateOf(activity);
   const engineCost = engineState.cost;
   const cost = TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : (type ? "other" : null);
   const isSpell = item.type === "spell";
   const spellLevel = isSpell ? item.system.level : null;
-  // 0.16.5 : une zone déjà posée à déplacer (Rayon de lune) ne dépense pas d'emplacement — ni grisée, ni tiroir des niveaux.
+  // 0.16.5: an area already placed, to be moved (Moonbeam), spends no slot — neither greyed out nor a level drawer.
   const moves = movableZoneOf(activity);
-  // 0.19.1 : comme dnd5e (`requiresSpellSlot && consumption.spellSlot`), une activité qui ne dépense pas d'emplacement n'en
-  // demande pas — l'« Incantation gratuite (1/jour) » d'Initié à la magie grisait le sort chez un Moine sans emplacement. Une
-  // case d'objet n'est grisée que si aucune de ses activités ne se lance sans emplacement (utilisations comprises).
+  // 0.19.1: like dnd5e (`requiresSpellSlot && consumption.spellSlot`), an activity that spends no slot asks for
+  // none — the "free casting (1/day)" of Magic Initiate greyed out the spell on a Monk without slots. An
+  // item cell is only greyed out if none of its activities can be used without a slot (uses included).
   const leveled = !moves && isSpell && spellLevel > 0;
   const acts = item.system.activities?.contents ?? [];
-  // L'activité « forward » que dnd5e crée pour une incantation gratuite (SpellConfigurationData#applySpellChanges) relance le sort
-  // sans emplacement (ForwardActivity#use : `spellSlot: false`) et dépense les utilisations de l'objet.
+  // The "forward" activity that dnd5e creates for a free casting (SpellConfigurationData#applySpellChanges) recasts the spell
+  // without a slot (ForwardActivity#use: `spellSlot: false`) and spends the item's uses.
   const slotted = a => !!(a?.requiresSpellSlot && a.consumption?.spellSlot) && (a.type !== "forward");
   const spent = u => (u?.max > 0) && (u.value <= 0);
   const itemSpent = a => (a?.consumption?.targets ?? []).some(t => t.type === "itemUses" && !t.target) && spent(usesOf(item));
   const free = a => !slotted(a) && !spent(usesOf(a)) && !itemSpent(a);
-  // 0.20.2 : une incantation gratuite, c'est une activité qui LANCE le sort sans emplacement — la « forward » de dnd5e, ou une activité
-  // à utilisations limitées (les siennes ou celles de l'objet). Les activités sans emplacement d'un sort en cours (« Dégâts bonus de
-  // marque », « Déplacer la marque » de Marque du chasseur) n'en sont pas : elles laissaient la case active sans emplacement, et le clic
-  // ne faisait rien (dnd5e refusait le lancement).
+  // 0.20.2: a free casting is an activity that CASTS the spell without a slot — dnd5e's "forward", or an activity
+  // with limited uses (its own or the item's). The slot-less activities of an ongoing spell (Hunter's Mark's "Dégâts bonus de
+  // marque", "Déplacer la marque") are not: they left the cell active without a slot, and the click
+  // did nothing (dnd5e refused the casting).
   const limited = a => (usesOf(a)?.max > 0) || (a?.consumption?.targets ?? []).some(t => (t.type === "itemUses") && !t.target);
   const freeCast = a => free(a) && ((a.type === "forward") || limited(a));
-  // Le sort déjà en cours (concentration sur lui) : ses activités sans emplacement servent (déplacer la marque).
-  // Lancé par un autre objet (Ennemi juré), la concentration porte sur la copie du sort que dnd5e crée : même identifiant.
+  // The spell already ongoing (concentration on it): its slot-less activities are used (move the mark).
+  // Cast by another item (Favored Enemy), the concentration bears on the spell copy dnd5e creates: same identifier.
   const running = isSpell && Array.from(item.actor?.concentration?.items ?? []).some(i => (i === item)
     || (!!item.system.identifier && (i.system?.identifier === item.system.identifier)));
-  // 0.20.0 : un sort que le moteur lancera en rituel d'office (hors combat, sans emplacement — même non préparé avec Savoir rituel,
-  // moteur §139) n'est grisé ni « non préparé » ni « pas d'emplacement », et n'ouvre pas le tiroir des niveaux.
+  // 0.20.0: a spell the engine will cast as a ritual by itself (out of combat, without a slot — even unprepared with Ritual Adept,
+  // engine §139) is neither greyed out nor "unprepared" nor "no slot", and does not open the level drawer.
   const ritualCast = isSpell && !!activity && (ritualOf(r.activity ?? activity) === "ritual");
   const needsSlot = !ritualCast && !running && leveled && (r.activity ? slotted(r.activity)
     : acts.length ? (acts.some(slotted) && !acts.some(freeCast)) : !!CONFIG.DND5E.spellcasting[item.system.method]?.slots);
   const castsWithSlot = leveled && (r.activity ? slotted(r.activity) : acts.some(slotted));
   const uses = usesOf(r.activity) ?? usesOf(item) ?? (r.activity ? null : usesOf(activity));
-  // 0.20.1 : une arme compte aussi (javelines, dagues) — lancée ou lâchée par darsh-loot, la dernière reste sur la fiche à 0 et la case
-  // la lançait encore. Pas une arme naturelle (Attaque à mains nues, griffes).
+  // 0.20.1: a weapon counts too (javelins, daggers) — thrown or dropped by darsh-loot, the last one stays on the sheet at 0 and the cell
+  // still threw it. Not a natural weapon (Unarmed Strike, claws).
   const counted = (item.type === "consumable") || ((item.type === "weapon") && (item.system.type?.value !== "natural"));
   const quantity = counted ? (item.system.quantity ?? null) : null;
   const unprepared = isSpell && !ritualCast && !isSpellReady(item);
@@ -352,8 +352,8 @@ export function cellView(actor, ref, ctx) {
     // §72: a spell weapon's attack (Flame Blade) shows the spell's icon, not the generic one of its attack activity.
     img: packIcons.get(basicActionOf(item)) ?? ((r.activity && !spellWeaponsOf(actor).some(w => (w.itemId === item.id) && (w.activityId === r.activity.id)) && r.activity.img) || item.img),
     cost, spellLevel, needsSlot, uses, quantity, unprepared, moves,
-    // §50 : une incantation gratuite reste (Fidèle destrier : Appel de destrier 1/repos long) — le clic passe par le choix d'activité
-    // de dnd5e, où le moteur la prend (son §230), au lieu du tiroir des niveaux qui dépense un emplacement.
+    // §50: a free casting stays (Faithful Steed: Find Steed 1/long rest) — the click goes through dnd5e's activity
+    // choice, where the engine takes it (its §230), instead of the level drawer which spends a slot.
     freeCast: leveled && !running && !r.activity && acts.some(freeCast),
     canUpcast: !ritualCast && castsWithSlot && !!item.system.canScale,
     ritualCast,
@@ -362,33 +362,33 @@ export function cellView(actor, ref, ctx) {
     equipped: item.system.equipped ?? null,
     basic: isBasicAction(item),
     enchantments: enchantmentsOf(item),
-    // 0.18.0 : torche, lampe, lanterne, bougie — allumée ou non, temps restant (moteur, SPEC §121).
+    // 0.18.0: torch, lamp, lantern, candle — lit or not, time left (engine, SPEC §121).
     light: carriedLightOf(item)
   };
-  // 0.35.0 : le moteur (≥ son §410) juge lui-même emplacements, utilisations, quantité et préparation, et le clic ouvre sa fenêtre
-  // « Utiliser quand même » : ses raisons suffisent (les nôtres les doublaient). Moteur plus ancien : les nôtres.
+  // 0.35.0: the engine (≥ its §410) judges slots, uses, quantity and preparation itself, and the click opens its "Utiliser
+  // quand même" window: its reasons are enough (ours duplicated them). Older engine: ours.
   view.reasons = engineState.resources ? [] : reasonsFor({ ...view, slots: ctx.slots });
   view.issues = engineState.issues ?? [];
-  // Attaques multiples ouvertes par le moteur ce tour : ce qui reste à jouer, ce qui n'a plus rien.
+  // Multiattack opened by the engine this turn: what remains to be played, what has nothing left.
   view.multi = ctx.multi?.left.has(item.uuid) ? "left" : ctx.multi?.spent.has(item.uuid) ? "spent" : null;
   view.upcast = view.canUpcast ? upcastOptions(ctx.slots, spellLevel) : [];
   return view;
 }
 
 /* -------------------------------------------- */
-/*  Armes                                       */
+/*  Weapons                                     */
 /* -------------------------------------------- */
 
 /**
- * 0.20.3 : le mode « main secondaire » de l'arme selon dnd5e (une arme Légère : « offhand », « thrown-offhand » pour une arme de
- * lancer), ou null — une arme sans ce mode ne fait pas d'attaque de main secondaire.
+ * 0.20.3: the weapon's "off-hand" mode according to dnd5e (a Light weapon: "offhand", "thrown-offhand" for a thrown
+ * weapon), or null — a weapon without this mode makes no off-hand attack.
  */
 export function offhandMode(item) {
   const modes = (item?.system?.attackModes ?? []).map(m => m.value);
   return modes.includes("offhand") ? "offhand" : modes.includes("thrown-offhand") ? "thrown-offhand" : null;
 }
 
-/** Armes de l'acteur pour le premier remplissage des jeux d'armes. */
+/** The actor's weapons for the first filling of the weapon sets. */
 export function weaponsOf(actor) {
   return (actor?.items ?? []).filter(i => i.type === "weapon").map(i => ({
     ref: `Item.${i.id}`,
@@ -397,19 +397,19 @@ export function weaponsOf(actor) {
   }));
 }
 
-/** Bascules de jeu d'armes en cours, par acteur : chacune attend la précédente. */
+/** Weapon set switches in progress, per actor: each one waits for the previous one. */
 const equipping = new WeakMap();
 
 /**
- * Passer d'un jeu d'armes à l'autre : équipe les objets du jeu choisi, déséquipe ceux des autres jeux
- * (seulement eux : le reste de l'équipement n'est pas touché). Une seule mise à jour groupée.
- * §52 : N jeux ; `released` — des références sorties du jeu actif (retirées, remplacées) : déséquipées aussi.
- * L'une après l'autre pour un même acteur : les objets ne changent ici qu'au retour du serveur, et une bascule calculée avant ce
- * retour comparait à l'état d'avant — elle n'envoyait rien, et la première restait seule (jeu 1 affiché, jeu 2 en main).
+ * Switch from one weapon set to another: equips the items of the chosen set, unequips those of the other sets
+ * (only them: the rest of the equipment is not touched). A single batched update.
+ * §52: N sets; `released` — references taken out of the active set (removed, replaced): unequipped too.
+ * One after the other for the same actor: the items only change here when the server answers, and a switch computed before that
+ * answer compared with the earlier state — it sent nothing, and the first one stayed alone (set 1 displayed, set 2 in hand).
  */
 export function equipWeaponSet(actor, sets, active, options={}) {
   const run = () => equipNow(actor, sets, active, options);
-  // Un échec de la précédente ne retient pas la suivante ; chaque appelant ne voit que le sien.
+  // A failure of the previous one does not hold back the next; each caller only sees its own.
   const step = (equipping.get(actor) ?? Promise.resolve()).then(run, run);
   equipping.set(actor, step);
   return step;
@@ -442,14 +442,14 @@ export function pairOf(actor) {
   };
 }
 
-/** §52 : une arme à deux mains (propriété « two » de dnd5e) — elle prend les deux mains d'un jeu. */
+/** §52: a two-handed weapon (dnd5e "two" property) — it takes both hands of a set. */
 export function isTwoHanded(item) {
   return (item?.type === "weapon") && (item.system.properties?.has?.("two") === true);
 }
 
 /**
- * §52 : ce qu'on peut mettre dans un jeu d'armes, pour la fenêtre de configuration : les armes (sans l'attaque à mains nues ni les
- * actions de base que le moteur pose) et les boucliers ; `extra(item)` en ajoute d'autres (une source de lumière portée). Par nom.
+ * §52: what can be put in a weapon set, for the configuration window: the weapons (without the unarmed strike or the
+ * basic actions the engine places) and shields; `extra(item)` adds others (a carried light source). By name.
  */
 export function weaponSetCandidates(actor, extra=() => false) {
   return (actor?.items?.contents ?? Array.from(actor?.items ?? []))

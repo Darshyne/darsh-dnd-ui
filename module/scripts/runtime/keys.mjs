@@ -1,13 +1,13 @@
 /**
- * Raccourcis clavier (SPEC §8.4), modifiables dans « Configurer les contrôles » de Foundry.
- * Chaque raccourci ne « prend » la touche (retour true) que s'il a quelque chose à faire ; sinon la touche
- * garde son rôle dans le cœur (client/helpers/interaction/client-keybindings.mjs) :
- * - 1 – 0 : cases de l'onglet Personnalisé, avant les macros du cœur (`executeMacro`, DEFERRED, :654) ;
- *   une case vide laisse passer la macro ;
- * - T : épingle l'infobulle de la case survolée ; sinon le ciblage du cœur (`target`, :411) ;
- * - F : jeu d'armes suivant (Maj+F : précédent, §52), sauf pendant une règle ou un glisser de token (`rulerWaypoint`, :647).
- * Jamais Échap ni Entrée (le moteur de combat les écoute pour sa visée). Aucune touche pour Fin du tour
- * (décision de l'utilisateur, SPEC §11).
+ * Keyboard shortcuts (SPEC §8.4), editable in Foundry's "Configure Controls".
+ * Each shortcut only "takes" the key (returns true) if it has something to do; otherwise the key
+ * keeps its core role (client/helpers/interaction/client-keybindings.mjs):
+ * - 1 – 0: cells of the Custom tab, before the core macros (`executeMacro`, DEFERRED, :654);
+ *   an empty cell lets the macro through;
+ * - T: pins the tooltip of the hovered cell; otherwise the core targeting (`target`, :411);
+ * - F: next weapon set (Shift+F: previous, §52), except during a ruler or a token drag (`rulerWaypoint`, :647).
+ * Never Escape or Enter (the combat engine listens to them for its aiming). No key for End turn
+ * (user decision, SPEC §11).
  */
 import { CUSTOM_KEYS } from "../apps/bar.mjs";
 import { MODULE_ID } from "../shared.mjs";
@@ -21,7 +21,7 @@ export function openLayoutMode() {
   return true;
 }
 
-/** Actions de base du moteur qu'on peut lier à une touche (aucune par défaut : Foundry prend déjà beaucoup de lettres). */
+/** The engine's basic actions that can be bound to a key (none by default: Foundry already takes many letters). */
 const BASIC_ACTIONS = ["dash", "disengage", "dodge", "hide", "search", "help", "ready", "escape"];
 
 const KEY_CODES = {
@@ -37,8 +37,8 @@ export function registerKeys(getBarOutsideLayout) {
 
   CUSTOM_KEYS.forEach((key, i) => {
     game.keybindings.register(MODULE_ID, `customSlot${i + 1}`, {
-      // Une clé par case, sans variable : au hook init les traductions ne sont pas chargées (le cœur les charge juste après), un
-      // nom mis en forme ici restait la clé brute et « Configurer les contrôles » affichait douze fois le texte avec « {n} ».
+      // One key per cell, without variable: at the init hook the translations are not loaded (the core loads them right after), a
+      // name formatted here stayed the raw key and "Configure Controls" showed the text with "{n}" twelve times.
       name: `DDU.Keys.CustomSlot${i + 1}`,
       hint: "DDU.Keys.CustomSlotHint",
       editable: [{ key: KEY_CODES[key] }],
@@ -61,13 +61,13 @@ export function registerKeys(getBarOutsideLayout) {
     editable: [{ key: "KeyF" }],
     precedence: PRIORITY,
     onDown: () => {
-      // Pendant une mesure ou un glisser de token, F pose un point de passage (cœur) : on laisse faire.
+      // During a measurement or a token drag, F sets a waypoint (core): leave it be.
       if ( canvas.ready && (canvas.controls?.ruler?.active || canvas.tokens?._draggedToken) ) return false;
       return !!getBar()?.swapWeapons();
     }
   });
 
-  // §52 : le jeu d'armes précédent (F : le suivant), Maj+F par défaut.
+  // §52: the previous weapon set (F: the next one), Shift+F by default.
   game.keybindings.register(MODULE_ID, "prevWeapons", {
     name: "DDU.Keys.PrevWeapons",
     hint: "DDU.Keys.PrevWeaponsHint",
@@ -79,7 +79,7 @@ export function registerKeys(getBarOutsideLayout) {
     }
   });
 
-  // §51 : replier / déplier la Barre. Aucune touche par défaut, comme les actions de base.
+  // §51: fold / unfold the Bar. No default key, like the basic actions.
   game.keybindings.register(MODULE_ID, "toggleBar", {
     name: "DDU.Keys.ToggleBar",
     hint: "DDU.Keys.ToggleBarHint",
