@@ -152,7 +152,7 @@ describe("populate", () => {
   });
   it("conteneur plein : l'entrée attend", () => {
     let l = setRows(emptyLayout(), 1);
-    l = resize(l, "items", "class", -1);         // items : 1 colonne
+    l = resize(l, "items", "class", -1);         // items: 1 column
     l = place(l, "items", 0, "Item.full");
     const { layout, changed } = populate(l, [{ ref: "Item.potion", container: "items" }]);
     expect(changed).toBe(false);

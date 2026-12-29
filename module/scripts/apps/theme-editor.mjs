@@ -1,9 +1,9 @@
 /**
- * L'éditeur de couleurs du HUD (SPEC §45), ouvert par le bouton des réglages du module « Couleurs de l'interface ».
+ * The HUD colour editor (SPEC §45), opened by the module settings button "Couleurs de l'interface".
  *
- * On part d'un thème (livré, personnel, ou de la table), on règle chaque couleur (teinte + opacité) en voyant le HUD changer
- * aussitôt, puis on l'applique, l'enregistre sous un nom, l'exporte en JSON ou en importe un. Fermer sans appliquer remet le
- * thème en vigueur. Le MJ peut en faire le thème de la table (copié dans la bibliothèque de la table s'il est personnel).
+ * One starts from a theme (shipped, personal, or the table's), sets each colour (hue + opacity) seeing the HUD change
+ * at once, then applies it, saves it under a name, exports it as JSON or imports one. Closing without applying restores the
+ * theme in force. The GM can make it the table's theme (copied into the table's library if it is personal).
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { GROUPS, PRESETS, PRESET_IDS, TOKENS, activeTheme, exportTheme, fullColors, importTheme, joinColor, splitColor, systemTheme }
@@ -23,12 +23,12 @@ export class ThemeEditor extends ApplicationV2 {
     position: { width: 520, height: 680 }
   };
 
-  /** Le thème de départ (id du sélecteur), les couleurs en cours, et « Avancé ». */
+  /** The starting theme (selector id), the colours being edited, and "Avancé". */
   #source = null;
   #colors = null;
   #advanced = false;
 
-  /** Le thème d'un id du sélecteur : `{ name, colors, custom, world }`. */
+  /** The theme of a selector id: `{ name, colors, custom, world }`. */
   #themeOf(id) {
     const state = themeState();
     // « Follow the table »: the table's HUD theme, itself the suite's when the GM picked none here.
@@ -135,7 +135,7 @@ export class ThemeEditor extends ApplicationV2 {
     });
   }
 
-  /** Repartir d'un thème du sélecteur (rien n'est enregistré). */
+  /** Start again from a theme of the selector (nothing is saved). */
   #pick(id) {
     this.#source = id;
     const theme = this.#themeOf(id);
@@ -145,14 +145,14 @@ export class ThemeEditor extends ApplicationV2 {
     this.render();
   }
 
-  /** Les couleurs en cours diffèrent-elles du thème de départ ? */
+  /** Do the colours being edited differ from the starting theme? */
   #edited() {
     const base = fullColors(this.#themeOf(this.#source).colors);
     return TOKENS.some(t => splitColor(base[t.key]).hex + splitColor(base[t.key]).alpha
       !== splitColor(this.#colors[t.key]).hex + splitColor(this.#colors[t.key]).alpha);
   }
 
-  /** Appliquer : le thème de départ s'il n'a pas été retouché, sinon d'abord l'enregistrer sous un nom. */
+  /** Apply: the starting theme if it has not been touched, otherwise first save it under a name. */
   async #apply() {
     if ( this.#edited() ) return this.#saveAs({ andApply: true });
     await chooseTheme(this.#source);
@@ -224,11 +224,11 @@ export class ThemeEditor extends ApplicationV2 {
     this.#pick(id);
   }
 
-  /** MJ : ce thème devient celui de la table (un thème personnel ou retouché est d'abord copié dans la bibliothèque de la table). */
+  /** GM: this theme becomes the table's (a personal or modified theme is first copied into the table's library). */
   async #setTable() {
     const theme = this.#themeOf(this.#source);
     let id = this.#source;
-    if ( !id ) return;   // « suivre la table » : rien à changer
+    if ( !id ) return;   // "follow the table": nothing to change
     if ( this.#edited() || (theme.custom && !theme.world) ) {
       const name = this.#edited() ? await this.#ask(loc("Theme.SetTable"), theme.name) : theme.name;
       if ( !name ) return;
@@ -241,7 +241,7 @@ export class ThemeEditor extends ApplicationV2 {
   }
 
   _onClose(options) {
-    // Fermer sans appliquer : on revient au thème en vigueur.
+    // Close without applying: back to the theme in force.
     applyTheme();
     this.#source = null;
     super._onClose?.(options);

@@ -1,13 +1,13 @@
 /**
- * La présélection du combattant actif à chaque tour (runtime/frieze.mjs, SPEC §48). Pur.
+ * The preselection of the active combatant at each turn (runtime/frieze.mjs, SPEC §48). Pure.
  */
 
-/** Les choix du MJ (réglage de monde `friezeAutoSelectGM`). */
+/** The GM's choices (world setting `friezeAutoSelectGM`). */
 export const GM_SELECT_MODES = Object.freeze(["none", "npc", "all"]);
 
 /**
- * Le token dont c'est le tour doit-il être sélectionné sur ce client ? Le MJ suit son réglage (`none` / `npc` : seulement un
- * combattant sans joueur propriétaire / `all`) ; un joueur, sa case `friezeAutoSelect`, pour ses seuls combattants.
+ * Must the token whose turn it is be selected on this client? The GM follows their setting (`none` / `npc`: only a
+ * combatant without a player owner / `all`); a player, their `friezeAutoSelect` checkbox, for their own combatants only.
  * @param {{isGM: boolean, gmMode: string, playerOn: boolean, isOwner: boolean, isNPC: boolean}} state
  */
 export function autoSelectsTurn({ isGM, gmMode, playerOn, isOwner, isNPC }) {

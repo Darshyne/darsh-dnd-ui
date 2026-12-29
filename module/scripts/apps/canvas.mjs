@@ -1,11 +1,11 @@
 /**
- * Plateau : tracé du chemin adouci, déplacement des tokens adouci, caméra qui suit son token.
+ * Scene: softened path drawing, softened token movement, camera that follows its token.
  *
- * Rien n'est patché : on passe par les points d'extension que le cœur prévoit — la classe de règle
- * des tokens (`CONFIG.Token.rulerClass`, une sous-classe de celle du système) et les options
- * d'animation par défaut de chaque action de déplacement (`CONFIG.Token.movement.actions[*]
- * .getAnimationOptions`, client/game.mjs:825). Purement visuel et local à chaque client : aucun
- * document n'est écrit, le moteur de combat (qui lit `_source`) n'en voit rien.
+ * Nothing is patched: it goes through the extension points the core provides — the token ruler
+ * class (`CONFIG.Token.rulerClass`, a subclass of the system's) and the default animation options
+ * of each movement action (`CONFIG.Token.movement.actions[*]
+ * .getAnimationOptions`, client/game.mjs:825). Purely visual and local to each client: no
+ * document is written, the combat engine (which reads `_source`) sees nothing of it.
  */
 import { setting } from "../shared.mjs";
 import { pathStyleOf, rulerShown, DOT_SIZE } from "../core/path-style.mjs";
@@ -13,7 +13,7 @@ import { segmentPlan } from "../core/motion.mjs";
 import { settled, smoothDamp2D, viewAhead } from "../core/camera.mjs";
 
 /* -------------------------------------------- */
-/*  Tracé du chemin                             */
+/*  Path drawing                                */
 /* -------------------------------------------- */
 
 const TEXTURE_SIZE = 128;
@@ -21,9 +21,9 @@ let softTexture = null;
 let dotTexture = null;
 
 /**
- * Pastille blanche aux bords fondus, teintée ensuite par la couleur de la case (vert / jaune / rouge
- * de dnd5e). Une seule petite texture pour toute la partie : le coût de dessin reste celui du cœur,
- * un polygone par case.
+ * White patch with faded edges, then tinted with the square's colour (dnd5e's green / yellow / red).
+ * A single small texture for the whole session: the drawing cost stays the core's,
+ * one polygon per square.
  */
 function cellTexture() {
   if ( softTexture?.valid ) return softTexture;
@@ -40,8 +40,8 @@ function cellTexture() {
 }
 
 /**
- * §49 : un petit rond blanc au centre de la case, d'un tiers de sa hauteur (`DOT_SIZE`), le bord à peine adouci. Teinté comme la
- * pastille ; la texture couvre la case entière, transparente hors du rond.
+ * §49: a small white dot in the centre of the square, a third of its height (`DOT_SIZE`), the edge barely softened. Tinted like the
+ * patch; the texture covers the whole square, transparent outside the dot.
  */
 function dotCellTexture() {
   if ( dotTexture?.valid ) return dotTexture;
@@ -58,8 +58,8 @@ function dotCellTexture() {
 }
 
 /**
- * Habille le style de case que rend la règle du système (couleur selon la vitesse, dnd5e
- * module/canvas/ruler.mjs:74) : même couleur, pastille fondue (`soft`) ou petit rond (`dots`, §49) à la place de l'aplat (`flat`).
+ * Dresses the square style that the system's ruler returns (colour by speed, dnd5e
+ * module/canvas/ruler.mjs:74): same colour, faded patch (`soft`) or small dot (`dots`, §49) instead of the flat fill (`flat`).
  */
 function soften(style, offset) {
   const kind = pathStyleOf(setting("softPath"));
@@ -80,21 +80,21 @@ function soften(style, offset) {
   const s = TEXTURE_SIZE;
   return {
     ...style,
-    // Un petit rond se voit moins qu'une case pleine : plus opaque.
+    // A small dot shows less than a full square: more opaque.
     alpha: (kind === "dots") ? Math.min(1, style.alpha * 1.6) : style.alpha * 0.85,
     texture: (kind === "dots") ? dotCellTexture() : cellTexture(),
     matrix: new PIXI.Matrix((maxX - minX) / s, 0, 0, (maxY - minY) / s, minX, minY)
   };
 }
 
-/** À l'étape `setup` : le système a posé sa classe de règle à son `init` (dnd5e.mjs:86). */
+/** At the `setup` step: the system set its ruler class at its `init` (dnd5e.mjs:86). */
 export function installRuler() {
   const Base = CONFIG.Token.rulerClass;
   if ( !Base ) return;
   CONFIG.Token.rulerClass = class DarshTokenRuler extends Base {
     /**
-     * Hors combat, ni chemin ni règle : chemin, tirets et étiquettes suivent cette visibilité
-     * (client/canvas/placeables/tokens/ruler.mjs:181). L'outil « Règle » de mesure est une autre classe.
+     * Out of combat, neither path nor ruler: path, dashes and labels follow this visibility
+     * (client/canvas/placeables/tokens/ruler.mjs:181). The measuring "Ruler" tool is another class.
      * @override — client/canvas/placeables/tokens/base-ruler.mjs:79
      */
     get isVisible() {
@@ -111,32 +111,32 @@ export function installRuler() {
 }
 
 /**
- * Un combat lancé qui a au moins un combattant sur la scène affichée. Un combat lancé mais vide, ou sans
- * scène et sans combattant ici, ne compte pas : le suivi de combat n'en montre rien (cas trouvé dans `dnd-6`).
+ * A started combat that has at least one combatant on the displayed scene. A started but empty combat, or one without a
+ * scene and without a combatant here, does not count: the combat tracker shows nothing of it (case found in `dnd-6`).
  */
 function inCombat() {
   const id = canvas.scene?.id;
   return game.combats.some(c => c.started && c.combatants.some(cb => (cb.sceneId ?? cb.token?.parent?.id) === id));
 }
 
-/** Redessine les règles affichées (changement de réglage, début ou fin de combat). */
+/** Redraws the displayed rulers (setting change, start or end of combat). */
 export function refreshRulers() {
   if ( !canvas.ready ) return;
   for ( const token of canvas.tokens.placeables ) token.renderFlags.set({ refreshRuler: true, refreshState: true });
 }
 
 /* -------------------------------------------- */
-/*  Déplacement des tokens                      */
+/*  Token movement                              */
 /* -------------------------------------------- */
 
-/** Durée de la montée en vitesse et du freinage (ms). */
+/** Duration of the speed-up and of the braking (ms). */
 const RAMP = 260;
 
-/** Plan par déplacement : clé = l'objet `document.movement` de l'opération (gelé, un par mise à jour). */
+/** Plan per movement: key = the operation's `document.movement` object (frozen, one per update). */
 const plans = new WeakMap();
 
 /**
- * Durée d'un tronçon à vitesse constante, comme le cœur la calcule
+ * Duration of a segment at constant speed, as the core computes it
  * (client/canvas/placeables/token.mjs:2232, `#getMovementAnimationDuration`).
  */
 function linearDuration(from, to, speed) {
@@ -149,9 +149,9 @@ function linearDuration(from, to, speed) {
 }
 
 /**
- * Les tronçons tels que le cœur les anime : chaque point franchi, sauf les intermédiaires non
- * explicites (client/canvas/placeables/token.mjs:3698). Les arrêts ajoutés pour les régions qui
- * écoutent l'entrée/sortie d'animation ne sont pas reproduits : dans ce cas, pas d'adoucissement.
+ * The segments as the core animates them: every crossed point, except the non-explicit
+ * intermediate ones (client/canvas/placeables/token.mjs:3698). The stops added for regions that
+ * listen to animation entry/exit are not reproduced: in that case, no softening.
  */
 function buildPlan(document, movement, original) {
   const object = document.object;
@@ -165,7 +165,7 @@ function buildPlan(document, movement, original) {
   for ( const waypoint of movement.passed.waypoints ) {
     if ( waypoint.intermediate && !waypoint.explicit ) continue;
     const base = original[waypoint.action]?.(document) ?? {};
-    if ( base.duration !== undefined ) return null;   // action sans animation (téléportation…)
+    if ( base.duration !== undefined ) return null;   // action without animation (teleport…)
     let speed = (forced ?? base.movementSpeed ?? CONFIG.Token.movement.defaultSpeed) * (base.speedMultiplier ?? 1);
     if ( waypoint.terrain instanceof foundry.data.TerrainData ) speed /= Math.min(waypoint.terrain.difficulty, 10);
     if ( !(speed > 0) || !Number.isFinite(speed) ) return null;
@@ -173,24 +173,24 @@ function buildPlan(document, movement, original) {
     from = waypoint;
   }
   if ( !lengths.length ) return null;
-  // Suite d'un déplacement encore en cours : pas de nouveau départ arrêté. D'autres tronçons à venir : pas de freinage.
+  // Continuation of a movement still in progress: no new standing start. Further segments to come: no braking.
   const accel = !object.animationContexts?.has(object.movementAnimationName);
   const decel = movement.state !== "pending";
   return { steps: segmentPlan(lengths, RAMP, { accel, decel }), next: 0 };
 }
 
 /**
- * À l'`init`, après celui du système (dnd5e pose les siennes à son `init`, dnd5e.mjs:278) : le cœur gèle
- * ces objets avant `setup` (client/game.mjs:812, `#initializeMovementActions`).
+ * At `init`, after the system's (dnd5e sets its own at its `init`, dnd5e.mjs:278): the core freezes
+ * these objects before `setup` (client/game.mjs:812, `#initializeMovementActions`).
  *
- * Enveloppe les options d'animation par défaut de chaque action de déplacement. Le cœur les demande
- * une fois par tronçon, dans l'ordre du chemin (client/canvas/placeables/token.mjs:2124) : on y ajoute
- * la durée et la courbe du tronçon. Les options données explicitement par l'appelant gardent la main.
+ * Wraps the default animation options of each movement action. The core asks for them
+ * once per segment, in path order (client/canvas/placeables/token.mjs:2124): the segment's duration
+ * and easing are added there. The options given explicitly by the caller keep priority.
  */
 export function installMotion() {
   const original = {};
   for ( const [action, config] of Object.entries(CONFIG.Token.movement.actions) ) {
-    // Pas encore de fonction : celle que le cœur poserait (client/game.mjs:825), sur le multiplicateur déclaré.
+    // No function yet: the one the core would set (client/game.mjs:825), on the declared multiplier.
     const { speedMultiplier = 1 } = config;
     const base = config.getAnimationOptions ?? (() => ({ speedMultiplier }));
     if ( typeof base !== "function" ) continue;
@@ -218,17 +218,17 @@ export function installMotion() {
 }
 
 /* -------------------------------------------- */
-/*  Caméra                                      */
+/*  Camera                                      */
 /* -------------------------------------------- */
 
-/** Temps de réponse de la caméra (s) : elle part et freine en douceur. */
+/** Camera response time (s): it starts and brakes gently. */
 const CAMERA_SMOOTH_TIME = 0.45;
-/** Vitesse maximale de la caméra, en cases par seconde : loin du token, elle met le temps qu'il faut. */
+/** Maximum camera speed, in squares per second: far from the token, it takes the time it needs. */
 const CAMERA_MAX_CELLS_PER_SECOND = 9;
-/** Écart (px du monde) entre la vue et la dernière position posée au-delà duquel on considère que le joueur a bougé la vue. */
+/** Gap (world px) between the view and the last set position beyond which the player is considered to have moved the view. */
 const CAMERA_USER_PAN = 2;
 
-/** Le suivi en cours : un seul à la fois, réutilisé quand le token repart (la vitesse est gardée, pas d'à-coup). */
+/** The follow in progress: only one at a time, reused when the token moves again (speed is kept, no jolt). */
 let follow = null;
 
 function stopFollow() {
@@ -237,19 +237,19 @@ function stopFollow() {
   follow = null;
 }
 
-/** L'arrivée d'un déplacement : le dernier point encore à parcourir (une marche du moteur passe case par case), sinon sa destination. */
+/** The arrival of a movement: the last point still to be covered (an engine walk goes square by square), otherwise its destination. */
 function goalOf(document, movement) {
   const last = movement.pending?.waypoints?.at(-1) ?? movement.destination;
   return document.getCenterPoint(last);
 }
 
 /**
- * À chaque image. Deux modes :
- * - `follow` : la vue rejoint le centre AFFICHÉ du token (sa position animée, pas sa destination), par un ressort amorti à
- *   vitesse plafonnée (core/camera.mjs) ;
- * - `hold` : la vue est plus près de l'arrivée que le token — elle attend (en freinant si elle bougeait), le token vient
- *   vers elle ; dès qu'il est au moins aussi près de l'arrivée qu'elle, elle le suit (elle avance avec lui, sans reculer).
- * Le suivi cesse quand c'est fini, quand le joueur déplace la vue lui-même, ou quand le token disparaît.
+ * At each frame. Two modes:
+ * - `follow`: the view joins the DISPLAYED centre of the token (its animated position, not its destination), through a damped spring with
+ *   a capped speed (core/camera.mjs);
+ * - `hold`: the view is closer to the arrival than the token — it waits (braking if it was moving), the token comes
+ *   towards it; as soon as the token is at least as close to the arrival as the view, the view follows it (moves forward with it, never back).
+ * The follow stops when it is over, when the player moves the view themselves, or when the token disappears.
  */
 function followTick() {
   const f = follow;
@@ -260,7 +260,7 @@ function followTick() {
   if ( Math.hypot(pivot.x - f.position.x, pivot.y - f.position.y) > CAMERA_USER_PAN ) return stopFollow();
   const moving = (f.document.movement?.state === "pending") || (performance.now() - f.lastMove < 400);
   const center = object.center;
-  // Le token a rattrapé la vue (ou s'est arrêté) : elle le suit.
+  // The token has caught up with the view (or stopped): the view follows it.
   if ( (f.mode === "hold") && (!moving || !viewAhead(f.position, center, f.goal)) ) f.mode = "follow";
   const target = (f.mode === "hold") ? f.position : center;
   const dt = Math.min(canvas.app.ticker.deltaMS / 1000, 0.1);
@@ -269,19 +269,19 @@ function followTick() {
   f.velocity = step.velocity;
   if ( Math.hypot(step.position.x - f.position.x, step.position.y - f.position.y) > 0.01 ) {
     canvas.pan({ x: step.position.x, y: step.position.y });
-    // `pan` arrondit et borne la vue : on repart de ce qu'il a réellement posé.
+    // `pan` rounds and clamps the view: start again from what it actually set.
     f.position = { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y };
   }
   if ( (f.mode === "follow") && !moving && settled(f.position, center, f.velocity, { distance: 2 }) ) stopFollow();
 }
 
 /**
- * Suit le token qui se déplace (voir `followTick`).
- * Joueur : ses propres tokens, quel que soit celui qui les déplace. MJ : le token qu'il contrôle et
- * déplace lui-même.
+ * Follows the moving token (see `followTick`).
+ * Player: their own tokens, whoever moves them. GM: the token they control and
+ * move themselves.
  * @param {TokenDocument} document
- * @param {object} movement   Le déplacement (hook `moveToken`).
- * @param {User} user         Qui l'a lancé.
+ * @param {object} movement   The movement (`moveToken` hook).
+ * @param {User} user         Who started it.
  */
 export function followToken(document, movement, user) {
   if ( !setting("cameraFollow") || !canvas.ready || (document.parent !== canvas.scene) ) return;
@@ -295,7 +295,7 @@ export function followToken(document, movement, user) {
   if ( follow && (follow.document === document) ) {
     follow.lastMove = performance.now();
     follow.position = pivot;
-    // Nouvelle arrivée (un autre clic) : on refait le choix, depuis où sont la vue et le token maintenant.
+    // New arrival (another click): choose again, from where the view and the token are now.
     if ( (goal.x !== follow.goal.x) || (goal.y !== follow.goal.y) ) {
       follow.goal = goal;
       follow.mode = viewAhead(pivot, object.center, goal) ? "hold" : "follow";
@@ -309,12 +309,12 @@ export function followToken(document, movement, user) {
 }
 
 /**
- * Chez le client qui lance le déplacement : le cœur recentre lui-même la vue, d'un panoramique rapide, sur un token contrôlé
- * qui bouge hors de l'écran (client/canvas/placeables/token.mjs:4027-4030, `panCanvas`). Quand notre caméra suit ce token,
- * on coupe ce recentrage par l'option prévue (`pan: false`, transmise aux autres clients avec la mise à jour).
+ * On the client that starts the movement: the core itself recentres the view, with a fast pan, on a controlled token
+ * that moves off screen (client/canvas/placeables/token.mjs:4027-4030, `panCanvas`). When our camera follows that token,
+ * this recentring is cut with the provided option (`pan: false`, passed on to the other clients with the update).
  * @param {TokenDocument} document
  * @param {object} changes
- * @param {object} options    Options de la mise à jour (modifiables ici).
+ * @param {object} options    Update options (modifiable here).
  */
 export function quietCorePan(document, changes, options) {
   if ( !setting("cameraFollow") || !["x", "y"].some(k => k in changes) ) return;
@@ -325,7 +325,7 @@ export function quietCorePan(document, changes, options) {
   options.pan = false;
 }
 
-/** Arrêter le suivi (changement de scène, plateau redessiné). */
+/** Stop following (scene change, scene redrawn). */
 export function stopCameraFollow() {
   stopFollow();
 }

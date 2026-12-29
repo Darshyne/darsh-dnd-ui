@@ -1,12 +1,12 @@
 /**
- * Ordre du Groupe, pur (testé par Vitest). L'ordre choisi par le MJ est une liste d'ids ; les membres
- * absents de la liste viennent après, par nom ; le personnage du joueur qui regarde passe en tête.
+ * Order of the Party, pure (tested by Vitest). The order chosen by the GM is a list of ids; members
+ * absent from the list come after, by name; the character of the watching player comes first.
  */
 
 /**
  * @param {{id: string, name: string}[]} members
- * @param {string[]} saved          Ordre enregistré (ids).
- * @param {string|null} firstId     Membre à mettre en tête (le personnage du joueur), ou null.
+ * @param {string[]} saved          Saved order (ids).
+ * @param {string|null} firstId     Member to put first (the player's character), or null.
  * @returns {{id: string, name: string}[]}
  */
 export function orderMembers(members, saved = [], firstId = null) {
@@ -36,10 +36,10 @@ export function mergeOrder(saved = [], fallback = []) {
 }
 
 /**
- * Nouvel ordre enregistré après avoir déplacé un membre.
- * @param {string[]} visible   Ordre affiché (ids), tel que le MJ le voit.
- * @param {string} id          Membre déplacé.
- * @param {number} toIndex     Sa place voulue dans la liste sans lui.
+ * New order saved after moving a member.
+ * @param {string[]} visible   Displayed order (ids), as the GM sees it.
+ * @param {string} id          Moved member.
+ * @param {number} toIndex     Its wanted place in the list without it.
  * @returns {string[]}
  */
 export function moveMember(visible, id, toIndex) {
@@ -50,8 +50,8 @@ export function moveMember(visible, id, toIndex) {
 }
 
 /**
- * Icônes d'effets à montrer à côté d'un portrait : la concentration d'abord, puis les autres ;
- * au-delà de `max`, le reste est compté.
+ * Effect icons to show next to a portrait: concentration first, then the others;
+ * beyond `max`, the rest is counted.
  * @param {{id: string, concentration?: boolean}[]} effects
  * @returns {{shown: object[], rest: object[], more: number}}
  */

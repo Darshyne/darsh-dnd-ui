@@ -1,5 +1,5 @@
 /**
- * Branchement du Groupe sur les hooks du cœur (SPEC §4.3).
+ * Wiring of the Party to the core hooks (SPEC §4.3).
  */
 import { Party } from "../apps/party.mjs";
 import { route } from "./router.mjs";
@@ -30,11 +30,11 @@ export function registerParty() {
     "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"
   ] ) route(hook, "party", redraw);
 
-  // Personnage assigné, couleur du joueur.
+  // Assigned character, player colour.
   route("updateUser", "party", (_user, changes) => {
     if ( ("character" in changes) || ("color" in changes) ) redraw();
   });
-  // Nom, image, propriété, main levée, inspiration ; les PV passent par le portrait seul.
+  // Name, image, ownership, raised hand, inspiration; HP go through the portrait alone.
   route("updateActor", "party", (actor, changes) => {
     if ( ["name", "img", "ownership"].some(k => k in changes)
       || ((actor.type === "group") && foundry.utils.hasProperty(changes, "system.members"))
@@ -49,12 +49,12 @@ export function registerParty() {
     if ( foundry.utils.hasProperty(changes, ENGINE_FLAGS) || ("initiative" in changes) ) redraw();
   });
   route("updateToken", "party", (_t, changes) => {
-    // actorId : transformation (la forme remplace le personnage dans la colonne).
+    // actorId: transformation (the form replaces the character in the column).
     if ( ["name", "texture", "actorLink", "flags", "actorId"].some(k => k in changes) ) redraw();
   });
   route("hoverToken", "party", (token, hovered) => party?.onTokenHover(token, hovered));
-  // Issue #35 : qui la table attend (moteur §381) — le sablier seul, sans redessin.
+  // Issue #35: who the table is waiting for (engine §381) — the hourglass alone, without redraw.
   route(AWAITING_HOOK, "party: awaiting", () => party?.markAwaited());
-  // Les outils de scène changent de hauteur avec la couche active : la colonne peut passer du bord à côté d'eux.
+  // The scene tools change height with the active layer: the column can move from the edge to next to them.
   route("renderSceneControls", "party", () => requestAnimationFrame(() => party?.place()));
 }

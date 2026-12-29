@@ -1,10 +1,10 @@
 /**
- * La Frise : ordre du tour en haut de l'écran, en combat seulement (SPEC §7).
+ * The Strip: turn order at the top of the screen, in combat only (SPEC §7).
  *
- * Composant DOM posé dans #ui-top (pas une ApplicationV2 : pas de fenêtre, et les PV se rafraîchissent
- * portrait par portrait sans redessiner la frise). Aucun modèle propre : tout se relit sur le Combat du
- * cœur ; toute modification passe par les méthodes du cœur (rollInitiative, combatant.update, nextTurn…),
- * donc le tracker natif et la Frise restent synchronisés dans les deux sens.
+ * DOM component placed in #ui-top (not an ApplicationV2: no window, and HP refresh
+ * portrait by portrait without redrawing the frieze). No model of its own: everything is read again from the core
+ * Combat; every change goes through the core methods (rollInitiative, combatant.update, nextTurn…),
+ * so the native tracker and the Strip stay in sync both ways.
  */
 import { Portrait } from "./portrait.mjs";
 import { markAwaited } from "./awaiting.mjs";
@@ -20,7 +20,7 @@ import { extFriezeEntries, decorateSlot, extControlsOf, clickControl, friezeMenu
 import { applyDecoration } from "./ext-dom.mjs";
 import { loc, setting } from "../shared.mjs";
 
-/** États montrés en pastille sur le portrait, du plus important au moins important. */
+/** Conditions shown as a badge on the portrait, from most to least important. */
 const STATUS_PRIORITY = [
   "unconscious", "paralyzed", "petrified", "stunned", "incapacitated", "concentrating", "invisible",
   "restrained", "grappled", "frightened", "charmed", "blinded", "prone", "poisoned"
@@ -35,8 +35,8 @@ export class Frieze {
     this.element.className = "ddu-frieze";
     this.element.hidden = true;
     /**
-     * Portraits gardés d'un rendu à l'autre (par combattant) : un redessin (effet posé, tour qui change)
-     * ne doit pas avaler le flash d'un changement de PV — dnd5e pose / retire « en sang » au même moment.
+     * Portraits kept from one render to the next (per combatant): a redraw (effect applied, turn changing)
+     * must not swallow the flash of an HP change — dnd5e adds / removes "bloodied" at the same moment.
      * @type {Map<string, Portrait>}
      */
     this.portraits = new Map();
@@ -46,14 +46,14 @@ export class Frieze {
     this.#listen();
   }
 
-  /** Pose la Frise dans l'interface (une fois, au ready). */
+  /** Places the Strip in the interface (once, at ready). */
   attach() {
     const host = document.getElementById("ui-top") ?? document.getElementById("interface") ?? document.body;
     host.prepend(this.element);
     this.#contextMenu();
   }
 
-  /** Redessin groupé : plusieurs hooks dans la même frame ne coûtent qu'un rendu. */
+  /** Batched redraw: several hooks in the same frame only cost one render. */
   scheduleRender = foundry.utils.debounce(() => this.render(), 30);
 
   get combat() {
@@ -67,7 +67,7 @@ export class Frieze {
     // Other modules may hide entries on this client (api.ext.frieze.registerFilter): display only, the combat is untouched.
     const entries = show ? extFriezeEntries(entriesOf(combat, { hideDefeated: deadMode() === "hide" }), combat) : [];
 
-    // Portraits des combattants partis : détruits ; les autres sont réutilisés par #slot.
+    // Portraits of departed combatants: destroyed; the others are reused by #slot.
     const keep = new Set(entries.map(e => e.combatant.id));
     for ( const [id, p] of this.portraits ) {
       if ( keep.has(id) && p.token === (entries.find(e => e.combatant.id === id).combatant.token ?? null) ) continue;
@@ -107,15 +107,15 @@ export class Frieze {
     this.#keepActiveVisible(track);
   }
 
-  /** L'observateur qui dit si la case active déborde de la piste (voir `#keepActiveVisible`). */
+  /** The observer that tells whether the active cell overflows the track (see `#keepActiveVisible`). */
   #activeWatch = null;
 
   /**
-   * Garder le combattant actif visible quand la frise déborde — sans mise en page forcée. `scrollIntoView` appelé ici, juste après
-   * avoir remplacé les cases, obligeait le navigateur à refaire toute la mise en page de l'interface à chaque dessin de la Frise
-   * (mesuré en jeu : 316 ms sur 376 passés dans `render` pendant un combat de trois créatures). Un `IntersectionObserver` répond
-   * après la mise en page que le navigateur fait de toute façon : la piste n'est déplacée que si la case active n'y est pas en
-   * entier.
+   * Keep the active combatant visible when the Strip overflows — without a forced layout. `scrollIntoView` called here, right after
+   * replacing the cells, forced the browser to redo the whole interface layout at each drawing of the Strip
+   * (measured in game: 316 ms of 376 spent in `render` during a fight with three creatures). An `IntersectionObserver` answers
+   * after the layout the browser does anyway: the track is only moved if the active cell is not entirely
+   * in it.
    */
   #keepActiveVisible(track) {
     this.#activeWatch?.disconnect();
@@ -133,7 +133,7 @@ export class Frieze {
     this.#activeWatch.observe(active);
   }
 
-  /** Issue #35 : le sablier sur la case de qui la table attend (moteur §381), sans redessiner la Frise. */
+  /** Issue #35: the hourglass on the cell of whoever the table is waiting for (engine §381), without redrawing the Strip. */
   markAwaited() {
     markAwaited(this.element, ".ddu-frieze__slot");
   }
@@ -154,7 +154,7 @@ export class Frieze {
       if ( color === "hostile" ) li.dataset.camp = "hostile";
       else if ( color ) li.style.setProperty("--ddu-faction-color", color);
     }
-    // Issue #35 : le sablier se pose par le token (ou l'acteur) du combattant.
+    // Issue #35: the hourglass is placed through the combatant's token (or actor).
     if ( combatant.tokenId ) li.dataset.tokenId = combatant.tokenId;
     if ( combatant.actorId ) li.dataset.actorId = combatant.actorId;
     li.classList.toggle("ddu-frieze__slot--active", active);
@@ -168,12 +168,12 @@ export class Frieze {
       portrait.label = nameFor(combatant);
       portrait.img = combatant.img || null;
       portrait.showDeathSavesToEveryone = setting("friezeDeathSavesPublic");
-      portrait.refresh();   // flash seulement si les PV ont vraiment changé
+      portrait.refresh();   // flash only if the HP really changed
     } else {
       portrait = new Portrait({
         token: combatant.token, actor: combatant.actor, shape: "card", showSide: true, label: nameFor(combatant),
         showDeathSavesToEveryone: setting("friezeDeathSavesPublic"),
-        // 2026-11-06 : un évènement de l'initiative du moteur (piège, action d'antre) n'a ni token ni acteur : son image.
+        // 2026-11-06: an event of the engine's initiative (trap, lair action) has neither token nor actor: its image.
         img: combatant.img || null, where: "frieze"
       });
       portrait.element.classList.add("ddu-portrait--frieze");
@@ -190,7 +190,7 @@ export class Frieze {
       li.append(s);
     }
 
-    // Initiative : pastille pour le MJ (cliquable) et pendant le lancer ; ailleurs dans l'infobulle.
+    // Initiative: badge for the GM (clickable) and during the roll; elsewhere in the tooltip.
     const hasInit = Number.isFinite(combatant.initiative);
     if ( hasInit && (game.user.isGM || !combat.started) && initiativeVisible(combatant, this.#initOpts) ) {
       const init = document.createElement("span");
@@ -253,8 +253,8 @@ export class Frieze {
         + `${budget.attacksLeft ? ` <span>${esc(loc("Budget.Attacks", { n: budget.attacksLeft }))}</span>` : ""}</span>`);
     }
     const actor = combatant.actor;
-    // Les PV comme le portrait les montre à ce spectateur (réglage « PV des créatures vus par les joueurs ») : la frise masque
-    // l'emplacement des chiffres du portrait, l'infobulle les donne — palier écrit en mode paliers.
+    // HP as the portrait shows them to this viewer (setting "PV des créatures vus par les joueurs"): the Strip hides
+    // the portrait's number slot, the tooltip gives them — written tier in tier mode.
     const health = actor ? healthOf(actor) : null;
     if ( health && (game.user.isGM || combatant.isOwner || !combatant.hidden) ) {
       const view = veilFor(health, healthPolicyFor(actor, setting("enemyHealth")));
@@ -322,7 +322,7 @@ export class Frieze {
   }
 
   /* -------------------------------------------- */
-  /*  Gestes                                      */
+  /*  Gestures                                    */
   /* -------------------------------------------- */
 
   #combatantOf(target) {
@@ -340,7 +340,7 @@ export class Frieze {
     el.addEventListener("pointerover", event => this.#onHover(event, true), { passive: true });
     el.addEventListener("pointerout", event => this.#onHover(event, false), { passive: true });
 
-    // Glisser-déposer du MJ pour réordonner.
+    // GM drag and drop to reorder.
     el.addEventListener("dragstart", event => {
       const li = event.target.closest?.(".ddu-frieze__slot");
       if ( !li || !game.user.isGM ) return;
@@ -392,7 +392,7 @@ export class Frieze {
       case "extControl": return clickControl(actionEl.dataset.extId, combat, event);
     }
 
-    // Clic sur un portrait : prendre le contrôle de son token si on le possède, puis centrer la vue.
+    // Click on a portrait: take control of its token if owned, then centre the view.
     if ( !combatant || !tokenVisible(combatant) ) return;
     const token = combatant.token.object;
     if ( combatant.isOwner ) token.control({ releaseOthers: true });
@@ -408,7 +408,7 @@ export class Frieze {
     this.highlighted = null;
     this.hoveredId = entering ? li?.dataset.combatantId ?? null : null;
     if ( entering && li ) {
-      // Surbrillance du token, comme le tracker natif (combat-tracker.mjs:555-564).
+      // Token highlight, like the native tracker (combat-tracker.mjs:555-564).
       const combatant = this.combat?.combatants.get(this.hoveredId);
       const token = combatant?.token?.object;
       if ( token && tokenVisible(combatant) && token._canHover(game.user, event) ) {
@@ -419,7 +419,7 @@ export class Frieze {
     this.#updateCaption();
   }
 
-  /** Survol d'un token sur le canevas : surligner son portrait (sens inverse). */
+  /** Hovering a token on the canvas: highlight its portrait (the other way round). */
   onTokenHover(token, hovered) {
     if ( this.element.hidden ) return;
     const combatant = this.combat?.getCombatantsByToken?.(token.document)?.[0]
@@ -451,7 +451,7 @@ export class Frieze {
       this.render();
     };
     input.addEventListener("keydown", event => {
-      // Entrée / Échap ne remontent pas : le moteur les écoute pour sa visée (SPEC §8.4).
+      // Enter / Escape do not bubble up: the engine listens to them for its aiming (SPEC §8.4).
       if ( event.key === "Enter" ) { event.preventDefault(); event.stopPropagation(); commit(true); }
       else if ( event.key === "Escape" ) { event.preventDefault(); event.stopPropagation(); commit(false); }
     });
@@ -483,11 +483,11 @@ export class Frieze {
     const from = order.findIndex(c => c.id === id);
     const target = order.findIndex(c => c.id === li.dataset.combatantId);
     if ( from < 0 || target < 0 ) return;
-    let to = side === "before" ? target : target + 1;   // place dans la liste d'origine
-    if ( from < to ) to -= 1;                           // … puis sans l'élément déplacé
+    let to = side === "before" ? target : target + 1;   // place in the original list
+    if ( from < to ) to -= 1;                           // … then without the moved element
     const updates = reorder(order, id, to);
     if ( !updates.length ) return;
-    // Le cœur garde le combattant actif sur lui-même (Combatant._preUpdateOperation, combatant.mjs:249).
+    // The core keeps the active combatant on itself (Combatant._preUpdateOperation, combatant.mjs:249).
     await combat.updateEmbeddedDocuments("Combatant", updates.map(u => ({ _id: u.id, initiative: u.initiative })));
   }
 
@@ -555,7 +555,7 @@ export class Frieze {
     };
   }
 
-  /** À l'entrée en combat : la valeur d'initiative au-dessus de chaque tête (BG3), sur ce client. */
+  /** On entering combat: the initiative value above each head (BG3), on this client. */
   announceInitiative(combat) {
     if ( !setting("friezeInitiativeText") || !canvas.ready ) return;
     for ( const combatant of combat.turns ) {

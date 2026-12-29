@@ -29,7 +29,7 @@ export class BarPopups {
     pop.style.bottom = `${b.bottom - a.top + 6}px`;
     this.bar.popup = pop;
     this.#muteTooltips(true);
-    // Les clics dans le tiroir passent par #onClick (data-action) : il est dans la Barre.
+    // Clicks in the drawer go through #onClick (data-action): it is in the Bar.
   }
 
   close() {
@@ -80,9 +80,9 @@ export class BarPopups {
   }
 
   /**
-   * Tiroir ouvert : les infobulles du reste de la Barre se taisent. Celle du cœur est un popover, dans la couche
-   * supérieure du navigateur (client/helpers/interaction/tooltip-manager.mjs:272, `showPopover`) : aucun z-index ne la
-   * passe, et celle de la case cliquée, ouverte vers le haut, couvrait le tiroir (demande de l'utilisateur, 2026-10-03).
+   * Drawer open: the tooltips of the rest of the Bar stay quiet. The core's is a popover, in the browser's top
+   * layer (client/helpers/interaction/tooltip-manager.mjs:272, `showPopover`): no z-index gets
+   * above it, and that of the clicked cell, opened upwards, covered the drawer (user request, 2026-10-03).
    */
   #muteTooltips(mute) {
     const keys = ["tooltip", "tooltipHtml", "tooltipText"];
@@ -103,7 +103,7 @@ export class BarPopups {
     }
   }
 
-  /** Issue #31 (moteur) : le tiroir des potions de soins — action Bonus (le soin lancé) ou action (soin maximal). */
+  /** Issue #31 (engine): the healing potion drawer — Bonus Action (healing rolled) or action (maximum healing). */
   openPotion(cell, view, potion) {
     const button = (mode, pip, label) => `<button type="button" data-action="potion" data-mode="${mode}"${potion.available[mode] ? "" : " disabled"}>
       <span class="ddu-pip ddu-pip--${pip}"></span><span>${esc(label)}</span></button>`;
@@ -124,7 +124,7 @@ export class BarPopups {
     this.bar.popupRef = view.ref;
   }
 
-  /** §46 : les entrées d'escalade du moteur, dans un tiroir au-dessus du bouton (la fenêtre « combien de cases » reste la sienne). */
+  /** §46: the engine's climbing entries, in a drawer above the button (the "how many squares" window stays the engine's). */
   openClimbMenu(button, token) {
     const entries = climbEntriesOf(token);
     this.bar.climbEntries = entries;

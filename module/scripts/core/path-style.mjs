@@ -1,16 +1,16 @@
 /**
- * Le tracé des cases du chemin (réglage client `softPath`, apps/canvas.mjs, SPEC §49). Pur.
+ * The drawing of the path squares (client setting `softPath`, apps/canvas.mjs, SPEC §49). Pure.
  */
 
-/** Les choix : aplats du système, pastilles aux bords fondus, petits ronds. */
+/** The choices: the system's flat fills, patches with faded edges, small dots. */
 export const PATH_STYLES = Object.freeze(["flat", "soft", "dots"]);
 
-/** Diamètre d'un petit rond, en part de la hauteur d'une case (demande de l'utilisateur, 2026-10-22). */
+/** Diameter of a small dot, as a share of a square's height (user request, 2026-10-22). */
 export const DOT_SIZE = 1 / 3;
 
 /**
- * Le style lu dans le réglage. Avant la 0.27.0, `softPath` était une case à cocher : vraie → pastilles fondues, fausse → aplats ;
- * une valeur enregistrée alors se relit en booléen ou en texte (« true » / « false »).
+ * The style read from the setting. Before 0.27.0, `softPath` was a checkbox: true → faded patches, false → flat fills;
+ * a value saved back then reads back as a boolean or as text ("true" / "false").
  * @param {unknown} value
  * @returns {"flat"|"soft"|"dots"}
  */
@@ -21,9 +21,9 @@ export function pathStyleOf(value) {
 }
 
 /**
- * La règle d'un token se montre-t-elle ? En combat, ou hors combat si le réglage le demande. Un module de recherche de chemin
- * (Wayfinder) ne dessine rien lui-même : sa route n'a que cette règle pour se voir, alors elle se montre aussi hors combat le
- * temps qu'un déplacement est planifié (le glisser).
+ * Does a token's ruler show? In combat, or out of combat if the setting asks. A pathfinding module
+ * (Wayfinder) draws nothing itself: its route only has this ruler to be seen, so it also shows out of combat while
+ * a movement is being planned (the drag).
  * @param {{base: boolean, always: boolean, inCombat: boolean, pathfinder: boolean, planned: boolean}} facts
  * @returns {boolean}
  */

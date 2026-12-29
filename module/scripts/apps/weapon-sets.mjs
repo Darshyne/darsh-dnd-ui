@@ -1,11 +1,11 @@
 /**
- * §52 : la fenêtre de configuration des jeux d'armes, ouverte par l'engrenage sous les flèches de la Barre (demande de l'utilisateur,
- * 2026-10-24). Tous les jeux de l'acteur montré, un par ligne : la main principale (gauche) et la main secondaire (droite) en icônes,
- * qu'on remplit par glisser-déposer — depuis la réserve en bas de la fenêtre (armes, boucliers, sources de lumière de l'acteur), depuis
- * un autre emplacement, depuis la fiche ou la Barre ; un emplacement lâché sur la réserve se vide. « Prendre » met le jeu en main,
- * la corbeille le vide ; en tête, le nombre de jeux montrés par cet ordinateur (réglage client `weaponSets`). Tout passe par la Barre
- * (`setWeaponSlot`, `selectWeaponSet`) : mêmes règles que le glisser-déposer sur la Barre — main principale d'abord, arme à deux mains,
- * équipement du jeu en main.
+ * §52: the weapon sets configuration window, opened by the cog under the Bar's arrows (user request,
+ * 2026-10-24). All the sets of the displayed actor, one per line: the main hand (left) and the off hand (right) as icons,
+ * filled by drag and drop — from the reserve at the bottom of the window (the actor's weapons, shields, light sources), from
+ * another slot, from the sheet or the Bar; a slot dropped on the reserve is emptied. "Prendre" takes the set in hand,
+ * the bin empties it; at the top, the number of sets shown by this computer (client setting `weaponSets`). Everything goes through the Bar
+ * (`setWeaponSlot`, `selectWeaponSet`): same rules as drag and drop on the Bar — main hand first, two-handed weapon,
+ * equipping of the set in hand.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { resolveRef, isTwoHanded, weaponSetCandidates } from "../adapter/items.mjs";
@@ -25,8 +25,8 @@ export class WeaponSetsConfig extends ApplicationV2 {
   };
 
   /**
-   * La fenêtre ouverte, redessinée quand les jeux ont changé sur la Barre (un dépôt, la touche F) — pas à chaque dessin de la Barre ;
-   * fermée si la Barre montre un autre acteur.
+   * The open window, redrawn when the sets have changed on the Bar (a drop, the F key) — not at each drawing of the Bar;
+   * closed if the Bar shows another actor.
    */
   static refresh(bar) {
     const open = foundry.applications.instances.get(ID);
@@ -46,7 +46,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
     return loc("WeaponSets.Title", { name: this.actor?.name ?? "" });
   }
 
-  /** Ce que la fenêtre montre : les jeux, leur nombre, les objets de l'acteur. */
+  /** What the window shows: the sets, their number, the actor's items. */
   #keyOf() {
     const w = this.bar.layout?.weapons;
     return JSON.stringify([w?.sets, w?.active, w?.temp, w?.wield, this.bar.weaponSetCount, this.actor?.items?.size]);
@@ -125,9 +125,9 @@ export class WeaponSetsConfig extends ApplicationV2 {
       await game.settings.set(MODULE_ID, "weaponSets", Number(ev.currentTarget.value));
       this.render();
     });
-    // Les boutons du contenu seulement : ceux de l'en-tête de la fenêtre (fermer, contrôles) portent aussi un `data-action`, sans
-    // `data-set` — un clic sur la croix vidait le jeu NaN (0.32.1, rapport de bug). L'en-tête n'est pas redessiné : y poser un écouteur à
-    // chaque dessin les empilait.
+    // Only the content's buttons: those of the window header (close, controls) also carry a `data-action`, without
+    // `data-set` — a click on the cross emptied set NaN (0.32.1, bug report). The header is not redrawn: adding a listener to it at
+    // each drawing stacked them up.
     for ( const button of el.querySelectorAll(".ddu-weapon-sets button[data-action][data-set]") ) {
       button.addEventListener("click", async ev => {
         const raw = ev.currentTarget.dataset.set;
@@ -142,11 +142,11 @@ export class WeaponSetsConfig extends ApplicationV2 {
     }
   }
 
-  /** Les gestes de glisser-déposer, posés une fois sur la fenêtre (son contenu est remplacé à chaque dessin, pas elle). */
+  /** The drag and drop gestures, set once on the window (its content is replaced at each drawing, not the window). */
   _onFirstRender() {
     const el = this.element;
-    // Glisser : depuis la réserve ou un emplacement — les données Foundry d'un objet (une fiche les comprend aussi), plus l'emplacement
-    // d'origine pour un emplacement.
+    // Drag: from the reserve or a slot — the Foundry data of an item (a sheet understands them too), plus the slot
+    // of origin for a slot.
     el.addEventListener("dragstart", ev => {
       const from = ev.target.closest?.(".ddu-weapon-sets__slot[draggable], .ddu-weapon-sets__item[draggable]");
       if ( !from ) return;
@@ -180,7 +180,7 @@ export class WeaponSetsConfig extends ApplicationV2 {
     if ( !target || !this.bar.canArrange ) return;
     ev.preventDefault();
     ev.stopPropagation();
-    // Une case glissée depuis la Barre : lâchée ici, elle n'est pas « lâchée hors de la Barre » (qui la retirerait de la grille).
+    // A cell dragged from the Bar: dropped here, it is not "dropped outside the Bar" (which would remove it from the grid).
     this.bar.dropped = true;
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(ev);
     const from = data?.dduWeaponSlot ?? null;

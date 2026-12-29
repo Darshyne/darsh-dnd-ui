@@ -1,9 +1,9 @@
 /**
- * Panneau du bouton d20 (SPEC §5.3 bis) : tests de caractéristique, sauvegardes, compétences,
- * initiative et concentration, lancés par l'API dnd5e 6 de l'acteur (documents/actor/actor.mjs :
+ * Panel of the d20 button (SPEC §5.3 bis): ability checks, saving throws, skills,
+ * initiative and concentration, rolled through the actor's dnd5e 6 API (documents/actor/actor.mjs:
  * rollSkill:1305, rollAbilityCheck:1544, rollSavingThrow:1567, rollConcentration:1764,
- * rollInitiativeDialog:1909). Libellés tirés de CONFIG.DND5E, donc traduits par les modules FR.
- * Maj+clic : sans dialogue ; Alt / Ctrl : avantage / désavantage (lus par le système).
+ * rollInitiativeDialog:1909). Labels taken from CONFIG.DND5E, so translated by the FR modules.
+ * Shift+click: without dialog; Alt / Ctrl: advantage / disadvantage (read by the system).
  */
 import { loc } from "../shared.mjs";
 
@@ -45,7 +45,7 @@ export class D20Panel {
       return `<li><button type="button" class="${prof}" data-roll="save" data-key="${id}">
           <span>${esc(game.i18n.localize(a.label))}</span><b>${signed(data.save?.value ?? data.save ?? data.mod ?? 0)}</b></button></li>`;
     }).join("");
-    // Compétences groupées par caractéristique.
+    // Skills grouped by ability.
     const groups = {};
     for ( const [id, s] of Object.entries(skills) ) {
       const data = sys.skills?.[id];

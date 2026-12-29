@@ -1,12 +1,12 @@
 /**
- * Où vit la disposition de la Barre d'un acteur (SPEC §5.6, « disposition par forme »).
+ * Where an actor's Bar layout lives (SPEC §5.6, "layout per form").
  *
- * Un acteur transformé (Forme sauvage, métamorphose) est un acteur **nouveau à chaque transformation**,
- * qui recopie les flags de l'acteur d'origine (dnd5e 6, documents/actor/actor.mjs:2846-3106 : `flags: o.flags`,
- * `flags.dnd5e.originalActor`, `isPolymorphed`). Sa disposition est donc rangée **sur l'acteur d'origine**,
- * sous une clé propre à la forme (`flags["darsh-dnd-ui"].forms.<clé>`) : on la retrouve à la transformation
- * suivante dans la même forme, et le druide garde la sienne. La disposition recopiée sur l'acteur transformé
- * (celle du druide) est ignorée.
+ * A transformed actor (Wild Shape, polymorph) is a **new actor at each transformation**,
+ * which copies the flags of the original actor (dnd5e 6, documents/actor/actor.mjs:2846-3106: `flags: o.flags`,
+ * `flags.dnd5e.originalActor`, `isPolymorphed`). Its layout is therefore stored **on the original actor**,
+ * under a key specific to the form (`flags["darsh-dnd-ui"].forms.<key>`): it is found again at the next
+ * transformation into the same form, and the druid keeps their own. The layout copied onto the transformed actor
+ * (the druid's) is ignored.
  */
 import { formKey } from "../core/layout.mjs";
 import { MODULE_ID } from "../shared.mjs";
@@ -14,16 +14,16 @@ import { isRevertForm, isBasicAction } from "./engine.mjs";
 
 /**
  * @returns {{host: Actor, key: string|null, form: string|null}}
- *   host : l'acteur qui porte la disposition ; key : la clé de forme (null : acteur ordinaire).
+ *   host: the actor that carries the layout; key: the form key (null: ordinary actor).
  */
 export function layoutHost(actor) {
   if ( !actor?.isPolymorphed ) return { host: actor, key: null, form: null };
   const original = game.actors.get(actor.getFlag("dnd5e", "originalActor"));
   if ( !original ) return { host: actor, key: null, form: null };
-  // Objets neufs (ids neufs) à chaque transformation, vus en jeu — la clé changeait d'une fois à l'autre :
-  // l'action « Reprendre sa forme » et les actions de base du moteur (Foncer, Esquiver…), et la « Temporary
-  // Class » que dnd5e crée pour une forme de PNJ. Les classes décrivent le personnage, pas la forme.
-  // Hors de l'empreinte : elle ne garde que les objets venus de la créature source (ids conservés).
+  // New objects (new ids) at each transformation, seen in game — the key changed from one time to the next:
+  // the "Reprendre sa forme" action and the engine's basic actions (Dash, Dodge…), and the "Temporary
+  // Class" that dnd5e creates for an NPC form. Classes describe the character, not the form.
+  // Outside the fingerprint: it only keeps the objects that came from the source creature (ids kept).
   const posted = i => isRevertForm(i) || isBasicAction(i)
     || ["class", "subclass"].includes(i.type);
   const ids = actor.items.filter(i => !posted(i)).map(i => i.id);

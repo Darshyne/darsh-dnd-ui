@@ -1,6 +1,6 @@
 /**
  * Layout steps A6–A7 (#47), moved out of apps/layout-mode.mjs (no behaviour change) to make room for named layouts (A7b): the
- * layout file's download and reading, and the GM's « Disposition de la table ». A7b: the named layouts' list and dialogs.
+ * layout file's download and reading, and the GM's "Disposition de la table". A7b: the named layouts' list and dialogs.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeLayout } from "../core/layout-table.mjs";
@@ -71,7 +71,7 @@ export function namedOptions(selected) {
     .concat(namedLayouts().map(e => option(e.name, e.name))).join("");
 }
 
-/** A7b: a name asked for (« Enregistrer sous », rename); null when the dialog is closed. */
+/** A7b: a name asked for ("Enregistrer sous", rename); null when the dialog is closed. */
 export function askName(title, value) {
   return dialogs().prompt({ classes: ["dnd5e2"], window: { title: loc(title) }, rejectClose: false,
     content: `<label>${loc("Layout.NameLabel")} <input type="text" name="name" maxlength="${NAME_MAX}" value="${esc(value)}" autofocus></label>`,

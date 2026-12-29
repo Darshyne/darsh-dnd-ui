@@ -1,12 +1,12 @@
 /**
- * La Barre : HUD du bas façon BG3 (SPEC §5).
+ * The Bar: BG3-style bottom HUD (SPEC §5).
  *
- *   [d20] (portrait) [armes] | filtres au-dessus | grille à conteneurs + barres rouges | [verrou + −] (Fin du tour)
- *                            | onglets en dessous                                        |
+ *   [d20] (portrait) [weapons] | filters above         | grid of containers + red bars      | [lock + −] (End turn)
+ *                              | tabs below                                               |
  *
- * Composant DOM posé dans #ui-bottom. Toute action passe par le système : `activity.use()` / `item.use()`
- * (le moteur de combat s'y branche), `combat.nextTurn()`, `actor.shortRest()`… La disposition (cases,
- * largeurs, rangées, jeux d'armes) est un flag de l'acteur, modifié par glisser-déposer.
+ * DOM component placed in #ui-bottom. Every action goes through the system: `activity.use()` / `item.use()`
+ * (the combat engine hooks in there), `combat.nextTurn()`, `actor.shortRest()`… The layout (cells,
+ * widths, rows, weapon sets) is an actor flag, changed by drag and drop.
  */
 import { Portrait } from "./portrait.mjs";
 import { D20Panel } from "./d20.mjs";
@@ -48,7 +48,7 @@ import { MODULE_ID, loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
-/** Touches des 12 premières cases de l'onglet Personnalisé (BG3 : 1 – 0, -, =). */
+/** Keys of the first 12 cells of the Custom tab (BG3: 1 – 0, -, =). */
 export const CUSTOM_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
 export class Bar {
@@ -102,10 +102,10 @@ export class Bar {
   #menus = new BarMenu(this, this.#weapons, this.#tooltips, this.#host);
 
   /* -------------------------------------------- */
-  /*  Données                                     */
+  /*  Data                                        */
   /* -------------------------------------------- */
 
-  /** Acteur montré : le token contrôlé (s'il le possède, ou MJ), sinon son personnage. */
+  /** Displayed actor: the controlled token (if owned, or GM), otherwise their character. */
   #pickActor() {
     const actor = currentActor();
     if ( !actor ) return null;
@@ -114,7 +114,7 @@ export class Bar {
     return actor;
   }
 
-  /** Peut agir et réarranger : propriétaire de l'acteur montré et de celui qui porte la disposition. */
+  /** Can act and rearrange: owner of the displayed actor and of the one carrying the layout. */
   get canEdit() {
     return !!this.actor?.isOwner && (this.host?.host?.isOwner ?? true);
   }
@@ -124,25 +124,25 @@ export class Bar {
   }
 
   /**
-   * Peut changer la disposition des icônes : ni verrou, ni lecture seule. Le verrou fige tout (demande de
-   * l'utilisateur, 2026-09-27) : glisser, déposer, retirer, barres rouges. Utiliser les cases, changer de jeu
-   * d'armes et le nombre de rangées restent libres.
+   * Can change the icon layout: neither lock nor read only. The lock freezes everything (user
+   * request, 2026-09-27): drag, drop, remove, red bars. Using cells, switching weapon
+   * sets and the number of rows remain free.
    */
   get canArrange() {
     return this.canEdit && !this.locked;
   }
 
   /**
-   * Lit la disposition, retire ce qui n'existe plus, place les nouveautés ; enregistre si besoin. Un acteur
-   * transformé a la sienne par forme, rangée sur l'acteur d'origine (adapter/forms.mjs).
+   * Reads the layout, removes what no longer exists, places the new things; saves if needed. A transformed
+   * actor has its own per form, stored on the original actor (adapter/forms.mjs).
    */
   #loadLayout(actor) {
     let layout = normalize(readLayout(this.host));
     let dirty = false;
     const c = cleanup(layout, validRefs(actor));
     if ( c.changed ) { layout = c.layout; dirty = true; }
-    // 0.19.0 : une arme revenue (ramassée, sous un nouvel identifiant) reprend la place qu'elle avait quittée ; équipée si son jeu
-    // est en main (adapter/weapon-return.mjs). Le MJ actif le fait aussi à l'arrivée de l'objet, même sans Barre ouverte.
+    // 0.19.0: a returned weapon (picked up, under a new id) takes back the place it had left; equipped if its set
+    // is in hand (adapter/weapon-return.mjs). The active GM also does it when the item arrives, even without an open Bar.
     const back = restoreLost(layout, validRefs(actor), matcherFor(actor, layout), pairOf(actor));
     if ( back.changed ) {
       layout = back.layout;
@@ -152,7 +152,7 @@ export class Bar {
     if ( layout.v < VERSION ) { layout = withdrawRefs(layout, inactiveRefs(actor)); dirty = true; }
     const p = populate(layout, autoEntries(actor));
     if ( p.changed ) { layout = p.layout; dirty = true; }
-    // 0.20.2 : un objet que son classement a changé d'onglet y part (puis populateTab l'y range).
+    // 0.20.2: an item whose classification moved it to another tab goes there (then populateTab files it).
     const moved = retab(layout, ref => { const item = actor.items.get(ref.split(".")[1]); return item ? tabOf(item) : null; });
     if ( moved.changed ) { layout = moved.layout; dirty = true; }
     for ( const tab of TABS ) {
@@ -169,9 +169,9 @@ export class Bar {
   }
 
   /**
-   * Écriture groupée de la disposition. Tant qu'elle n'est pas partie et revenue, la disposition locale fait
-   * foi : sinon l'`updateActor` d'une écriture précédente relirait un flag plus ancien et annulerait le
-   * dernier geste (bogue vu en jeu : verrou, rangée et barre rouge revenaient en arrière).
+   * Batched write of the layout. As long as it has not gone and come back, the local layout is
+   * authoritative: otherwise the `updateActor` of an earlier write would read back an older flag and undo the
+   * last gesture (bug seen in game: lock, row and red bar went backwards).
    */
   #save(layout) {
     this.pending = true;
@@ -188,7 +188,7 @@ export class Bar {
     }
   }, 250);
 
-  /** Change la disposition : affichage immédiat, écriture groupée. */
+  /** Changes the layout: immediate display, batched write. */
   #update(layout) {
     if ( !this.canEdit || layout === this.layout ) return;
     this.layout = layout;
@@ -211,7 +211,7 @@ export class Bar {
   }
 
   /* -------------------------------------------- */
-  /*  Rendu                                       */
+  /*  Render                                      */
   /* -------------------------------------------- */
 
   render({ keepLayout = false } = {}) {
@@ -221,19 +221,19 @@ export class Bar {
       this.portrait = null;
       this.filter = null;
       this.pending = false;
-      // Calculé une fois par acteur montré : un objet ramassé en forme animale ne doit pas changer de clé.
+      // Computed once per displayed actor: an item picked up in animal form must not change the key.
       this.host = actor ? layoutHost(actor) : null;
-      // §62 (issue #9) : l'onglet retenu pour ce personnage sur ce client (le filtre, lui, repart à zéro).
+      // §62 (issue #9): the tab remembered for this character on this client (the filter, on the other hand, starts from scratch).
       this.tab = this.#restoreTab();
-    } else if ( this.pending ) keepLayout = true;   // une écriture est en route : garder le dernier geste
-    // §58 : le tiroir des PV survit à un rendu du même acteur (ses PV changent pendant la saisie) : rouvert ensuite, saisie gardée.
+    } else if ( this.pending ) keepLayout = true;   // a write is on its way: keep the last gesture
+    // §58: the HP drawer survives a render of the same actor (its HP change while typing): reopened afterwards, input kept.
     const hpDraft = (actor && (actor === this.actor) && (this.popupRef === "hp"))
       ? (this.popup?.querySelector(".ddu-bar__hpinput")?.value ?? "") : null;
     this.actor = actor;
     this.element.hidden = !actor;
     this.#popups.close();
-    // Le panneau du d20 est un enfant de la Barre : le redessin l'enlève de la page. Fermé pour de bon, sinon il se croyait encore
-    // ouvert et le clic suivant sur le d20 « fermait » un panneau déjà parti (il fallait cliquer deux fois).
+    // The d20 panel is a child of the Bar: the redraw removes it from the page. Closed for good, otherwise it believed it was still
+    // open and the next click on the d20 "closed" a panel already gone (two clicks were needed).
     this.d20.close();
     if ( hpDraft !== null ) queueMicrotask(() => this.#hp.reopen(hpDraft));
     if ( !actor ) {
@@ -248,11 +248,11 @@ export class Bar {
     this.extTabs = extTabsOf(actor);
     this.shownTab = (isExtTab(this.tab) && !this.extTabs.some(t => t.key === this.tab)) ? "default" : this.tab;
 
-    // §51 : repliée, seul le bouton pour la déplier reste. L'acteur et la disposition restent chargés : les touches 1 – 0 et la manette
-    // (`pages()`, `use()`) continuent de servir. Repliée, `#views` est vide : `refreshPosition` repasse par ici.
+    // §51: folded, only the button to unfold it remains. The actor and the layout stay loaded: keys 1 – 0 and the gamepad
+    // (`pages()`, `use()`) keep working. Folded, `#views` is empty: `refreshPosition` comes back through here.
     const collapsed = !!setting("barCollapsed");
     this.element.classList.toggle("ddu-bar--collapsed", collapsed);
-    // Tour d'un personnage que l'on joue : la Barre ne s'estompe pas (demande de l'utilisateur, 2026-10-01).
+    // Turn of a character one plays: the Bar does not fade (user request, 2026-10-01).
     this.element.classList.toggle("ddu-bar--turn", ctx.myTurn && this.canEdit);
     if ( collapsed ) {
       this.#views = new Map();
@@ -272,12 +272,12 @@ export class Bar {
       this.#rowControls(),
       this.#endButton(ctx)
     );
-    // §53 : le cercle Repos / Fin du tour se centre sur la hauteur de la grille, qui dépend des rangées affichées (CSS, `.ddu-bar__end`).
+    // §53: the Rest / End turn circle is centred on the grid height, which depends on the rows shown (CSS, `.ddu-bar__end`).
     this.element.style.setProperty("--ddu-grid-rows", String(this.gridRows ?? this.layout.rows));
-    WeaponSetsConfig.refresh(this);   // §52 : la fenêtre des jeux d'armes suit la Barre
+    WeaponSetsConfig.refresh(this);   // §52: the weapon sets window follows the Bar
   }
 
-  /** §51 : repliée, seul ce bouton reste à la place de la Barre (la déplier). Dépliée, il est en tête de `#rowControls`. */
+  /** §51: folded, only this button remains in place of the Bar (to unfold it). Unfolded, it is at the head of `#rowControls`. */
   #collapseToggle() {
     const button = document.createElement("button");
     button.type = "button";
@@ -288,22 +288,22 @@ export class Bar {
     return button;
   }
 
-  /** §51 : replier ou déplier la Barre (réglage client). @returns {boolean} false si aucune Barre n'est affichée. */
+  /** §51: fold or unfold the Bar (client setting). @returns {boolean} false if no Bar is displayed. */
   toggleCollapsed() {
     if ( !this.actor || this.element.hidden ) return false;
     game.settings.set(MODULE_ID, "barCollapsed", !setting("barCollapsed"));
     return true;
   }
 
-  /** Les cases du dernier rendu : `conteneur:index` → { container, index, view } (0.25.2, `refreshPosition`). */
+  /** The cells of the last render: `container:index` → { container, index, view } (0.25.2, `refreshPosition`). */
   #views = new Map();
 
   /**
-   * 0.25.2 : après un déplacement, seul ce qui dépend de la position est recalculé — les raisons de grisé des cases (le moteur, `issues` :
-   * entrer dans un Silence, une antimagie, un nuage qui interdit d'agir), l'anneau de déplacement et les boutons de « Fin du tour »
-   * (escalade, furtivité). Le coût des cases, le rituel, les emplacements et les utilisations ne bougent pas avec un pas : ils sont repris du
-   * dernier rendu. Une case n'est réécrite que si ses raisons ont changé. Le rendu complet coûtait ~45 ms avec trois rangées (dont ~1/3
-   * pour ces raisons), mesuré le 2026-10-18. Rendu complet si l'acteur montré a changé.
+   * 0.25.2: after a move, only what depends on the position is recomputed — the cells' greying reasons (the engine, `issues`:
+   * entering a Silence, an antimagic field, a cloud that forbids acting), the movement ring and the "End turn" buttons
+   * (climbing, stealth). The cells' cost, the ritual, the slots and the uses do not change with a step: they are taken from the
+   * last render. A cell is only rewritten if its reasons have changed. The full render cost ~45 ms with three rows (of which ~1/3
+   * for these reasons), measured on 2026-10-18. Full render if the displayed actor has changed.
    */
   refreshPosition() {
     const actor = setting("bar") ? this.#pickActor() : null;
@@ -372,15 +372,15 @@ export class Bar {
     return box;
   }
 
-  /** Token du personnage de la Barre sur la scène : le contrôlé s'il le porte, sinon le premier. */
+  /** Token of the Bar's character on the scene: the controlled one if it carries them, otherwise the first. */
   #token() {
     const controlled = canvas.tokens?.controlled.find(t => t.actor === this.actor);
     return controlled ?? this.actor?.getActiveTokens?.(false, false)?.[0] ?? null;
   }
 
   /**
-   * Témoin de luminosité (soleil, demi-lune, lune) : calcul et infobulle du moteur (adapter/engine `lightOf`), affiché
-   * si le moteur est là et que son réglage client « Indicateur de lumière » est actif.
+   * Light level indicator (sun, half moon, moon): computation and tooltip from the engine (adapter/engine `lightOf`), shown
+   * if the engine is there and its "Indicateur de lumière" client setting is on.
    */
   #fillLight(el) {
     const state = lightOf(this.#token());
@@ -395,7 +395,7 @@ export class Bar {
     el.setAttribute("aria-label", state.name);
   }
 
-  /** Recalcul du seul témoin de lumière (l'éclairage change souvent : pas de redessin complet). */
+  /** Recomputes the light indicator alone (lighting changes often: no full redraw). */
   refreshLight = foundry.utils.debounce(() => {
     const el = this.element.querySelector(".ddu-bar__light");
     if ( el && this.actor ) this.#fillLight(el);
@@ -501,8 +501,8 @@ export class Bar {
         grid.append(this.#container(c, this.layout.cells[c], columnsOf(this.layout, c), ctx, this.layout.rows));
       });
     } else {
-      // Personnalisé et les onglets : toute la largeur ; un onglet s'allonge avec ce qu'il contient, en gardant
-      // toujours une case libre au bout pour y déposer.
+      // Custom and the tabs: full width; a tab grows with what it contains, always keeping
+      // a free cell at the end to drop into.
       const key = this.shownTab === "custom" ? "custom" : tabContainer(this.shownTab);
       const refs = this.layout.cells[key] ?? [];
       const cols = columnsOf(this.layout, key);
@@ -518,12 +518,12 @@ export class Bar {
   }
 
   /**
-   * @param {string} container   Nom du conteneur ("common", "custom", "tab_class"…).
+   * @param {string} container   Name of the container ("common", "custom", "tab_class"…).
    * @param {(string|null)[]} refs
    * @param {number} cols
    */
   #container(container, refs, cols, ctx, rows) {
-    // Un nombre de rangées entier, sinon celui de la disposition (0.7.0 passait `true` : une seule rangée affichée).
+    // An integer number of rows, otherwise that of the layout (0.7.0 passed `true`: only one row displayed).
     if ( !Number.isInteger(rows) || rows < 1 ) rows = this.layout.rows;
     const box = document.createElement("div");
     box.className = "ddu-bar__container";
@@ -626,7 +626,7 @@ export class Bar {
       ${face}${badges.join("")}</div>`;
   }
 
-  /** Touche affichée sur une case Personnalisé : celle réellement liée dans les contrôles de Foundry. */
+  /** Key shown on a Custom cell: the one actually bound in the Foundry controls. */
   #keyLabel(index) {
     if ( index >= CUSTOM_KEYS.length ) return null;
     const binding = game.keybindings.get(MODULE_ID, `customSlot${index + 1}`)?.[0];
@@ -656,7 +656,7 @@ export class Bar {
     const box = document.createElement("div");
     box.className = "ddu-bar__rows";
     const hidden = this.canEdit ? "" : " hidden";
-    // §51 : replier la Barre — toujours là, même en lecture seule (c'est un réglage de ce client, pas la disposition).
+    // §51: fold the Bar — always there, even when read only (it is a setting of this client, not the layout).
     box.innerHTML = `<button type="button" data-action="collapse" data-tooltip="${esc(loc("Bar.Collapse"))}">
         <i class="fa-solid fa-chevron-down"></i></button>
       <button type="button" data-action="lock" class="${this.layout.locked ? "ddu-on" : ""}"${hidden}
@@ -678,7 +678,7 @@ export class Bar {
           <circle class="ddu-ring__track" cx="50" cy="50" r="${r}"></circle>
           <circle class="ddu-ring__left" cx="50" cy="50" r="${r}" stroke-dasharray="${c * move.ratio} ${c}"></circle>
         </svg>` : "";
-      // Nom selon ce que ce client a le droit de voir (« ??? » pour une créature au nom masqué).
+      // Name according to what this client may see ("???" for a creature with a masked name).
       const current = ctx.combat.combatant;
       const label = ctx.myTurn ? loc("Bar.EndTurn") : loc("Bar.TurnOf", { name: current ? nameFor(current) : "" });
       box.innerHTML = `${ring}<button type="button" class="ddu-end${ctx.myTurn ? "" : " ddu-end--waiting"}"
@@ -686,12 +686,12 @@ export class Bar {
         data-tooltip="${esc(move ? this.#ringLabel(move) : label)}">
         <span>${esc(label)}</span></button>`;
     } else {
-      // 0.23.0 : la Furtivité du moteur (son §183, §185), hors combat — se cacher ; caché, les cônes de vision des créatures vues s'affichent.
+      // 0.23.0: the engine's Stealth (its §183, §185), out of combat — hide; hidden, the vision cones of the seen creatures are shown.
       const token = this.#sceneToken();
       const sneaking = sneakingOf(token);
       const sneak = (sneaking === null) ? "" : `<button type="button" class="ddu-sneak${sneaking ? " ddu-on" : ""}" data-action="sneak"
         ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(sneaking ? "Bar.SneakOff" : "Bar.SneakOn"))}"><i class="fa-solid fa-user-ninja"></i></button>`;
-      // §46 : l'escalade du moteur (son §196) — « Grimper » ouvre les mêmes entrées que son menu (mur, plafond, descendre, lâcher).
+      // §46: the engine's climbing (its §196) — "Grimper" opens the same entries as its menu (wall, ceiling, climb down, let go).
       const climbing = climbOf(token);
       const climb = climbButtonShown(climbing) ? `<button type="button" class="ddu-climb${climbing.climbing ? " ddu-on" : ""}"
         data-action="climb" ${this.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(climbing.climbing ? "Bar.ClimbMenu" : "Bar.Climb"))}">
@@ -704,26 +704,26 @@ export class Bar {
     return box;
   }
 
-  /** Le token de l'acteur de la Barre sur la scène affichée (contrôlé d'abord). */
+  /** The token of the Bar's actor on the displayed scene (controlled first). */
   #sceneToken() {
     const tokens = this.actor?.getActiveTokens?.(false, true)?.filter(t => t.parent === canvas?.scene) ?? [];
     return tokens.find(t => t.object?.controlled) ?? tokens[0] ?? null;
   }
 
-  /** L'infobulle de l'anneau : restant / permis ; en escalade, le coût d'une case (§46). */
+  /** The ring tooltip: left / allowed; when climbing, the cost of one square (§46). */
   #ringLabel(move) {
     const { key, data } = ringTooltip(move, canvas?.scene?.grid?.distance ?? 5);
     return loc(key, data);
   }
 
-  /** Déplacement restant ce tour (anneau), tel que le moteur le compte ; null sans vitesse, sans token ou sans moteur. */
+  /** Movement left this turn (ring), as the engine counts it; null without speed, without a token or without the engine. */
   #movement(ctx) {
     const move = movementOf(ctx.combatant?.token);
     return (move && (move.allowed > 0)) ? move : null;
   }
 
   /* -------------------------------------------- */
-  /*  Gestes                                      */
+  /*  Gestures                                    */
   /* -------------------------------------------- */
 
   #listen() {
@@ -740,8 +740,8 @@ export class Bar {
     });
     el.addEventListener("drop", event => this.#dnd.onDrop(event));
     el.addEventListener("dragend", event => this.#dnd.onEnd(event));
-    // Fermer un tiroir ouvert en cliquant ailleurs (sans rien empêcher : le moteur écoute le canevas).
-    // Alt : infobulle complète tant qu'il est maintenu (Échap et Entrée ne sont jamais écoutés, SPEC §8.4).
+    // Close an open drawer by clicking elsewhere (without preventing anything: the engine listens to the canvas).
+    // Alt: full tooltip while held (Escape and Enter are never listened to, SPEC §8.4).
     document.addEventListener("keydown", event => {
       if ( event.key === "Alt" && !event.repeat ) this.onAltKey(true);
     });
@@ -818,7 +818,7 @@ export class Bar {
     if ( target.classList.contains("ddu-cell") && target.dataset.ref ) return this.#onCellClick(target, event);
   }
 
-  /** §62 : clé de mémoire de l'onglet — l'acteur qui porte la disposition (le druide pour sa forme sauvage). */
+  /** §62: tab memory key — the actor carrying the layout (the druid for their wild shape). */
   #tabKey() {
     return this.host?.host?.id ?? this.actor?.id ?? null;
   }
@@ -849,8 +849,8 @@ export class Bar {
   }
 
   /**
-   * Clic sur une case : sort surchargeable → tiroir des niveaux (BG3 P8), sinon utilisation directe. §50 : un sort qui a encore une
-   * incantation gratuite se lance par dnd5e (`item.use`), où le moteur la choisit ; Maj + clic garde le plus petit emplacement.
+   * Click on a cell: upcastable spell → level drawer (BG3 P8), otherwise direct use. §50: a spell that still has a
+   * free casting goes through dnd5e (`item.use`), where the engine chooses it; Shift + click keeps the smallest slot.
    */
   async #onCellClick(cell, event) {
     const ref = cell.dataset.ref;
@@ -869,8 +869,8 @@ export class Bar {
       if ( handled || (this.actor !== actor) || !cell.isConnected ) return;
     }
     if ( view.freeCast && !event.shiftKey ) return this.#useCell(ref, event);
-    // §63 (moteur §398, issue #31) : la règle maison des potions de soins — action Bonus (jet) ou action (soin maximal), au choix dans un
-    // tiroir quand les deux sont libres. Maj + clic : l'action Bonus, comme sans la règle.
+    // §63 (engine §398, issue #31): the healing potion house rule — Bonus Action (roll) or action (maximum healing), chosen in a
+    // drawer when both are free. Shift + click: the Bonus Action, as without the rule.
     const potion = event.shiftKey ? null : potionOf(view.activity ?? view.primary);
     if ( potion?.ask ) return this.#popups.openPotion(cell, view, potion);
     if ( view.canUpcast && view.upcast.length > 1 && !event.shiftKey ) return this.#popups.openUpcast(cell, view);
@@ -878,9 +878,9 @@ export class Bar {
   }
 
   /**
-   * Utilise une case par le système. Avec `slot`, le dialogue de dnd5e est sauté et l'emplacement choisi
-   * est passé tel quel (`usageConfig.spell.slot`). Alt / Ctrl de l'événement restent lus par le système
-   * et le moteur (avantage / désavantage).
+   * Uses a cell through the system. With `slot`, the dnd5e dialog is skipped and the chosen slot
+   * is passed as is (`usageConfig.spell.slot`). The event's Alt / Ctrl remain read by the system
+   * and the engine (advantage / disadvantage).
    */
   async #useCell(ref, event, slot = null, potionMode = null) {
     this.#popups.close();
@@ -889,25 +889,25 @@ export class Bar {
     if ( r.macro ) return r.macro.execute({ actor: this.actor });
     if ( !this.actor.isOwner ) return;
     const activities = r.item.system.activities;
-    // 0.18.0 : une source de lumière sans activité pour l'allumer (la Torche du Manuel des joueurs n'a que son attaque) — la case
-    // l'allume ou l'éteint par le moteur. Avec une activité « Lumière » (Lampe, Bougie), on l'utilise : son coût d'action compte.
+    // 0.18.0: a light source with no activity to light it (the Player's Handbook Torch only has its attack) — the cell
+    // lights it or puts it out through the engine. With a "Lumière" activity (Lamp, Candle), it is used: its action cost counts.
     if ( !r.activity && carriedLightOf(r.item) && !activities?.some(a => a.type === "utility") ) return toggleLight(r.item);
     let activity = r.activity ?? (activities?.size === 1 ? activities.contents[0] : null);
-    // Niveau choisi dans le tiroir : l'activité qui dépense l'emplacement (Marque du chasseur en a trois,
-    // dont une seule le consomme), sinon dnd5e ouvrirait son choix d'activité et perdrait le niveau. Issue #11 : celle qui a un
-    // temps d'incantation d'abord — une suite sans temps d'incantation laissée à « dépense un emplacement » partait à sa place.
+    // Level chosen in the drawer: the activity that spends the slot (Hunter's Mark has three,
+    // only one of which consumes it), otherwise dnd5e would open its activity choice and lose the level. Issue #11: the one with a
+    // casting time first — a follow-up without casting time left on "spends a slot" was going off in its place.
     if ( slot && !activity ) activity = castActivityOf(r.item);
-    // §65 : par le moteur — un sort refusé par le seul champ antimagie propose « le faire quand même » (adapter/engine.mjs).
+    // §65: through the engine — a spell refused only by the antimagic field offers "do it anyway" (adapter/engine.mjs).
     if ( slot && activity ) return useFromBar(activity, { event, spell: { slot } }, { configure: false });
-    // Issue #31 (moteur) : le choix du tiroir des potions part avec l'utilisation — le moteur ne repose pas la question.
-    // Maj + clic : l'action Bonus de la donnée (pas de tiroir, pas de question).
+    // Issue #31 (engine): the choice from the potion drawer goes with the use — the engine does not ask again.
+    // Shift + click: the Bonus Action of the data (no drawer, no question).
     const engine = potionMode ? { potionMode } : ((event?.shiftKey && potionOf(activity)) ? { potionMode: "bonus" } : null);
     if ( activity ) return useFromBar(activity, { event, ...(engine ? engineUsage(engine) : {}) });
     return useFromBar(r.item, { event });
   }
 
   /**
-   * Clic droit sur un effet actif : le retirer. Sur le portrait (tout entier depuis 2026-11-27) : le tiroir des PV (§58). Cases et armes ont leur
+   * Right-click on an active effect: remove it. On the portrait (all of it since 2026-11-27): the HP drawer (§58). Cells and weapons have their
    * menu (#contextMenu).
    */
   #onRightClick(event) {
@@ -926,7 +926,7 @@ export class Bar {
   }
 
   /* -------------------------------------------- */
-  /*  Infobulles complètes, épinglage, clavier    */
+  /*  Full tooltips, pinning, keyboard            */
   /* -------------------------------------------- */
 
   /** Alt held over a slot: full tooltip (BG3: detailed tooltip key). Alt released, or the window lost: short everywhere. */
@@ -934,14 +934,14 @@ export class Bar {
     return this.#tooltips.altKey(down);
   }
 
-  /** Épingle l'infobulle complète de la case survolée. @returns {boolean} true si une case était survolée. */
+  /** Pins the full tooltip of the hovered cell. @returns {boolean} true if a cell was hovered. */
   pinHovered() {
     return this.#tooltips.pinHovered();
   }
 
   /**
-   * Raccourci d'une case de l'onglet Personnalisé.
-   * @returns {boolean} true si la case existait (sinon la touche garde son rôle dans le cœur : macro).
+   * Shortcut of a cell of the Custom tab.
+   * @returns {boolean} true if the cell existed (otherwise the key keeps its core role: macro).
    */
   useCustomSlot(index, event) {
     if ( !this.actor || this.element.hidden ) return false;
@@ -951,7 +951,7 @@ export class Bar {
     return true;
   }
 
-  /** Raccourci d'une action de base du moteur (clé `basicAction` : dash, dodge…). */
+  /** Shortcut of one of the engine's basic actions (`basicAction` key: dash, dodge…). */
   useBasicAction(key, event) {
     const item = this.actor?.items.find(i => basicActionOf(i) === key);
     if ( !item ) return false;
@@ -959,24 +959,24 @@ export class Bar {
     return true;
   }
 
-  /** Raccourci : passer à l'autre jeu d'armes. */
+  /** Shortcut: switch to the other weapon set. */
   swapWeapons() {
     return this.cycleWeapons(1);
   }
 
-  /** §52 : le jeu d'armes suivant (`delta` 1) ou précédent (-1) dans la rotation de ce client, en boucle. */
+  /** §52: the next (`delta` 1) or previous (-1) weapon set in this client's rotation, looping. */
   cycleWeapons(delta) {
     if ( !this.actor || this.element.hidden || !this.canEdit ) return false;
     this.#weapons.switchTo(cycleWeaponKey(this.layout, delta, this.#weapons.setCount()));
     return true;
   }
 
-  /** §52 : nombre de jeux d'armes montrés par ce client (pour la fenêtre de configuration). */
+  /** §52: number of weapon sets shown by this client (for the configuration window). */
   get weaponSetCount() {
     return this.layout ? this.#weapons.setCount() : 2;
   }
 
-  /** §52 : la fenêtre de configuration de tous les jeux d'armes de l'acteur montré. */
+  /** §52: the configuration window of all the weapon sets of the displayed actor. */
   openWeaponConfig() {
     if ( !this.actor ) return null;
     return new WeaponSetsConfig(this).render({ force: true });
@@ -993,16 +993,16 @@ export class Bar {
     return this.#weapons.update(setWeapon(this.layout, set, hand, null));
   }
 
-  /** §52 : prendre en main un jeu d'armes. */
+  /** §52: take a weapon set in hand. */
   selectWeaponSet(set) {
     return this.#weapons.switchTo(set);
   }
 
   /**
-   * 0.21.0 : la Barre sans souris, pour une autre façon de jouer (manette : une roue d'actions) — ce que la Barre montre, page par
-   * page, sans DOM. Pages : le jeu d'armes actif, la vue par défaut (conteneurs dans l'ordre), Personnalisé, puis les onglets
-   * (sans Passifs, rien n'y est utilisable). Une page vide est omise. Chaque case est celle que dessine #cell : mêmes grisés,
-   * mêmes raisons (traduites), mêmes niveaux de surcharge.
+   * 0.21.0: the Bar without a mouse, for another way of playing (gamepad: an action wheel) — what the Bar shows, page by
+   * page, without DOM. Pages: the active weapon set, the default view (containers in order), Custom, then the tabs
+   * (without Passives, nothing there is usable). An empty page is omitted. Each cell is the one #cell draws: same greying,
+   * same reasons (translated), same upcast levels.
    * @returns {{tab: string, label: string, cells: object[]}[]}
    */
   pages() {
@@ -1047,10 +1047,10 @@ export class Bar {
   }
 
   /**
-   * 0.21.0 : utilise une case comme un clic (voir pages()). `slot` : le niveau de surcharge choisi (clé de `upcast`), sans le tiroir.
-   * `hand` : une arme du jeu actif (1 = main secondaire, attaque « offhand » de dnd5e). Les grisés ne bloquent pas, comme à la souris :
-   * le moteur et le système décident.
-   * @returns {boolean} false si la case n'existe pas (ou plus) pour l'acteur affiché.
+   * 0.21.0: uses a cell like a click (see pages()). `slot`: the chosen upcast level (key of `upcast`), without the drawer.
+   * `hand`: a weapon of the active set (1 = off hand, dnd5e "offhand" attack). Greyed-out cells do not block, as with the mouse:
+   * the engine and the system decide.
+   * @returns {boolean} false if the cell does not (or no longer) exist for the displayed actor.
    */
   use(ref, { slot = null, hand = null, event = null } = {}) {
     if ( !this.actor || this.element.hidden || !ref ) return false;
@@ -1068,7 +1068,7 @@ export class Bar {
   }
 
   /* -------------------------------------------- */
-  /*  Tiroirs                                     */
+  /*  Drawers                                     */
   /* -------------------------------------------- */
 
   /**

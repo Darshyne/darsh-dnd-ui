@@ -1,9 +1,9 @@
 /**
- * Seul fichier qui connaît le moteur de combat `dnd5e-combat` (SPEC §4, §8.2), dont ce module dépend depuis la 0.8.0
- * (`relationships.requires`). On ne lit que ce qu'il publie : `api.active`, `api.reason` et son API d'interface
- * `api.ui` (moteur ≥ 0.146.0, son SPEC §40.1) ; jamais un import de ses fichiers, plus aucun calcul refait ici.
- * Le moteur peut être installé mais en veille (Midi-QOL, dnd5e < 6) : tout rend alors null, et l'interface se passe
- * de budget, d'anneau de déplacement et de raisons.
+ * Only file that knows the `dnd5e-combat` engine (SPEC §4, §8.2), which this module has depended on since 0.8.0
+ * (`relationships.requires`). Only what it publishes is read: `api.active`, `api.reason` and its interface API
+ * `api.ui` (engine ≥ 0.146.0, its SPEC §40.1); never an import of its files, and no calculation is redone here.
+ * The engine may be installed but dormant (Midi-QOL, dnd5e < 6): everything then returns null, and the interface does
+ * without budget, movement ring and reasons.
  */
 import { log } from "../shared.mjs";
 
@@ -41,7 +41,7 @@ export function initiativeColorOf(token, mode) {
   }
 }
 
-/** Le moteur est-il actif dans ce monde (installé, activé, pas en veille à cause de Midi / dnd5e < 6) ? */
+/** Is the engine active in this world (installed, enabled, not dormant because of Midi / dnd5e < 6)? */
 /**
  * Take out of a combat the creatures the Core judges dead (`api.combat.removeDead`, Core 0.303.0): never the PC party or an
  * initiative event, tokens and actors kept. GM only. An older Core without it: nothing removed.
@@ -57,7 +57,7 @@ export function engineActive() {
   return !!(mod?.active && mod.api?.active);
 }
 
-/** Pourquoi le moteur est en veille, s'il l'est (`midi-qol`, `system`), sinon null. */
+/** Why the engine is dormant, if it is (`midi-qol`, `system`), otherwise null. */
 export function engineReason() {
   return game.modules.get(ENGINE_ID)?.api?.reason ?? null;
 }
@@ -148,7 +148,7 @@ export function settingsWindowRegistrar() {
   return (typeof register === "function") ? register : null;
 }
 
-/** Une lecture de `api.ui` ; null si le moteur est en veille, trop ancien, ou si la lecture échoue. */
+/** A read of `api.ui`; null if the engine is dormant, too old, or if the read fails. */
 function read(name, ...args) {
   if ( !engineActive() ) return null;
   const fn = game.modules.get(ENGINE_ID).api.ui?.[name];
@@ -162,22 +162,22 @@ function read(name, ...args) {
 }
 
 /**
- * Source de lumière portée (torche, lampe, lanterne, bougie), d'après le moteur (≥ 0.206.0, son SPEC §121) : allumée ou non, temps
- * restant (secondes), combustible. null si l'item n'en est pas une.
+ * Carried light source (torch, lamp, lantern, candle), according to the engine (≥ 0.206.0, its SPEC §121): lit or not, time
+ * left (seconds), fuel. null if the item is not one.
  * @returns {{uuid: string, name: string, lit: boolean, left: number|null, full: number|null, fuel: object|null}|null}
  */
 export function carriedLightOf(item) {
   return item ? read("carriedLight", item) : null;
 }
 
-/** Allumer ou éteindre une source portée par le moteur (main libre, durée, huile) ; rend son résultat, ou null. */
+/** Light or put out a carried source through the engine (free hand, duration, oil); returns its result, or null. */
 export function toggleLight(item) {
   return item ? read("toggleLight", item) : null;
 }
 
 /**
- * Lumière où se tient un token, calculée par le moteur : lumière vive / faible / ténèbres (magiques), et ce que ça
- * change.
+ * Light where a token stands, computed by the engine: bright light / dim / (magical) darkness, and what it
+ * changes.
  * @returns {{key: string, icon: string, name: string, tooltip: string, enabled: boolean}|null}
  */
 export function lightOf(token) {
@@ -185,10 +185,10 @@ export function lightOf(token) {
 }
 
 /**
- * Budget du tour d'un combattant, jugé par le moteur (action encore ouverte par des attaques à donner, réaction déjà
- * prise ce tour-ci).
+ * Turn budget of a combatant, judged by the engine (action still open thanks to attacks left to make, reaction already
+ * taken this turn).
  * @returns {{action: boolean, bonus: boolean, reaction: boolean, attacksLeft: number}|null}
- *   null si le moteur est en veille, hors combat, ou si ce client ne doit pas voir ce budget (créature du MJ).
+ *   null if the engine is dormant, out of combat, or if this client must not see this budget (GM creature).
  */
 export function budgetOf(combatant) {
   if ( !combatant || !(game.user.isGM || combatant.isOwner) ) return null;
@@ -197,21 +197,21 @@ export function budgetOf(combatant) {
 }
 
 /**
- * Déplacement du tour d'un token (anneau autour de Fin du tour) : ce qui reste réellement selon le moteur (Foncer,
- * escaliers, relevé, victime traînée, tour achevé par un ordre), dans l'unité de la grille.
- * @returns {{spent: number, allowed: number, left: number, ratio: number}|null}  null hors combat ou sans moteur.
+ * A token's movement for the turn (ring around End turn): what really remains according to the engine (Dash,
+ * stairs, standing up, dragged victim, turn ended by a command), in grid units.
+ * @returns {{spent: number, allowed: number, left: number, ratio: number}|null}  null out of combat or without the engine.
  */
 export function movementOf(token) {
   const m = token ? read("movement", token) : null;
   if ( !m ) return null;
-  // Moteur ≥ 0.244 (son §196) : le mode de déplacement (`climb` au mur) et ce que coûte un pied dans ce mode (×2 sans vitesse d'escalade).
+  // Engine ≥ 0.244 (its §196): the movement mode (`climb` on a wall) and what one foot costs in that mode (×2 without a climb speed).
   return { spent: m.spent, allowed: m.allowance, left: m.left, ratio: m.allowance > 0 ? Math.min(1, m.left / m.allowance) : 0,
     mode: m.mode ?? null, multiplier: Number(m.multiplier) || 1 };
 }
 
 /**
- * Ce qui cloche si l'activité était utilisée maintenant, selon le moteur (tour, budget, emplacement déjà lancé, Silence,
- * Rage, état Neutralisé…) : des phrases déjà traduites. null si le moteur est en veille.
+ * What would be wrong if the activity were used now, according to the engine (turn, budget, slot already cast, Silence,
+ * Rage, Incapacitated condition…): sentences already translated. null if the engine is dormant.
  * @returns {string[]|null}
  */
 export function issuesOf(activity) {
@@ -219,21 +219,21 @@ export function issuesOf(activity) {
 }
 
 /**
- * 0.25.3 : raisons et coût d'une case en un seul calcul du moteur (≥ 0.247.0, `api.ui.cell`, son §205) — ils passaient deux fois par
- * le même calcul. Moteur plus ancien : les deux appels séparés. `{ issues: string[]|null, cost: string|null, resources?: boolean }`.
+ * 0.25.3: reasons and cost of a cell in a single engine computation (≥ 0.247.0, `api.ui.cell`, its §205) — they went twice through
+ * the same computation. Older engine: the two separate calls. `{ issues: string[]|null, cost: string|null, resources?: boolean }`.
  */
 export function cellStateOf(activity) {
   if ( !activity ) return { issues: null, cost: null };
   const both = read("cell", activity);
-  // 0.35.0 : `resources` — le moteur (≥ son §410) juge aussi emplacements, utilisations, quantité et préparation.
+  // 0.35.0: `resources` — the engine (≥ its §410) also judges slots, uses, quantity and preparation.
   if ( both ) return { issues: both.issues ?? [], cost: both.cost ?? null, resources: both.resources === true };
   return { issues: issuesOf(activity), cost: read("cost", activity) };
 }
 
 /**
- * Ce que le token en main (le seul contrôlé, à soi) peut faire de ce token : les entrées du menu contextuel du moteur
- * (clic droit sur le canevas) — suivre, se faire suivre, observer, et celles des modules voisins (« Échanger » de Darsh
- * Loot). Moteur ≥ 0.147.0 (`api.ui.tokenMenu`, son SPEC §41.4) ; vide sinon, ou sans token en main.
+ * What the token in hand (the only controlled one, one's own) can do with this token: the entries of the engine's context menu
+ * (right-click on the canvas) — follow, be followed, observe, and those of neighbouring modules ("Échanger" from Darsh
+ * Loot). Engine ≥ 0.147.0 (`api.ui.tokenMenu`, its SPEC §41.4); empty otherwise, or without a token in hand.
  * @returns {{icon: string, label: string, run: (event?: Event) => void}[]}
  */
 export function tokenMenuOf(token) {
@@ -242,8 +242,8 @@ export function tokenMenuOf(token) {
 }
 
 /**
- * §61 : « Lancer sans DAS » — l'objet ou l'activité passe par dnd5e seul, et tout ce qui en découle (moteur ≥ 0.280.0, `api.vanilla.use`,
- * son SPEC §395). Rend null si le moteur ne le propose pas.
+ * §61: "Lancer sans DAS" — the item or activity goes through dnd5e alone, and everything that follows from it (engine ≥ 0.280.0,
+ * `api.vanilla.use`, its SPEC §395). Returns null if the engine does not offer it.
  */
 export function withoutDasAvailable() {
   return engineActive() && (typeof game.modules.get(ENGINE_ID).api.vanilla?.use === "function");
@@ -255,9 +255,9 @@ export function useWithoutDas(subject, event=null) {
 }
 
 /**
- * Utiliser un item ou une activité depuis la barre (mêmes arguments que dnd5e). Moteur ≥ son §436 (`api.antimagic.use`) : dans un champ
- * antimagie, dnd5e refuse un sort sans aucun hook (`activity.use` s'arrête sur `canUse`) ; le moteur propose alors « le faire quand même »
- * et prévient le MJ (règle de la suite : tout refus est forçable). Sans ce moteur, dnd5e tel quel.
+ * Use an item or an activity from the bar (same arguments as dnd5e). Engine ≥ its §436 (`api.antimagic.use`): in an antimagic
+ * field, dnd5e refuses a spell without any hook (`activity.use` stops on `canUse`); the engine then offers "do it anyway"
+ * and warns the GM (suite rule: every refusal can be forced). Without that engine, dnd5e as is.
  * @param {Item|Activity} subject
  */
 export function useFromBar(subject, usage={}, dialog={}, message={}) {
@@ -266,7 +266,7 @@ export function useFromBar(subject, usage={}, dialog={}, message={}) {
   return subject.use(usage, dialog, message);
 }
 
-/** §61 : la correction du MJ (moteur ≥ 0.280.0, `api.correction.open`, son SPEC §396) — dégâts, effets, concentration au choix. */
+/** §61: the GM's correction (engine ≥ 0.280.0, `api.correction.open`, its SPEC §396) — damage, effects, concentration as chosen. */
 export function correctionAvailable() {
   return game.user.isGM && engineActive() && (typeof game.modules.get(ENGINE_ID).api.correction?.open === "function");
 }
@@ -277,8 +277,8 @@ export function openCorrection(subject) {
 }
 
 /**
- * MJ : donne ou retire l'Inspiration héroïque d'un personnage joueur — par le moteur ≥ 0.267.0 (`api.heroic.set`, son SPEC §282 : carte
- * et retour à toute la table), sinon par la case de la fiche (dnd5e `system.attributes.inspiration`).
+ * GM: gives or removes a player character's Heroic Inspiration — through the engine ≥ 0.267.0 (`api.heroic.set`, its SPEC §282: card
+ * and feedback to the whole table), otherwise through the sheet's checkbox (dnd5e `system.attributes.inspiration`).
  */
 export async function setHeroicOf(actor, on) {
   if ( !game.user.isGM || (actor?.type !== "character") ) return;
@@ -288,16 +288,16 @@ export async function setHeroicOf(actor, on) {
 }
 
 /**
- * Une zone déplaçable déjà posée par cette activité (Rayon de lune) : l'utiliser la déplace, sans emplacement. Moteur ≥ 0.198.4
- * (`api.ui.movableZone`, son SPEC §111) ; faux sinon.
+ * A movable area already placed by this activity (Moonbeam): using it moves it, without a slot. Engine ≥ 0.198.4
+ * (`api.ui.movableZone`, its SPEC §111); false otherwise.
  */
 export function movableZoneOf(activity) {
   return activity ? read("movableZone", activity) === true : false;
 }
 
 /**
- * Réserves actives qui absorbent les dégâts (Égide arcanique) : points restants et maximum. Moteur ≥ 0.198.1
- * (`api.ui.wards`, son SPEC §108) ; vide sinon.
+ * Active pools that absorb damage (Arcane Ward): points left and maximum. Engine ≥ 0.198.1
+ * (`api.ui.wards`, its SPEC §108); empty otherwise.
  * @returns {{name: string, img: string, identifier: string, value: number, max: number}[]}
  */
 export function wardsOf(actor) {
@@ -306,8 +306,8 @@ export function wardsOf(actor) {
 }
 
 /**
- * Attaques multiples ouvertes ce tour par l'acteur : uuids des items encore jouables et de ceux qui n'ont plus rien.
- * @returns {{left: Set<string>, spent: Set<string>}|null}  null sans plan ouvert.
+ * Multiattack open this turn for the actor: uuids of the items still playable and of those with nothing left.
+ * @returns {{left: Set<string>, spent: Set<string>}|null}  null without an open plan.
  */
 export function multiattackOf(actor) {
   const m = actor ? read("multiattackLeft", actor) : null;
@@ -315,10 +315,10 @@ export function multiattackOf(actor) {
 }
 
 /**
- * Le token est-il caché (Furtivité du moteur ≥ 0.239.0, son SPEC §183, §185) : true / false, ou null si le moteur ne le publie pas.
+ * Is the token hidden (engine Stealth ≥ 0.239.0, its SPEC §183, §185): true / false, or null if the engine does not publish it.
  */
 /**
- * 0.25.5 : les coups non létaux de l'acteur (moteur ≥ 0.251.0, `api.nonLethal`, son §210) — vrai / faux, ou null sans le moteur ni l'API.
+ * 0.25.5: the actor's non-lethal blows (engine ≥ 0.251.0, `api.nonLethal`, its §210) — true / false, or null without the engine or API.
  */
 export function nonLethalOf(actor) {
   if ( !engineActive() || !actor ) return null;
@@ -326,7 +326,7 @@ export function nonLethalOf(actor) {
   return typeof api?.get === "function" ? api.get(actor) : null;
 }
 
-/** Active ou coupe les coups non létaux de l'acteur ; rend la nouvelle valeur, ou null sans l'API. */
+/** Turns the actor's non-lethal blows on or off; returns the new value, or null without the API. */
 export function setNonLethalOf(actor, on) {
   if ( !engineActive() || !actor ) return null;
   const api = game.modules.get(ENGINE_ID).api.nonLethal;
@@ -334,8 +334,8 @@ export function setNonLethalOf(actor, on) {
 }
 
 /**
- * §56 (issue #7) : les munitions d'une arme selon le moteur (≥ 0.266.0, `api.ammo.options`, son §274) — `{ options: [{ id, name, img,
- * quantity }], current, ask }`, ou null si l'arme n'en tire pas ou si le moteur ne le publie pas (pastille masquée).
+ * §56 (issue #7): a weapon's ammunition according to the engine (≥ 0.266.0, `api.ammo.options`, its §274) — `{ options: [{ id, name, img,
+ * quantity }], current, ask }`, or null if the weapon fires none or if the engine does not publish it (badge hidden).
  */
 export function ammoOf(item) {
   if ( !engineActive() || !item ) return null;
@@ -344,7 +344,7 @@ export function ammoOf(item) {
   try { return api.options(item) ?? null; } catch ( err ) { log.warn("engine: api.ammo.options failed", err); return null; }
 }
 
-/** Retient la munition que l'arme tirera (`api.ammo.set`) : le moteur n'ouvre plus sa fenêtre de choix pour elle. */
+/** Remembers the ammunition the weapon will fire (`api.ammo.set`): the engine no longer opens its choice window for it. */
 export async function setAmmoOf(item, ammoId) {
   if ( !engineActive() || !item ) return false;
   const api = game.modules.get(ENGINE_ID).api.ammo;
@@ -358,8 +358,8 @@ export function sneakingOf(token) {
 }
 
 /**
- * L'escalade d'un token selon le moteur (≥ 0.244, son SPEC §196, `api.climb.state`) : au mur ou au plafond, hauteur au-dessus du sol,
- * vitesse, et ce que son menu proposerait (grimper, courir sur le mur, plafond, descendre, lâcher). null si le moteur ne la publie pas.
+ * A token's climbing according to the engine (≥ 0.244, its SPEC §196, `api.climb.state`): on a wall or ceiling, height above the ground,
+ * speed, and what its menu would offer (climb, run on the wall, ceiling, climb down, let go). null if the engine does not publish it.
  */
 export function climbOf(token) {
   if ( !engineActive() || !token ) return null;
@@ -369,9 +369,9 @@ export function climbOf(token) {
 }
 
 /**
- * Les entrées d'escalade du menu du moteur pour ce token (`api.climb.entries` : `{ icon, label, run }`), les mêmes que son clic droit —
- * « Grimper au mur », « Grimper au plafond », « Descendre le long du mur », « Se laisser tomber »… ; `run()` ouvre au besoin sa fenêtre
- * « combien de cases ». Vide sans moteur qui la publie.
+ * The climbing entries of the engine's menu for this token (`api.climb.entries`: `{ icon, label, run }`), the same as its right-click —
+ * "Grimper au mur", "Grimper au plafond", "Descendre le long du mur", "Se laisser tomber"…; `run()` opens its "how many
+ * squares" window if needed. Empty without an engine that publishes it.
  */
 export function climbEntriesOf(token) {
   if ( !engineActive() || !token ) return [];
@@ -380,7 +380,7 @@ export function climbEntriesOf(token) {
   try { return api.entries(token) ?? []; } catch ( err ) { log.warn("engine: api.climb.entries failed", err); return []; }
 }
 
-/** Se cacher (action Furtivité hors combat) ou ne plus l'être, par le moteur ; rend `{ hidden, reason? }`, ou null. */
+/** Hide (Stealth action out of combat) or stop hiding, through the engine; returns `{ hidden, reason? }`, or null. */
 export async function toggleSneak(token) {
   if ( !engineActive() || !token ) return null;
   const api = game.modules.get(ENGINE_ID).api.sneak;
@@ -394,7 +394,7 @@ export async function toggleSneak(token) {
  */
 export const GROUP_ROLL_PROMPT_HOOK = `${ENGINE_ID}.groupRollPrompt`;
 
-/** L'Avantage / le Désavantage que le système donnera à ce jet (`api.rolls.mode`), relu quand un effet change ; null sans moteur assez récent. */
+/** The Advantage / Disadvantage the system will give this roll (`api.rolls.mode`), read again when an effect changes; null without a recent enough engine. */
 export function rollMode(actor, request) {
   const fn = engineActive() ? game.modules.get(ENGINE_ID).api.rolls?.mode : null;
   if ( typeof fn !== "function" ) return null;
@@ -405,10 +405,10 @@ export function rollMode(actor, request) {
   }
 }
 
-/** Le message est-il le jet d'une demande du MJ (flags du moteur, §242) ? */
+/** Is the message the roll of a GM request (engine flags, §242)? */
 export const isGroupRollResult = message => !!message?.getFlag?.(ENGINE_ID, "groupRollResult");
 
-/** Les tuiles de bonus d'un acteur pour une demande (`api.rolls.breakdown`), relues après une aide ; null sans moteur assez récent. */
+/** An actor's bonus tiles for a request (`api.rolls.breakdown`), read again after a help; null without a recent enough engine. */
 export function rollBreakdown(actor, request) {
   const fn = engineActive() ? game.modules.get(ENGINE_ID).api.rolls?.breakdown : null;
   if ( typeof fn !== "function" ) return null;
@@ -419,7 +419,7 @@ export function rollBreakdown(actor, request) {
   }
 }
 
-/** Issue #35 (moteur §381, `api.ui.awaiting`) : le hook que le moteur appelle sur chaque client quand la liste des attentes change. */
+/** Issue #35 (engine §381, `api.ui.awaiting`): the hook the engine calls on each client when the list of pending waits changes. */
 export const AWAITING_HOOK = `${ENGINE_ID}.awaiting`;
 
 /** #49 (Core #417, `api.ui.cursorKinds`): the board's situational cursor kinds `[{ kind, variable, … }]`; [] with an older Core. */
@@ -429,8 +429,8 @@ export function cursorKindsOf() {
 }
 
 /**
- * Qui la table attend (moteur §381) : la liste publique du moteur, avec ce que ce client en montre (`shown`). Vide avec un moteur plus
- * ancien ou en veille.
+ * Who the table is waiting for (engine §381): the engine's public list, with what this client shows of it (`shown`). Empty with an
+ * older or dormant engine.
  * @returns {Array<{id: string, token: string|null, actor: string|null, userName: string, kind: string, shown: string}>}
  */
 export function awaitingOf() {

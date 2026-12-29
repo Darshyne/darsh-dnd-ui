@@ -1,11 +1,11 @@
 /**
  * #49 (step B3): the icon and pointer pack editor. Every icon of the Core's basic actions and every situational cursor, with its
  * preview; a file through Foundry's FilePicker, a cursor's hotspot (two fields, or a click on the enlarged preview). The draft lives
- * in the window only: nothing is written and nothing changes on the Bar or the board before « Enregistrer »; « Annuler » closes;
- * « Par défaut » empties the pack shown. Every value goes through core/icon-pack.mjs: a refused file is not kept, its reason shown.
+ * in the window only: nothing is written and nothing changes on the Bar or the board before "Enregistrer"; "Annuler" closes;
+ * "Par défaut" empties the pack shown. Every value goes through core/icon-pack.mjs: a refused file is not kept, its reason shown.
  * Step B4: the window edits the table's pack (world setting `iconPack`, the GM's only; a player sees it, unchanged) or one of this
  * browser's own named packs (client setting `iconPacks`, core/icon-packs.mjs): create, duplicate the table's, rename (the name
- * field), delete (confirmed), choose the one in use here or « the table's »; export and import a pack file (into the draft).
+ * field), delete (confirmed), choose the one in use here or "the table's"; export and import a pack file (into the draft).
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { PACK_ACTIONS, normalizePack, pathError, servedPath, sizeVerdict, hotspotAt, withEntry, CURSOR_SIZE } from "../core/icon-pack.mjs";

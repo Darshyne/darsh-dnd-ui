@@ -10,7 +10,7 @@ describe("0.20.2 : retab", () => {
     expect(changed).toBe(true);
     expect(layout.cells.tab_passives).toEqual([null, "Item.lucky"]);
     expect(layout.tabKnown.tab_class).toEqual([]);
-    expect(base.cells.tab_passives).toEqual(["Item.vow", "Item.lucky"]);   // pas modifié en place
+    expect(base.cells.tab_passives).toEqual(["Item.vow", "Item.lucky"]);   // not modified in place
     const filled = populateTab(layout, "class", ["Item.vow"]);
     expect(filled.layout.cells.tab_class).toEqual(["Item.vow"]);
   });

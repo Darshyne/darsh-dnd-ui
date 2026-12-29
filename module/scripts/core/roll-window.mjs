@@ -1,14 +1,14 @@
 /**
- * La fenêtre de jet à la manière de BG3 (SPEC §54, issue #6) : ce qui se calcule sans Foundry — la plage du bonus total
- * (« Bonus total 7~10 ») à partir des tuiles, et le nombre de d20 montrés.
+ * The BG3-style roll window (SPEC §54, issue #6): what is computed without Foundry — the range of the total bonus
+ * ("Bonus total 7~10") from the tiles, and the number of d20s shown.
  *
- * Pur : aucune dépendance à Foundry.
+ * Pure: no dependency on Foundry.
  */
 
 const TERM = /([+-])\s*(\d*)d(\d+)|([+-])\s*(\d+)/gi;
 
 /**
- * La plage d'une somme de termes signés : « +3 », « +1d4 », « -1d6 », « +2d4 ».
+ * The range of a sum of signed terms: "+3", "+1d4", "-1d6", "+2d4".
  * @param {string[]} values
  * @returns {{min: number, max: number}}
  */
@@ -36,23 +36,23 @@ export function bonusRange(values) {
   return { min, max };
 }
 
-/** « +5 », « +7~10 », « -1~2 » : la plage écrite comme BG3. */
+/** "+5", "+7~10", "-1~2": the range written like BG3. */
 export function rangeText({ min, max }) {
   const signed = n => (n >= 0 ? `+${n}` : `${n}`);
   return (min === max) ? signed(min) : `${signed(min)}~${max}`;
 }
 
-/** Deux d20 avec l'Avantage ou le Désavantage, un seul quand les deux s'annulent ou sans rien. */
+/** Two d20s with Advantage or Disadvantage, only one when the two cancel out or with nothing. */
 export function diceShown({ advantage=false, disadvantage=false }) {
   return (advantage !== disadvantage) ? 2 : 1;
 }
 
 /**
- * Le mode du jet : forcé par le joueur, sinon ce que donnent le MJ (la demande), le Soutien et le système (fiche, effets, états, règles —
- * lus par le moteur) ; l'Avantage et le Désavantage ensemble s'annulent (PHB 2024).
+ * The roll mode: forced by the player, otherwise what the GM (the request), Help and the system give (sheet, effects, conditions, rules —
+ * read by the engine); Advantage and Disadvantage together cancel out (PHB 2024).
  * @param {{request?: object, system?: {advantage?: boolean, disadvantage?: boolean}, helped?: boolean, forced?: string|null}} input
- * @returns {{mode: "advantage"|"disadvantage"|"normal", sources: {advantage: string[], disadvantage: string[]}}}  `sources` : d'où vient
- *   chacun (`gm`, `help`, `system`, `forced`).
+ * @returns {{mode: "advantage"|"disadvantage"|"normal", sources: {advantage: string[], disadvantage: string[]}}}  `sources`: where
+ *   each comes from (`gm`, `help`, `system`, `forced`).
  */
 export function effectiveMode({ request={}, system={}, helped=false, forced=null }={}) {
   if ( (forced === "advantage") || (forced === "disadvantage") ) {

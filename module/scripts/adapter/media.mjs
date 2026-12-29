@@ -1,14 +1,14 @@
 /**
- * Vignettes des tokens vidéo (voir core/media.mjs). Une vidéo n'entre jamais dans une balise `<img>` : on y met une image fixe,
- * la première image de la vidéo calculée une fois par le cœur — comme son propre suivi de combat
- * (`CombatTracker#_getCombatantThumbnail`, client/applications/sidebar/tabs/combat-tracker.mjs:148) — par
- * `game.video.createThumbnail` (client/helpers/media/video-helper.mjs:190), qui la garde dans `game.video.thumbs`.
- * Pas de balise `<video>` : vingt combattants feraient vingt décodeurs vidéo pour des cartes de 60 px.
+ * Thumbnails of video tokens (see core/media.mjs). A video never goes into an `<img>` tag: a still image is put there,
+ * the first frame of the video computed once by the core — like its own combat tracker
+ * (`CombatTracker#_getCombatantThumbnail`, client/applications/sidebar/tabs/combat-tracker.mjs:148) — through
+ * `game.video.createThumbnail` (client/helpers/media/video-helper.mjs:190), which keeps it in `game.video.thumbs`.
+ * No `<video>` tag: twenty combatants would make twenty video decoders for 60 px cards.
  */
 import { stillFor, isVideoSrc } from "../core/media.mjs";
 
 const SIZE = 200;
-/** @type {Map<string, Promise<string|null>>} vignettes en cours de calcul, une seule fois par vidéo */
+/** @type {Map<string, Promise<string|null>>} thumbnails being computed, only once per video */
 const pending = new Map();
 
 function extensions() {
@@ -23,7 +23,7 @@ function cachedThumb(src) {
   return game.video?.thumbs?.get(src) ?? null;
 }
 
-/** Calcule (une fois) la vignette d'une vidéo ; null si le cœur n'y arrive pas (pas de canevas, fichier absent). */
+/** Computes (once) the thumbnail of a video; null if the core cannot (no canvas, missing file). */
 export function thumbnailOf(src) {
   const done = cachedThumb(src);
   if ( done ) return Promise.resolve(done);
@@ -37,8 +37,8 @@ export function thumbnailOf(src) {
 }
 
 /**
- * Source fixe tout de suite (pour un gabarit HTML) : l'image, la vignette déjà calculée ou l'image de repli. Lance le calcul de la
- * vignette s'il manque ; `onReady(thumb)` est appelé quand elle arrive.
+ * Still source right away (for an HTML template): the image, the already computed thumbnail or the fallback image. Starts the computation of
+ * the thumbnail if it is missing; `onReady(thumb)` is called when it arrives.
  * @param {string} src
  * @param {string|null} fallback
  * @param {(thumb: string) => void} [onReady]
@@ -50,8 +50,8 @@ export function stillSrc(src, fallback = null, onReady = null) {
 }
 
 /**
- * Pose dans une balise `<img>` l'image fixe de `src` ; pour une vidéo, l'image de repli d'abord, puis la vignette dès qu'elle est
- * prête — si la balise attend toujours cette vidéo (`data-video`).
+ * Sets the still image of `src` in an `<img>` tag; for a video, the fallback image first, then the thumbnail as soon as it is
+ * ready — if the tag is still waiting for this video (`data-video`).
  * @param {HTMLImageElement} img
  * @param {string} src
  * @param {string|null} fallback

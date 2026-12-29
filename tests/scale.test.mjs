@@ -8,7 +8,7 @@ describe("autoFactor", () => {
   it("suit le côté le plus contraint", () => {
     expect(autoFactor(1280, 1080)).toBeCloseTo(1280 / 1920);
     expect(autoFactor(1920, 810)).toBeCloseTo(0.75);
-    expect(autoFactor(3440, 1080)).toBe(1);          // écran large : la hauteur commande
+    expect(autoFactor(3440, 1080)).toBe(1);          // wide screen: the height rules
   });
   it("grossit sur un grand écran", () => {
     expect(autoFactor(2560, 1440)).toBeCloseTo(1.333, 2);

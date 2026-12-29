@@ -1,9 +1,9 @@
 /**
- * Darsh UI DnD5 — point d'entrée. Lire SPEC.md à la racine du dépôt.
+ * Darsh UI DnD5 — entry point. Read SPEC.md at the root of the repository.
  *
- * Couches (tests/layers.test.mjs) : core/ (pur) ← adapter/ (dnd5e, moteur) ← apps/ (composants,
- * applications) ← runtime/ (hooks) ← ce fichier. L'interface lit l'état et lance les activités par
- * `activity.use()` ; elle ne décide aucune règle.
+ * Layers (tests/layers.test.mjs): core/ (pure) ← adapter/ (dnd5e, engine) ← apps/ (components,
+ * applications) ← runtime/ (hooks) ← this file. The interface reads the state and uses activities through
+ * `activity.use()`; it decides no rule.
  */
 import { MODULE_ID, log } from "./shared.mjs";
 import { registerSettings, registerFriezeSettings, registerPartySettings, registerBarSettings,
@@ -45,12 +45,12 @@ Hooks.once("init", () => {
   registerCanvasSettings(refreshRulers);
   registerCanvas();
   registerTheme();
-  registerRollWindow();   // §54 : la fenêtre de jet à la BG3 quand le MJ demande un jet (moteur ≥ 0.262.0)
+  registerRollWindow();   // §54: the BG3-style roll window when the GM asks for a roll (engine ≥ 0.262.0)
   registerCalendars();   // layout step A1: calendars hidden in combat
-  registerSettingsWindow();   // la fenêtre de réglages DAS (moteur ≥ 0.241.0), déclarée au `setup`
+  registerSettingsWindow();   // the DAS settings window (engine ≥ 0.241.0), declared at `setup`
 
   game.modules.get(MODULE_ID).api = {
-    /** État vu par le module (le moteur est lu à la demande : il pose son api à son propre init). */
+    /** State seen by the module (the engine is read on demand: it sets its api at its own init). */
     get state() {
       return {
         engine: engineActive(), engineReason: engineReason(), frieze: !!getFrieze(), party: !!getParty(), bar: !!getBar()
@@ -66,7 +66,7 @@ Hooks.once("init", () => {
     get bar() {
       return getBar();
     },
-    /** Ouvre l'aperçu des portraits des tokens contrôlés. */
+    /** Opens the portrait preview of the controlled tokens. */
     preview() {
       preview ??= new PortraitPreview();
       return preview.render({ force: true });
@@ -89,15 +89,15 @@ Hooks.once("init", () => {
      * the Party column, the Initiative Strip and the portraits. Here from this module's `init`: register at `setup` or `ready`.
      */
     ext: registerExtensions(),
-    /** Thèmes de couleurs (SPEC §45) : l'éditeur, et le thème en vigueur `{ id, colors }`. */
+    /** Colour themes (SPEC §45): the editor, and the theme in force `{ id, colors }`. */
     theme: {
       open: () => new ThemeEditor().render({ force: true }),
       current: () => currentTheme()
     }
   };
-  // Pour le connecteur MCP (`call-module-api`, verrou « Outils de test ») : vérifier les thèmes sans relancer le monde.
+  // For the MCP connector (`call-module-api`, "Outils de test" lock): check the themes without restarting the world.
   game.modules.get(MODULE_ID).api.mcp = {
-    /** Le thème en vigueur et les couleurs calculées d'éléments du HUD présents à l'écran. */
+    /** The theme in force and the computed colours of HUD elements present on screen. */
     themeProbe() {
       const root = getComputedStyle(document.documentElement);
       const vars = Object.fromEntries(["bg", "gold", "text", "grid", "well", "panel-top", "action"].map(k => [k, root.getPropertyValue(`--ddu-${k}`).trim()]));
@@ -118,7 +118,7 @@ Hooks.once("init", () => {
         }
       };
     },
-    /** Choisir un thème : pour soi (`choice`) ou pour la table (`world`). Rend l'ancien. */
+    /** Choose a theme: for oneself (`choice`) or for the table (`world`). Returns the old one. */
     async themeSet({ choice, world }={}) {
       const before = { choice: game.settings.get(MODULE_ID, "theme"), world: game.settings.get(MODULE_ID, "themeWorld") };
       if ( choice !== undefined ) await game.settings.set(MODULE_ID, "theme", choice);
@@ -126,8 +126,8 @@ Hooks.once("init", () => {
       return before;
     },
     /**
-     * Le CSS du module tel qu'il est sur le disque, ajouté à chaud (le cœur V14 n'agrège le CSS des modules qu'au lancement du
-     * monde : foundry-core-notes/v14-migration.md). Pour un test seulement ; `remove: true` le retire.
+     * The module CSS as it is on disk, added hot (the V14 core only aggregates module CSS when the world starts:
+     * foundry-core-notes/v14-migration.md). For a test only; `remove: true` removes it.
      */
     async freshStyles({ remove=false }={}) {
       document.getElementById("ddu-fresh-css")?.remove();
@@ -140,8 +140,8 @@ Hooks.once("init", () => {
       return { injected: text.length };
     },
     /**
-     * §65 : un clic sur une case de la Barre de `tokenId` (pris en main), comme à la souris (`bar.use`) : `ref` = « Item.<id> » ou
-     * « Item.<id>.Activity.<id> », `targetIds` désignés d'abord. N'attend pas la suite (fenêtres, carte) → `{ started }`.
+     * §65: a click on a cell of the Bar of `tokenId` (taken in hand), as with the mouse (`bar.use`): `ref` = "Item.<id>" or
+     * "Item.<id>.Activity.<id>", `targetIds` targeted first. Does not wait for what follows (windows, card) → `{ started }`.
      */
     async barUse({ tokenId, ref, slot=null, targetIds=null }) {
       const token = canvas.tokens.get(tokenId);
@@ -150,7 +150,7 @@ Hooks.once("init", () => {
         token.control({ releaseOthers: true });
         await new Promise(resolve => setTimeout(resolve, 600));
       }
-      if ( Array.isArray(targetIds) ) {   // les cibles désignées, comme à la table avant le clic
+      if ( Array.isArray(targetIds) ) {   // the targets designated, as at the table before the click
         for ( const t of Array.from(game.user.targets) ) t.setTarget(false, { releaseOthers: false });
         for ( const id of targetIds ) canvas.tokens.get(id)?.setTarget(true, { releaseOthers: false });
       }
@@ -159,14 +159,14 @@ Hooks.once("init", () => {
       return { started: bar.use(ref, { slot }) };
     },
     /**
-     * §52 : les jeux d'armes de la Barre de `tokenId` (pris en main), après un geste éventuel joué comme à la souris par des
-     * évènements de glisser-déposer sur les vrais éléments : `drop: { itemId, set, hand, from: "sheet"|"grid" }` (depuis une fiche, ou
-     * depuis une case de la grille), `remove: { set, hand }` (glissé hors de la Barre), `cycle: ±1` (flèches). Rend les emplacements
-     * dessinés (grands, colonne des petits jeux), la disposition et les armes équipées.
+     * §52: the weapon sets of the Bar of `tokenId` (taken in hand), after an optional gesture played as with the mouse through
+     * drag and drop events on the real elements: `drop: { itemId, set, hand, from: "sheet"|"grid" }` (from a sheet, or
+     * from a grid cell), `remove: { set, hand }` (dragged out of the Bar), `cycle: ±1` (arrows). Returns the drawn
+     * slots (large ones, small sets column), the layout and the equipped weapons.
      */
     async weapons({ tokenId, drop=null, remove=null, cycle=0, sets=null, config=null }) {
       const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-      // Le réglage client `weaponSets` de ce client (rendu dans `setsBefore` pour être remis).
+      // This client's `weaponSets` client setting (returned in `setsBefore` to be restored).
       const setsBefore = game.settings.get(MODULE_ID, "weaponSets");
       if ( (sets !== null) && (sets !== setsBefore) ) { await game.settings.set(MODULE_ID, "weaponSets", sets); await pause(300); }
       const token = canvas.tokens.get(tokenId);
@@ -202,8 +202,8 @@ Hooks.once("init", () => {
         fire(source, "dragend", dt, { clientX: 1, clientY: 1 });
       }
       if ( cycle ) bar.cycleWeapons(cycle);
-      // §52 : la fenêtre de l'engrenage — `{ set, hand, itemId }` glisse l'objet de la réserve sur l'emplacement (itemId null : glisse
-      // l'emplacement sur la réserve, qui le vide), `{ hold: set }` prend un jeu.
+      // §52: the cog's window — `{ set, hand, itemId }` drags the item from the reserve onto the slot (itemId null: drags
+      // the slot onto the reserve, which empties it), `{ hold: set }` takes a set.
       let window = null;
       if ( config ) {
         el.querySelector('[data-action="weaponConfig"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -261,13 +261,13 @@ Hooks.once("setup", setupCanvas);
 Hooks.once("ready", async () => {
   await migrateScale();
   startTheme();
-  applyScale();   // la racine d'abord : les composants se dessinent à la bonne taille
+  applyScale();   // the root first: the components draw at the right size
   applyFade();
   startFrieze();
   startParty();
   startBar();
   startDisplay();
-  applyScale();   // puis chaque composant, à sa propre taille
+  applyScale();   // then each component, at its own size
   applyHotbarSetting();
   startCalendars();
   route("controlToken", "preview", () => {

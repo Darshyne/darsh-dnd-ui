@@ -12,7 +12,7 @@ describe("profile", () => {
     const dt = 1;
     expect(p.at(dt) / dt).toBeLessThan(0.01);
     expect((p.at(p.duration) - p.at(p.duration - dt)) / dt).toBeLessThan(0.01);
-    expect(p.at(650) - p.at(649)).toBeCloseTo(1, 3);   // croisière : vitesse normale
+    expect(p.at(650) - p.at(649)).toBeCloseTo(1, 3);   // cruising: normal speed
   });
   it("est croissant et s'inverse", () => {
     const p = profile(800, 300);
@@ -41,8 +41,8 @@ describe("segmentPlan", () => {
     const plan = segmentPlan([200, 200, 200, 200], 300);
     const total = plan.reduce((s, x) => s + x.duration, 0);
     expect(total).toBeCloseTo(profile(800, 300).duration, 3);
-    expect(plan[0].duration).toBeGreaterThan(plan[1].duration);   // départ lent
-    expect(plan[3].duration).toBeGreaterThan(plan[2].duration);   // arrivée lente
+    expect(plan[0].duration).toBeGreaterThan(plan[1].duration);   // slow start
+    expect(plan[3].duration).toBeGreaterThan(plan[2].duration);   // slow arrival
   });
   it("chaque courbe va de 0 à 1 sans à-coup entre tronçons", () => {
     const plan = segmentPlan([150, 150, 150], 300);
@@ -50,7 +50,7 @@ describe("segmentPlan", () => {
       expect(s.easing(0)).toBeCloseTo(0, 6);
       expect(s.easing(1)).toBeCloseTo(1, 6);
     }
-    // Vitesse (en ms de vitesse normale par ms) en fin du 1er tronçon = au début du 2e.
+    // Speed (in ms of normal speed per ms) at the end of the 1st segment = at the start of the 2nd.
     const speed = (s, pt, len) => (s.easing(pt + 1e-4) - s.easing(pt)) * len / (1e-4 * s.duration);
     expect(speed(plan[0], 1 - 1e-4, 150)).toBeCloseTo(speed(plan[1], 0, 150), 2);
   });

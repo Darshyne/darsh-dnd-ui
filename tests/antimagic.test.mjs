@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useFromBar } from "../module/scripts/adapter/engine.mjs";
 
 /**
- * §65 : un sort lancé depuis la barre passe par le moteur (`api.antimagic.use`) — dans un champ antimagie, dnd5e le refuse sans hook,
- * le moteur propose « le faire quand même » et prévient le MJ. Sans ce moteur (en veille, trop ancien), dnd5e tel quel.
+ * §65: a spell cast from the bar goes through the engine (`api.antimagic.use`) — in an antimagic field, dnd5e refuses it without a hook,
+ * the engine offers "do it anyway" and warns the GM. Without that engine (dormant, too old), dnd5e as is.
  */
 describe("§65 : barre et champ antimagie", () => {
   let api;

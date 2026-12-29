@@ -18,7 +18,7 @@ export class BarHP {
     this.popups = popups;
   }
 
-  /** Boutons du MJ autour du portrait : soigner (PV au maximum) en haut à gauche, tuer (0 PV) en bas à droite. */
+  /** GM buttons around the portrait: heal (HP to maximum) top left, kill (0 HP) bottom right. */
   gmButtons() {
     return [["gmHeal", "heal", "fa-heart-pulse", "Bar.GMHeal"], ["gmKill", "kill", "fa-skull", "Bar.GMKill"]]
       .map(([action, kind, icon, key]) => {
@@ -34,9 +34,9 @@ export class BarHP {
   }
 
   /**
-   * Écrit les PV par une simple mise à jour : le moteur réagit au changement de PV (son runtime/death.mjs : à 0, Mort
-   * ou Inconscient selon la créature ; au-dessus, il retire ses états Mort et Stabilisé), comme le système
-   * (`updateDowned`). PV max effectifs = max + max temporaires (dnd5e data/actor/templates/attributes.mjs:468).
+   * Writes the HP with a simple update: the engine reacts to the HP change (its runtime/death.mjs: at 0, Dead
+   * or Unconscious depending on the creature; above, it removes its Dead and Stable conditions), like the system
+   * (`updateDowned`). Effective max HP = max + temporary max (dnd5e data/actor/templates/attributes.mjs:468).
    */
   set(full) {
     const hp = this.bar.actor?.system.attributes?.hp;
@@ -47,9 +47,9 @@ export class BarHP {
   }
 
   /**
-   * §58 (issue #8) : tiroir des PV, ouvert par un clic droit sur le portrait. Champ (« 7 », « -7 », « +5 ») et trois
-   * boutons : Dégâts, Soin, PV temporaires. Entrée applique (le signe décide, dégâts sans signe), Échap ferme. Le propriétaire de
-   * l'acteur seulement (le MJ pour tous, le joueur pour son personnage) ; la règle passe par dnd5e (adapter/actor `adjustHP`).
+   * §58 (issue #8): HP drawer, opened by a right-click on the portrait. A field ("7", "-7", "+5") and three
+   * buttons: Damage, Healing, Temporary HP. Enter applies (the sign decides, damage without a sign), Escape closes. The actor's
+   * owner only (the GM for all, the player for their character); the rule goes through dnd5e (adapter/actor `adjustHP`).
    */
   open(anchor) {
     if ( !this.bar.actor?.isOwner || !this.bar.actor.system.attributes?.hp ) return;
@@ -61,7 +61,7 @@ export class BarHP {
       + button("damage", "fa-burst") + button("heal", "fa-heart") + button("temp", "fa-shield-heart"), "ddu-bar__hppop");
     this.bar.popupRef = "hp";
     const input = this.bar.popup.querySelector("input");
-    // Entrée et Échap écoutés sur le champ seulement (la Barre n'écoute jamais ces touches ailleurs, SPEC §8.4).
+    // Enter and Escape listened to on the field only (the Bar never listens to these keys elsewhere, SPEC §8.4).
     input.addEventListener("keydown", event => {
       if ( event.key === "Enter" ) {
         event.preventDefault();
@@ -76,7 +76,7 @@ export class BarHP {
     input.focus();
   }
 
-  /** §58 : rouvre le tiroir des PV après un rendu, avec la saisie en cours (rien si un autre tiroir s'est ouvert entre-temps). */
+  /** §58: reopens the HP drawer after a render, with the input in progress (nothing if another drawer opened in the meantime). */
   reopen(draft) {
     const anchor = this.bar.element.querySelector(".ddu-bar__portrait .ddu-portrait__hp");
     if ( this.bar.popup || !anchor || anchor.hidden ) return;
@@ -85,7 +85,7 @@ export class BarHP {
     if ( input ) input.value = draft;
   }
 
-  /** §58 : applique la saisie du tiroir des PV (`kind` : le bouton cliqué, null pour Entrée). Saisie invalide : le champ tremble. */
+  /** §58: applies the HP drawer input (`kind`: the button clicked, null for Enter). Invalid input: the field shakes. */
   async apply(kind) {
     const input = this.bar.popup?.querySelector(".ddu-bar__hpinput");
     if ( !input ) return;

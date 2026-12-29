@@ -1,11 +1,11 @@
 /**
- * Infobulles des cases de la Barre (SPEC §5.9).
- * - Courte : posée dans `data-tooltip-html` au rendu (nom, coût, niveau, portée, dégâts, raisons).
- * - Complète : la courte + la description enrichie de l'objet (liens, jets en ligne), construite à la
- *   demande (Alt maintenu, réglage « toujours complètes », épinglage) et gardée en cache.
- * L'épinglage est celui du cœur V14 (`TooltipManager#activate(…, {locked: true})`,
- * helpers/interaction/tooltip-manager.mjs:227-281) : clic droit sur l'infobulle épinglée ou éloigner la
- * souris la ferme ; le clic du milieu épingle aussi, nativement.
+ * Tooltips of the Bar's cells (SPEC §5.9).
+ * - Short: set in `data-tooltip-html` at render (name, cost, level, range, damage, reasons).
+ * - Full: the short one + the item's enriched description (links, inline rolls), built on
+ *   demand (Alt held, "always full" setting, pinning) and kept in cache.
+ * Pinning is that of the V14 core (`TooltipManager#activate(…, {locked: true})`,
+ * helpers/interaction/tooltip-manager.mjs:227-281): right-click on the pinned tooltip or moving the
+ * mouse away closes it; the middle click also pins, natively.
  */
 import { loc } from "../shared.mjs";
 
@@ -13,10 +13,10 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const cache = new Map();
 
 /**
- * Infobulle courte (HTML) d'une case.
- * @param {object} view   Retour de cellView (adapter/items.mjs).
+ * Short tooltip (HTML) of a cell.
+ * @param {object} view   Return of cellView (adapter/items.mjs).
  */
-/** 0.18.0 : l'état d'une source de lumière portée — « Allumée — reste 5 h 20 », « Éteinte — reste 1 h 00 », « Vide ». */
+/** 0.18.0: the state of a carried light source — "Allumée — reste 5 h 20", "Éteinte — reste 1 h 00", "Vide". */
 export function lightLine(light) {
   const left = Number(light.left);
   if ( Number.isFinite(left) && (left <= 0) ) return loc("Bar.Light.Empty");
@@ -29,7 +29,7 @@ export function shortTooltip(view) {
   const lines = [`<strong>${esc(view.name)}</strong>`];
   const bits = [];
   if ( view.cost && view.primary ) {
-    // 0.19.2 : le coût que le moteur fera payer s'il diffère de la donnée (Observateur : Chercher par une action Bonus).
+    // 0.19.2: the cost the engine will charge if it differs from the data (Observant: Search as a Bonus Action).
     const type = ["action", "bonus", "reaction"].includes(view.cost) ? view.cost : view.primary.activation?.type;
     const label = CONFIG.DND5E.activityActivationTypes?.[type]?.label;
     if ( label ) bits.push(game.i18n.localize(label));
@@ -50,7 +50,7 @@ export function shortTooltip(view) {
     lines.push(`<span class="ddu-enchanted">${esc(loc("Bar.Enchanted", { names: view.enchantments.join(", ") }))}</span>`);
   }
   for ( const r of view.reasons ) lines.push(`<span class="ddu-reason">${esc(loc(`Reason.${r}`))}</span>`);
-  // Ce que le moteur juge (tour, budget, états) : ses phrases, déjà traduites.
+  // What the engine judges (turn, budget, conditions): its sentences, already translated.
   for ( const line of view.issues ?? [] ) lines.push(`<span class="ddu-reason">${esc(line)}</span>`);
   if ( view.canUpcast && view.upcast.length > 1 ) lines.push(`<em>${esc(loc("Bar.UpcastHint"))}</em>`);
   // From other modules (api.ext): the description of a registered action, the lines its decorators add. Plain text.
@@ -62,7 +62,7 @@ export function shortTooltip(view) {
 }
 
 /**
- * Infobulle complète : la courte, puis cible, durée et description enrichie.
+ * Full tooltip: the short one, then target, duration and enriched description.
  * @returns {Promise<string>}
  */
 export async function fullTooltip(view) {

@@ -14,7 +14,7 @@ import { loc, setting } from "../shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
-/** §52 : durée de l'animation de rotation des jeux d'armes (la même qu'en CSS, `ddu-weapons-spin`). */
+/** §52: duration of the weapon set rotation animation (the same as in CSS, `ddu-weapons-spin`). */
 const WEAPON_SPIN_MS = 280;
 
 export class BarWeapons {
@@ -34,8 +34,8 @@ export class BarWeapons {
     const count = this.setCount();
     const box = document.createElement("div");
     box.className = "ddu-bar__weapons";
-    // §52 : l'animation de rotation d'un changement de jeu ; un nouveau dessin pendant qu'elle se joue (l'équipement qui suit) la reprend
-    // où elle en était (délai négatif) au lieu de la couper.
+    // §52: the rotation animation of a set change; a new drawing while it is playing (the equipping that follows) resumes it
+    // where it was (negative delay) instead of cutting it.
     const spin = this.bar.weaponSpin;
     const elapsed = spin ? Date.now() - spin.at : Infinity;
     if ( elapsed < WEAPON_SPIN_MS ) {
@@ -45,7 +45,7 @@ export class BarWeapons {
     // §76: the summoned set (Flame Blade…) — apart from the numbered sets, locked: nothing is dragged into or out of it.
     const summon = summonedSet(this.bar.layout);
     const handsOf = key => ((key === SUMMONED_SET) ? (summon?.hands ?? [null, null]) : (sets[key] ?? [null, null]));
-    // §52 : derrière une arme à deux mains, la main secondaire est grisée et ne reçoit rien.
+    // §52: behind a two-handed weapon, the off hand is greyed out and receives nothing.
     const slot = (key, hand, big) => {
       const hands = handsOf(key);
       const locked = key === SUMMONED_SET;
@@ -71,13 +71,13 @@ export class BarWeapons {
         ${item && this.bar.canArrange && !locked ? 'draggable="true"' : ""} data-tooltip="${esc(tip)}">
         ${img ? `<img src="${esc(img)}" alt="" draggable="false">` : ""}${enchant.length ? '<span class="ddu-enchant"></span>' : ""}${big ? this.#ammoBadge(item, hand) : ""}${twoHandBadge}</div>`;
     };
-    // 0.25.5 : l'interrupteur des coups non létaux (moteur §210), au coin des armes en main — comme dans Baldur's Gate 3.
+    // 0.25.5: the non-lethal blows switch (engine §210), at the corner of the weapons in hand — as in Baldur's Gate 3.
     const nonLethal = nonLethalOf(this.bar.actor);
     const knock = (nonLethal === null) ? "" : `<button type="button" class="ddu-nonlethal${nonLethal ? " ddu-on" : ""}" data-action="nonLethal"
       ${this.bar.canEdit ? "" : "disabled"} data-tooltip="${esc(loc(nonLethal ? "Bar.NonLethalOn" : "Bar.NonLethalOff"))}"><i class="fa-solid fa-hand-fist"></i></button>`;
-    // §52 (maquette de l'utilisateur, 2026-10-24) : le jeu actif, ce sont les grands emplacements ; le jeu suivant en petit au-dessus, le
-    // précédent en petit en dessous (à deux jeux, rien en dessous) ; les flèches à droite font défiler : ▲ amène le jeu du dessus, ▼ celui
-    // du dessous. Pas de cadre autour de l'ensemble. §76: the summoned set comes after the numbered ones in that rotation.
+    // §52 (user's mock-up, 2026-10-24): the active set is the large slots; the next set small above, the
+    // previous one small below (with two sets, nothing below); the arrows on the right scroll: ▲ brings the set from above, ▼ the one
+    // from below. No frame around the whole. §76: the summoned set comes after the numbered ones in that rotation.
     const { keys, current } = weaponRotation(this.bar.layout, count);
     const at = keys.indexOf(current);
     const next = (keys.length > 1) ? keys[(at + 1) % keys.length] : null;
@@ -103,9 +103,9 @@ export class BarWeapons {
   }
 
   /**
-   * §56 (issue #7) : la pastille ronde de munition, au coin d'une arme qui en tire (arc, arbalète, fronde) — l'icône et le reste de la
-   * munition que le moteur tirera, grisée à 0 ; un clic choisit parmi celles que la créature porte, une munition glissée de la fiche s'y
-   * dépose. Rien sans moteur qui publie `api.ammo`.
+   * §56 (issue #7): the round ammunition badge, at the corner of a weapon that fires some (bow, crossbow, sling) — the icon and the remainder of the
+   * ammunition the engine will fire, greyed out at 0; a click chooses among those the creature carries, ammunition dragged from the sheet can be
+   * dropped on it. Nothing without an engine that publishes `api.ammo`.
    */
   #ammoBadge(item, hand) {
     const ammo = item ? ammoOf(item) : null;
@@ -119,13 +119,13 @@ export class BarWeapons {
       <span class="ddu-ammo__qty">${quantity}</span></button>`;
   }
 
-  /** L'arme du jeu actif tenue dans cette main. */
+  /** The weapon of the active set held in this hand. */
   inHand(hand) {
     // §76: the hands in hand — the summoned set's when it is in hand.
     return resolveRef(this.bar.actor, heldHands(this.bar.layout)[Number(hand)])?.item ?? null;
   }
 
-  /** §56 : le tiroir des munitions de l'arme, au-dessus de sa pastille. */
+  /** §56: the weapon's ammunition drawer, above its badge. */
   openAmmoMenu(button) {
     const item = this.inHand(button.dataset.weaponHand);
     const ammo = item ? ammoOf(item) : null;
@@ -138,17 +138,17 @@ export class BarWeapons {
     this.bar.popupRef = button.dataset.weaponHand;
   }
 
-  /** §52 : jeux d'armes de ce client (réglage `weaponSets`), et au moins jusqu'au jeu actif (choisi sur un client qui en montre plus). */
+  /** §52: this client's weapon sets (`weaponSets` setting), and at least up to the active set (chosen on a client that shows more). */
   setCount() {
     return Math.max(Number(setting("weaponSets")) || 2, 2, this.bar.layout.weapons.active + 1);
   }
 
-  /** §52 : une arme prend-elle les deux mains (référence) ? */
+  /** §52: does a weapon take both hands (reference)? */
   #twoHanded = ref => isTwoHanded(resolveRef(this.bar.actor, ref)?.item);
 
   /**
-   * §52 : une nouvelle disposition des armes — écrite, puis les objets du jeu actif équipés, ceux des autres jeux et ceux qui sortent
-   * du jeu actif (retirés, remplacés) déséquipés.
+   * §52: a new weapon layout — written, then the items of the active set equipped, those of the other sets and those leaving
+   * the active set (removed, replaced) unequipped.
    */
   async update(layout) {
     if ( !this.bar.canEdit || (layout === this.bar.layout) ) return;
@@ -180,8 +180,8 @@ export class BarWeapons {
   }
 
   /**
-   * §52 : poser un objet de l'acteur dans un emplacement d'arme — la main principale d'abord, une arme à deux mains prend les deux ;
-   * refusé derrière une arme à deux mains. 2026-12-01: `from`, the slot it comes from (a move, `moveWeapon`), else a copy.
+   * §52: put one of the actor's items in a weapon slot — main hand first, a two-handed weapon takes both;
+   * refused behind a two-handed weapon. 2026-12-01: `from`, the slot it comes from (a move, `moveWeapon`), else a copy.
    */
   place(set, hand, ref, from=null) {
     // §76: nothing goes into the summoned set, and what is summoned goes into no numbered set.
@@ -204,7 +204,7 @@ export class BarWeapons {
     const layout = holdWeaponKey(this.bar.layout, key);
     const to = weaponRotation(layout, count).current;
     if ( (layout === this.bar.layout) || (to === from) ) return;
-    // §52 : la rotation se voit — le jeu du dessus (suivant) descend au milieu, celui du dessous (précédent) y monte.
+    // §52: the rotation is visible — the set above (next) comes down to the middle, the one below (previous) goes up to it.
     const dir = (cycleWeaponKey(this.bar.layout, 1, count) === to) ? "next" : (cycleWeaponKey(this.bar.layout, -1, count) === to) ? "prev" : "jump";
     this.bar.weaponSpin = { dir, at: Date.now() };
     await this.update(layout);
@@ -224,10 +224,10 @@ export class BarWeapons {
     // §70: a spell weapon (Flame Blade) is the spell's attack activity — it is used as such (the engine plays it at the cast level).
     if ( resolved?.activity ) return resolved.activity.use({ event });
     const item = resolved?.item;
-    // 0.20.3 : la main secondaire — l'attaque de l'arme Légère tenue dans l'autre main (mode « offhand » de dnd5e : sans le
-    // modificateur positif aux dégâts ; le moteur la fait payer de l'action Bonus). Une arme qui n'a pas ce mode part normalement.
+    // 0.20.3: the off hand — the attack of the Light weapon held in the other hand (dnd5e "offhand" mode: without the
+    // positive modifier to damage; the engine charges it to the Bonus Action). A weapon without this mode goes off normally.
     const offhand = (Number(hand) === 1) ? offhandMode(item) : null;
-    // §56 : la munition de la pastille part avec l'attaque — le moteur ne rouvre pas sa fenêtre de choix.
+    // §56: the badge's ammunition goes with the attack — the engine does not reopen its choice window.
     const ammunition = item ? (ammoOf(item)?.current ?? null) : null;
     const engine = { ...(offhand ? { attackMode: offhand } : {}), ...(ammunition ? { ammunition } : {}) };
     return item?.use({ event, ...(foundry.utils.isEmpty(engine) ? {} : engineUsage(engine)) });

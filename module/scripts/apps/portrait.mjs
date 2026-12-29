@@ -1,10 +1,10 @@
 /**
- * Portrait commun à la Barre (rond), au Groupe et à la Frise (cartes verticales) : image, voile rouge
- * des PV perdus (SPEC §7.3), PV en chiffres, jets contre la mort, flash au changement de PV.
+ * Portrait shared by the Bar (round), the Party and the Strip (vertical cards): image, red veil
+ * of lost HP (SPEC §7.3), HP in numbers, death saves, flash on HP change.
  *
- * Composant DOM simple (pas une application) : chaque zone crée les siens et les pose où elle veut.
- * Les instances vivantes sont suivies pour être rafraîchies quand leur acteur change (runtime/portraits).
- * Classes stables pour l'habillage de la V2 (SPEC §10 bis) : .ddu-frame, .ddu-frame--portrait, etc.
+ * Simple DOM component (not an application): each area creates its own and places them where it wants.
+ * Live instances are tracked to be refreshed when their actor changes (runtime/portraits).
+ * Stable classes for the V2 skinning (SPEC §10 bis): .ddu-frame, .ddu-frame--portrait, etc.
  */
 import { veilFor, changeOf } from "../core/health.mjs";
 import { healthOf, deathSavesOf, isDead, portraitImage, healthPolicyFor, sideOf } from "../adapter/actor.mjs";
@@ -42,15 +42,15 @@ export class Portrait {
   /**
    * @param {object} options
    * @param {Actor} [options.actor]
-   * @param {TokenDocument} [options.token]   Prioritaire : un token non lié a son propre acteur.
+   * @param {TokenDocument} [options.token]   Takes priority: an unlinked token has its own actor.
    * @param {"round"|"card"} [options.shape]
-   * @param {boolean} [options.showSide]      Cadre coloré selon la disposition (Frise).
+   * @param {boolean} [options.showSide]      Frame coloured by disposition (Strip).
    * @param {boolean} [options.showDeathSavesToEveryone] Show death saves to non-owners (PR #31, Strip setting `friezeDeathSavesPublic`).
-   * @param {string} [options.policy]         Politique de PV imposée ("exact"…) ; sinon selon les droits.
-   * @param {string} [options.label]          Nom à donner à l'image (ex. « ??? » pour une créature au nom
-   *                                          masqué) ; sinon celui du token ou de l'acteur.
-   * @param {string} [options.img]            Image montrée quand il n'y a ni token ni acteur : un évènement de l'initiative
-   *                                          du moteur (un piège, une action d'antre, son §250), qui n'est pas une créature.
+   * @param {string} [options.policy]         Forced HP policy ("exact"…); otherwise according to rights.
+   * @param {string} [options.label]          Name to give the image (e.g. "???" for a creature with a masked
+   *                                          name); otherwise that of the token or actor.
+   * @param {string} [options.img]            Image shown when there is neither token nor actor: an event of the engine's
+   *                                          initiative (a trap, a lair action, its §250), which is not a creature.
    * @param {string} [options.where]          The component showing it ("bar", "party", "frieze", "preview"), told to the decorators
    *                                          of other modules (api.ext.portrait.registerDecorator).
    */
@@ -73,7 +73,7 @@ export class Portrait {
     live.add(this);
   }
 
-  /** Acteur réellement affiché (utile aux zones qui filtrent les mises à jour). */
+  /** Actor actually displayed (useful to areas that filter updates). */
   get subject() {
     return this.token?.actor ?? this.actor;
   }
@@ -90,19 +90,19 @@ export class Portrait {
       <div class="ddu-portrait__ward" hidden></div>
       <div class="ddu-portrait__climb" hidden></div>
       <div class="ddu-portrait__death"></div>`;
-    // Le flash joué, sa classe s'en va : sinon le navigateur le rejoue chaque fois que le portrait est remis dans la page
-    // (le Groupe se redessine à chaque déplacement en combat — clignotement vert ou rouge, 0.16.1).
+    // Once the flash has played, its class goes: otherwise the browser replays it each time the portrait is put back in the page
+    // (the Party redraws at each move in combat — green or red blinking, 0.16.1).
     el.addEventListener("animationend", () => el.classList.remove("ddu-flash--damage", "ddu-flash--heal"));
     return el;
   }
 
-  /** Relit l'acteur et met le DOM à jour. `flash` : animer un changement de PV. */
+  /** Reads the actor again and updates the DOM. `flash`: animate an HP change. */
   refresh({ flash = true } = {}) {
     const actor = this.subject;
     const el = this.element;
     if ( !actor ) {
-      // 2026-11-06 : un évènement de l'initiative (le piège de DAS · Loot & Trade) n'a ni token ni acteur — son image seule, sans PV ;
-      // sans image, rien (le portrait se cachait toujours : sa carte manquait dans la Frise).
+      // 2026-11-06: an initiative event (the trap of DAS · Loot & Trade) has neither token nor actor — its image alone, without HP;
+      // without an image, nothing (the portrait was always hiding: its card was missing from the Strip).
       el.hidden = !this.img;
       if ( this.img ) this.#renderEvent();
       return;
@@ -112,7 +112,7 @@ export class Portrait {
 
     const img = el.querySelector(".ddu-portrait__image img");
     const src = portraitImage(actor, this.token, setting("portraitImage"));
-    // Token vidéo (JB2A, §64) : sa vignette fixe, l'image de l'acteur en attendant — jamais la vidéo dans l'<img>.
+    // Video token (JB2A, §64): its still thumbnail, the actor's image meanwhile — never the video in the <img>.
     setStill(img, src, actor.img);
     img.alt = this.label ?? this.token?.name ?? actor.name;
 
@@ -127,7 +127,7 @@ export class Portrait {
     el.style.setProperty("--ddu-veil", String(dead ? 1 : view.veil));
 
     const hp = el.querySelector(".ddu-portrait__hp");
-    // Mode paliers : le palier en toutes lettres à la place des chiffres (« Blessé », « À terre », « Mort »).
+    // Tier mode: the tier spelled out instead of the numbers ("Blessé", "À terre", "Mort").
     const label = health && !view.numbers && (view.label || dead) ? loc(`Portrait.Tier.${dead ? "dead" : view.tier}`) : null;
     hp.hidden = !(health && (view.numbers || label));
     hp.classList.toggle("ddu-portrait__hp--tier", !!label);
@@ -136,7 +136,7 @@ export class Portrait {
       hp.classList.remove("ddu-portrait__hp--temp");
     }
     else if ( health && view.numbers ) {
-      // PV temporaires en clair, à la suite (0.17.1) : l'infobulle d'avant ne s'ouvrait jamais (le chiffre ignore la souris).
+      // Temporary HP in plain text, following (0.17.1): the earlier tooltip never opened (the number ignores the mouse).
       hp.textContent = `${health.value}/${health.max}`;
       if ( health.temp > 0 ) {
         const temp = document.createElement("span");
@@ -147,7 +147,7 @@ export class Portrait {
       hp.classList.toggle("ddu-portrait__hp--temp", health.temp > 0);
     }
 
-    // Égide arcanique (réserve du moteur) : une bulle avec ses points, là où les PV se montrent en chiffres (0.16.3).
+    // Arcane Ward (engine pool): a bubble with its points, where HP are shown in numbers (0.16.3).
     const ward = el.querySelector(".ddu-portrait__ward");
     const wards = (health && view.numbers && !dead) ? wardsOf(actor) : [];
     ward.hidden = !wards.length;
@@ -173,8 +173,8 @@ export class Portrait {
   }
 
   /**
-   * §46 : au mur ou au plafond (l'escalade du moteur, son §196), un témoin en bas à gauche avec la hauteur au-dessus du sol. Le token
-   * du portrait, sinon celui de l'acteur sur la scène affichée (la Barre et le Groupe montrent un acteur).
+   * §46: on a wall or ceiling (the engine's climbing, its §196), an indicator bottom left with the height above the ground. The portrait's
+   * token, otherwise the actor's on the displayed scene (the Bar and the Party show an actor).
    */
   #renderClimb(actor) {
     const el = this.element.querySelector(".ddu-portrait__climb");
@@ -187,14 +187,14 @@ export class Portrait {
     el.dataset.tooltip = loc(badge.key, { height: badge.height, units: badge.units });
   }
 
-  /** Un évènement de l'initiative : son image, son nom, rien d'une créature (PV, voile, mort, égide, escalade). */
+  /** An initiative event: its image, its name, nothing of a creature (HP, veil, death, ward, climbing). */
   #renderEvent() {
     const el = this.element;
     el.classList.add("ddu-portrait--event");
     const img = el.querySelector(".ddu-portrait__image img");
     setStill(img, this.img, null);
     img.alt = this.label ?? "";
-    if ( this.showSide ) el.dataset.side = "neutral";   // ni allié ni ennemi : le cadre neutre du thème
+    if ( this.showSide ) el.dataset.side = "neutral";   // neither ally nor enemy: the theme's neutral frame
     el.dataset.tier = "unhurt";
     el.style.setProperty("--ddu-veil", "0");
     for ( const part of el.querySelectorAll(".ddu-portrait__hp, .ddu-portrait__ward, .ddu-portrait__climb, .ddu-portrait__death") ) part.hidden = true;
@@ -237,7 +237,7 @@ export class Portrait {
   #flash(kind) {
     const el = this.element;
     el.classList.remove("ddu-flash--damage", "ddu-flash--heal");
-    void el.offsetWidth; // relance l'animation
+    void el.offsetWidth; // restarts the animation
     el.classList.add(`ddu-flash--${kind}`);
   }
 
@@ -263,17 +263,17 @@ export class Portrait {
     }
   }
 
-  /** Rafraîchit les portraits d'un acteur (ou de tous). Appelé par les hooks (runtime/portraits). */
+  /** Refreshes the portraits of an actor (or of all). Called by the hooks (runtime/portraits). */
   static refreshFor(actor, options) {
     for ( const p of live ) {
-      // Hors de la page (Groupe ou Barre repliés) : sauté, pas oublié — sa zone le garde et le reposera tel quel, et il doit
-      // alors suivre de nouveau les PV. Seul destroy() le retire du suivi.
+      // Off the page (Party or Bar folded): skipped, not forgotten — its area keeps it and will put it back as is, and it must
+      // then follow HP again. Only destroy() removes it from tracking.
       if ( !p.element.isConnected ) continue;
       if ( !actor || p.subject === actor || p.subject?.id === actor.id ) p.refresh(options);
     }
   }
 
-  /** Rafraîchit les portraits d'un token (image, nom, disposition). */
+  /** Refreshes the portraits of a token (image, name, disposition). */
   static refreshToken(tokenDoc) {
     for ( const p of live ) {
       if ( p.token === tokenDoc || (p.token?.id === tokenDoc.id) ) p.refresh({ flash: false });

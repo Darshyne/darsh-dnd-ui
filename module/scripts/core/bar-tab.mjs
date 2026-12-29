@@ -1,18 +1,18 @@
 /**
- * §62 (issue #9) : l'onglet de la Barre retenu par personnage, sur ce client. Pur : la mémoire est un objet
- * `{ [clé du personnage]: onglet }` gardé dans le réglage client caché `barTabs`.
+ * §62 (issue #9): the Bar tab remembered per character, on this client. Pure: the memory is an object
+ * `{ [character key]: tab }` kept in the hidden client setting `barTabs`.
  */
 import { TABS } from "./layout.mjs";
 
-/** Tous les onglets de la Barre : la vue par défaut, les onglets générés, Personnalisé. */
+/** All the Bar's tabs: the default view, the generated tabs, Custom. */
 export const BAR_TABS = Object.freeze(["default", ...TABS, "custom"]);
 
 /**
- * L'onglet à montrer quand la Barre passe à ce personnage.
- * @param {object} memory     Le réglage `barTabs`.
- * @param {string|null} key   La clé du personnage (id de l'acteur qui porte la disposition).
- * @param {boolean} enabled   Le réglage « Se souvenir de l'onglet choisi ».
- * @returns {{tab: string, stale: boolean}}  stale : la valeur retenue n'est plus un onglet (à oublier).
+ * The tab to show when the Bar switches to this character.
+ * @param {object} memory     The `barTabs` setting.
+ * @param {string|null} key   The character's key (id of the actor carrying the layout).
+ * @param {boolean} enabled   The setting "Se souvenir de l'onglet choisi".
+ * @returns {{tab: string, stale: boolean}}  stale: the remembered value is no longer a tab (to be forgotten).
  */
 export function rememberedTab(memory, key, enabled) {
   if ( !enabled || !key ) return { tab: "default", stale: false };
@@ -23,8 +23,8 @@ export function rememberedTab(memory, key, enabled) {
 }
 
 /**
- * La mémoire après un choix d'onglet. La vue par défaut n'est pas écrite (elle est l'absence de choix) : la clé est retirée.
- * @returns {object}  Un nouvel objet ; la mémoire reçue n'est pas modifiée.
+ * The memory after a tab choice. The default view is not written (it is the absence of a choice): the key is removed.
+ * @returns {object}  A new object; the memory received is not modified.
  */
 export function rememberTab(memory, key, tab) {
   const next = { ...(memory ?? {}) };

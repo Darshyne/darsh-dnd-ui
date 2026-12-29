@@ -1,23 +1,23 @@
 /**
- * Échelle de l'interface (SPEC §3) : le réglage « Taille de l'interface » multiplié, si l'adaptation
- * automatique est active, par un facteur tiré de la taille de la fenêtre.
+ * Interface scale (SPEC §3): the "Taille de l'interface" setting multiplied, if automatic
+ * adaptation is on, by a factor drawn from the window size.
  *
- * Le facteur vaut 1 dans une fenêtre de 1920 × 1080 (taille pour laquelle les dimensions du thème sont
- * écrites) et suit le côté le plus contraint : une fenêtre large mais basse ne grossit pas l'interface.
+ * The factor is 1 in a 1920 × 1080 window (the size for which the theme's dimensions are
+ * written) and follows the most constrained side: a wide but low window does not enlarge the interface.
  */
 
-/** Fenêtre de référence : celle où `--ddu-scale` vaut 1 sans réglage. */
+/** Reference window: the one where `--ddu-scale` is 1 without a setting. */
 export const REFERENCE = Object.freeze({ width: 1920, height: 1080 });
 
-/** Bornes du facteur automatique : en dessous les cases deviennent illisibles, au-dessus elles mangent la scène. */
+/** Bounds of the automatic factor: below them the cells become unreadable, above them they eat the scene. */
 export const AUTO_MIN = 0.6;
 export const AUTO_MAX = 2;
 
 /**
- * Facteur automatique pour une fenêtre donnée.
- * @param {number} width    Largeur de la fenêtre (px CSS).
- * @param {number} height   Hauteur de la fenêtre (px CSS).
- * @returns {number}        Entre AUTO_MIN et AUTO_MAX ; 1 si la taille est inconnue.
+ * Automatic factor for a given window.
+ * @param {number} width    Window width (CSS px).
+ * @param {number} height   Window height (CSS px).
+ * @returns {number}        Between AUTO_MIN and AUTO_MAX; 1 if the size is unknown.
  */
 export function autoFactor(width, height) {
   const w = Number(width);
@@ -28,13 +28,13 @@ export function autoFactor(width, height) {
 }
 
 /**
- * Valeur de `--ddu-scale`.
+ * Value of `--ddu-scale`.
  * @param {object} options
- * @param {number} [options.percent=100]   Réglage « Taille de l'interface » (%).
- * @param {boolean} [options.auto=false]   Adapter à la taille de la fenêtre.
+ * @param {number} [options.percent=100]   "Taille de l'interface" setting (%).
+ * @param {boolean} [options.auto=false]   Adapt to the window size.
  * @param {number} [options.width]
  * @param {number} [options.height]
- * @returns {number}                       Arrondie au centième (pas de réécriture du style pour un pixel).
+ * @returns {number}                       Rounded to the hundredth (no style rewrite for one pixel).
  */
 export function scaleFor({ percent = 100, auto = false, width, height } = {}) {
   const manual = (Number(percent) || 100) / 100;
@@ -43,9 +43,9 @@ export function scaleFor({ percent = 100, auto = false, width, height } = {}) {
 }
 
 /**
- * Valeur de `--ddu-fade-opacity` pour le réglage « Opacité hors survol » (%).
- * @param {number} percent   10 à 100 ; 100 = pas de fondu.
- * @returns {number}         Entre 0.1 et 1.
+ * Value of `--ddu-fade-opacity` for the "Opacité hors survol" setting (%).
+ * @param {number} percent   10 to 100; 100 = no fade.
+ * @returns {number}         Between 0.1 and 1.
  */
 export function fadeOpacity(percent) {
   const p = Number(percent);

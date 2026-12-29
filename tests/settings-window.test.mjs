@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { TABS, LEVEL_DEFAULTS } from "../module/scripts/core/settings-tabs.mjs";
 import { registerFriezeSettings, registerCanvasSettings } from "../module/scripts/settings.mjs";
 
-/** Les réglages visibles déclarés (config: true), relevés dans le code : `name: "DDU.Settings.<clé>.Name"` ou `DDU.Settings.${key}`. */
+/** The declared visible settings (config: true), found in the code: `name: "DDU.Settings.<key>.Name"` or `DDU.Settings.${key}`. */
 function visibleKeys() {
   const src = readFileSync(new URL("../module/scripts/settings.mjs", import.meta.url), "utf8");
   const shared = readFileSync(new URL("../module/scripts/shared.mjs", import.meta.url), "utf8");
