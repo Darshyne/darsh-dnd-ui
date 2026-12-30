@@ -9,8 +9,9 @@ export const PACK_VERSION = 1;
 
 /** The Core's basic actions, by their `basicAction` key (Core `content/actions.mjs`). */
 export const PACK_ACTIONS = Object.freeze(["dash", "disengage", "dodge", "escape", "ready", "improvised", "hide", "search", "help", "unarmed"]);
-/** The Core's situational cursor kinds (Core `api.ui.cursorKinds()`, #417). */
-export const PACK_CURSORS = Object.freeze(["move", "stairs", "melee", "ranged", "spell", "outOfRange", "invalid"]);
+/** The board's cursor kinds: the Core's (`api.ui.cursorKinds()`, #417), then those of DAS · Loot & Trade (`api.cursorKinds()`). */
+export const PACK_CURSORS = Object.freeze(["move", "stairs", "melee", "ranged", "spell", "outOfRange", "invalid",
+  "loot", "lootFar", "lootGo", "disarm", "disarmFar", "locked", "use", "steal", "shop"]);
 
 /** A browser draws a cursor image of at most 128 px a side: a hotspot lies inside it. */
 const HOTSPOT_MAX = 127;
@@ -98,10 +99,10 @@ export function normalizePack(raw) {
 }
 
 /**
- * The CSS variables to set on the root for the Core's cursor kinds: `[[variable, value | null]]`, null = remove. The value is built
+ * The CSS variables to set on the root for the board's cursor kinds: `[[variable, value | null]]`, null = remove. The value is built
  * here only (`url("<routed>") x y`); `route` gives the served path (Foundry's getRoute), checked again before use.
  * @param {object} pack                 A normalised pack.
- * @param {Array<{kind, variable}>} kinds  The Core's list.
+ * @param {Array<{kind, variable}>} kinds  The published lists (adapter/cursors.mjs).
  * @param {(path: string) => string} route
  */
 export function cursorPlan(pack, kinds, route) {

@@ -76,10 +76,11 @@ export default {
 
     // 2. The GM's window.
     const draft = await gm(`await open(); const first = { table: field("setTable").value, mine: field("setMine").value, locked: field("setTable").disabled,
-        images: app().element.querySelectorAll(".ddu-pack-editor__set img").length };
+        images: app().element.querySelectorAll(".ddu-pack-editor__set:not(.ddu-pack-editor__set--icons) img").length,
+        kinds: (await import("/modules/${UI_ID}/scripts/adapter/cursors.mjs")).boardCursorKinds().length };
       await put("setTable", "bone");
       return { first, ...read(), stored: game.settings.get("${UI_ID}", "cursorSet"), rowPreview: app().element.querySelector(".ddu-pack-editor__cursor img").getAttribute("src") };`);
-    ctx.expect(draft?.first?.table === "gold" && draft.first.mine === "" && !draft.first.locked && draft.first.images === 14, `2. the window shows the two choices and their cursors (${JSON.stringify(draft?.first)})`);
+    ctx.expect(draft?.first?.table === "gold" && draft.first.mine === "" && !draft.first.locked && (draft.first.images === 2 * draft.first.kinds) && (draft.first.kinds >= 7), `2. the window shows the two choices and their cursors (${JSON.stringify(draft?.first)})`);
     ctx.expect(/cursors\/bone\//.test(draft?.rowPreview ?? ""), `2. the cursors listed below follow the choice (${draft?.rowPreview})`);
     ctx.expect(draft?.stored === "", "2. nothing written before « Save »");
     holds(draft, "gold", "2. nothing changed on the board before « Save »");

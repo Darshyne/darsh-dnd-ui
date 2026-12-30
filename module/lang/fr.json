@@ -780,7 +780,16 @@
         "ranged": "Attaque à distance",
         "spell": "Sort",
         "outOfRange": "Hors de portée",
-        "invalid": "Action impossible"
+        "invalid": "Action impossible",
+        "loot": "Fouille",
+        "lootFar": "Fouille ou mécanisme, trop loin",
+        "lootGo": "Fouille ou mécanisme, approche",
+        "disarm": "Désamorçage",
+        "disarmFar": "Désamorçage, trop loin",
+        "locked": "Verrouillé",
+        "use": "Mécanisme",
+        "steal": "Vol à la tire",
+        "shop": "Marchand"
       },
       "Packs": "Packs",
       "Edited": "Pack affiché",

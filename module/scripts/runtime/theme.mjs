@@ -4,7 +4,8 @@
  */
 import { MODULE_ID, log, setting } from "../shared.mjs";
 import { applyTheme, migrateThemeToSuite } from "../adapter/theme.mjs";
-import { SUITE_THEME_HOOK, cursorKindsOf } from "../adapter/engine.mjs";
+import { SUITE_THEME_HOOK } from "../adapter/engine.mjs";
+import { boardCursorKinds } from "../adapter/cursors.mjs";
 import { loadPackIcons } from "../adapter/items.mjs";
 import { cursorPlan } from "../core/icon-pack.mjs";
 import { packInForce } from "../core/icon-packs.mjs";
@@ -53,14 +54,14 @@ export async function startTheme() {
 }
 
 /**
- * #49: the pack in force over the cursor and icon sets in force — the Core's cursor variables set on the root (or removed: the original set
+ * #49: the pack in force over the cursor and icon sets in force — the cursor variables of the Core and of Loot & Trade set on the root (or removed: the original set
  * where the pack holds nothing, an older Core that lists no kind), then the Bar redrawn with the basic-action icons that loaded.
  */
 export async function applyIconPack() {
   const pack = packInForce(setting("iconPacks"), setting("iconPack"));
   const cursors = cursorsOver(setInForce(setting("cursorSetMine"), setting("cursorSet")), pack);
   const root = document.documentElement;
-  for ( const [variable, value] of cursorPlan({ cursors }, cursorKindsOf(), p => foundry.utils.getRoute(p)) ) {
+  for ( const [variable, value] of cursorPlan({ cursors }, boardCursorKinds(), p => foundry.utils.getRoute(p)) ) {
     if ( value ) root.style.setProperty(variable, value);
     else root.style.removeProperty(variable);
   }

@@ -15,7 +15,7 @@ import { PACKS_MAX, exportPack, freeName, importPack, normalizePacks } from "../
 import { CURSOR_SETS, DEFAULT_CURSOR_SET, cleanSet, setInForce } from "../core/cursor-sets.mjs";
 import { DEFAULT_ICON_SET, ICON_SETS, cleanIconSet, iconSetInForce } from "../core/icon-sets.mjs";
 import { cleanName } from "../core/layout-file.mjs";
-import { cursorKindsOf } from "../adapter/engine.mjs";
+import { boardCursorKinds } from "../adapter/cursors.mjs";
 
 /** The address loaded for a pack's image, as the Bar and the board load it. */
 const served = path => servedPath(path, p => foundry.utils.getRoute(p));
@@ -122,7 +122,7 @@ export class IconPackEditor extends ApplicationV2 {
       const img = src ? `<img class="ddu-pack-editor__icon" src="${esc(served(src))}" alt="">` : `<i class="ddu-pack-editor__icon fa-solid fa-dice-d20"></i>`;
       return `<div class="form-group"><label>${esc(loc(`Pack.Action.${k}`))}</label>${field(`actions.${k}`, path, img, this.#setIcon(k) ? "Pack.IconSetDefault" : "Pack.CoreDefault")}${note(`actions.${k}`, path, false)}</div>`;
     }).join("");
-    const kinds = cursorKindsOf();
+    const kinds = boardCursorKinds();
     const cursors = kinds.map(({ kind, image }) => {
       const entry = this.#draft.cursors[kind];
       const src = entry?.image ?? this.#setImage(kind, image);

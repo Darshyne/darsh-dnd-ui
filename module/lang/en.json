@@ -780,7 +780,16 @@
         "ranged": "Ranged attack",
         "spell": "Spell",
         "outOfRange": "Out of range",
-        "invalid": "Impossible action"
+        "invalid": "Impossible action",
+        "loot": "Search",
+        "lootFar": "Search or mechanism, too far",
+        "lootGo": "Search or mechanism, walk there",
+        "disarm": "Disarm",
+        "disarmFar": "Disarm, too far",
+        "locked": "Locked",
+        "use": "Mechanism",
+        "steal": "Pickpocketing",
+        "shop": "Merchant"
       },
       "Packs": "Packs",
       "Edited": "Pack shown",

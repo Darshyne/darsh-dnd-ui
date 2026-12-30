@@ -60,7 +60,8 @@ export default {
       const today = { dash: dash(), melee: cursor("melee") };
       const el = await open();
       if ( !el ) return { error: "window not open" };
-      return { today, classes: [...el.classList], rows: el.querySelectorAll("input[type=text][name^='actions.'], input[type=text][name^='cursors.']").length };`, { id: druid.id }));
+      return { today, classes: [...el.classList], rows: el.querySelectorAll("input[type=text][name^='actions.'], input[type=text][name^='cursors.']").length,
+        kinds: (await import("/modules/darsh-dnd-ui/scripts/adapter/cursors.mjs")).boardCursorKinds().length };`, { id: druid.id }));
     if ( !one.error ) Object.assign(one, await step("fields", `
       await put("actions.dash", "icons/svg/explosion.svg");
       await put("actions.dodge", "https://example.org/a.png");
@@ -82,7 +83,7 @@ export default {
       return { refusedSave, saved: { open: !!app()?.rendered, stored: stored(), dash: dash(), melee: cursor("melee"), ranged: cursor("ranged") } };`));
     ctx.log(`1–2. ${JSON.stringify(one)}`);
     if ( !ctx.expect(!!one && !one.error, `the window opened (${one?.error ?? ""})`) ) return;
-    ctx.expect(one.classes?.includes("dnd5e2") && (one.rows === 17), `1. a dnd5e2 window, ten icons and seven cursors (${one.rows} rows)`);
+    ctx.expect(one.classes?.includes("dnd5e2") && (one.kinds >= 7) && (one.rows === 10 + one.kinds), `1. a dnd5e2 window, ten icons and every published cursor (${one.rows} rows)`);
     ctx.expect((one.refused?.dodge === "") && one.refused.notes.some(n => /https/.test(n)), `1. an https path is refused and says why (${one.refused?.notes})`);
     ctx.expect(one.big?.some(n => /512 × 512/.test(n)), `1. a 512 × 512 cursor is refused by size (${one.big})`);
     ctx.expect(JSON.stringify(one.whileOpen?.stored) === "{}" && (one.whileOpen.melee === one.today.melee) && (one.whileOpen.dash === one.today.dash),
