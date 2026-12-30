@@ -9,9 +9,8 @@ import { PACK_CURSORS, cursorPlan, normalizePack, sizeVerdict } from "../module/
 const drawn = Object.entries(CURSOR_SETS).filter(([id]) => id !== "alpha");
 
 describe("cursor sets: what they hold", () => {
-  it.each(drawn)("%s has every kind but the four not drawn yet, as entries a pack would keep", (id, set) => {
-    expect(PACK_CURSORS.filter(kind => !set[kind])).toEqual(["locked", "use", "steal", "shop"]);
-    expect(Object.keys(set).filter(kind => !PACK_CURSORS.includes(kind))).toEqual([]);
+  it.each(drawn)("%s has every kind, as an entry a pack would keep", (id, set) => {
+    expect(Object.keys(set).sort()).toEqual([...PACK_CURSORS].sort());
     expect(normalizePack({ cursors: set }).cursors).toEqual(set);
   });
   it.each(drawn)("%s: each image is a PNG a browser accepts, its hotspot inside", (id, set) => {

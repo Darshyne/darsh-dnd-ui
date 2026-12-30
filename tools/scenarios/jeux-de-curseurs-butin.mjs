@@ -1,16 +1,16 @@
 /**
- * The cursor sets on DAS · Loot & Trade's map cursors (search, disarm, their « too far » and « walk there »), GM and player. The probe sets
+ * The cursor sets on DAS · Loot & Trade's map cursors (search, disarm, too far, walk there, locked, mechanism, pickpocketing, merchant), GM and player. The probe sets
  * the body attribute that module's pointer sets, and reads the board's cursor for each of its nine kinds.
- *  1. nobody chose: « Old Gold » for the five drawn kinds, that module's own image for the four others, each keyword kept;
+ *  1. nobody chose: « Old Gold » for the nine kinds, each keyword kept;
  *  2. the GM chooses « Bone White » in the window: both clients, without a reload; the window lists the nine cursors;
- *  3. a cursor customised in the table's pack wins, a kind no set draws (locked) included;
+ *  3. a cursor customised in the table's pack wins over the set's;
  *  4. the player's own « Original Alpha »: that module's first images, no variable left but the pack's.
  * Needs a Loot & Trade that publishes `api.cursorKinds()`: give both modules to the pass (`--module darsh-loot "<worktree>"`).
  */
 import { capture } from "./groupe-compagnons.mjs";
 
 const UI_ID = "darsh-dnd-ui";
-const DRAWN = { loot: "loot", far: "loot-far", go: "loot-go", disarm: "disarm", "disarm-far": "disarm-far" };
+const DRAWN = { loot: "loot", far: "loot-far", go: "loot-go", disarm: "disarm", "disarm-far": "disarm-far", locked: "locked", use: "use", steal: "steal", shop: "shop" };
 const FIRST = { loot: "loot", far: "loot-far", go: "go", disarm: "disarm", "disarm-far": "disarm-far", locked: "locked", use: "use", steal: "steal", shop: "shop" };
 
 const PRELUDE = `
@@ -33,13 +33,13 @@ const PRELUDE = `
 
 /** The states whose cursor is not the expected image (`skip`: customised ones). */
 const strangers = (state, set, skip = []) => Object.keys(FIRST).filter(s => !skip.includes(s)).filter(s => {
-  const wanted = (DRAWN[s] && (set !== "alpha")) ? `/modules/${UI_ID}/assets/cursors/${set}/${DRAWN[s]}.png")` : `/modules/darsh-loot/assets/cursors/${FIRST[s]}.svg")`;
+  const wanted = (set !== "alpha") ? `/modules/${UI_ID}/assets/cursors/${set}/${DRAWN[s]}.png")` : `/modules/darsh-loot/assets/cursors/${FIRST[s]}.svg")`;
   const value = state?.cursors?.[s] ?? "";
   return !/^url\([^,]*\) \d+ \d+, (pointer|grab|not-allowed)$/.test(value) || !value.includes(wanted);
 }).map(s => `${s}: ${state?.cursors?.[s]}`);
 
 export default {
-  name: "Combat UI cursor sets on Loot & Trade's cursors: search, disarm, too far, walk there (GM and player)",
+  name: "Combat UI cursor sets on Loot & Trade's cursors: nine cursors (GM and player)",
   players: true,
 
   async run(ctx) {
@@ -61,8 +61,8 @@ export default {
   async steps(ctx, { gm, player, holds }) {
     // 1. Nobody chose.
     const first = await gm("return read();");
-    holds(first, "gold", "1. GM: « Old Gold » on search and disarm, the four others as before");
-    ctx.expect(first?.sizes?.every((w, i) => w === (DRAWN[Object.keys(FIRST)[i]] ? 40 : 32)), `1. the nine images are served (${first?.sizes})`);
+    holds(first, "gold", "1. GM: « Old Gold » on the nine cursors");
+    ctx.expect(first?.sizes?.every(w => w === 40), `1. the nine images are served (${first?.sizes})`);
     holds(await player("return read();"), "gold", "1. player: the same");
 
     // 2. The GM's window.
@@ -74,7 +74,7 @@ export default {
       return { rows, cut };`);
     ctx.expect(cut === 0, `2. no image of the strips is cut by the window (${cut})`);
     ctx.expect(rows?.length === 9 && rows.every(r => r.label && !r.label.startsWith("DDU.") && r.src), `2. the window lists the nine cursors, each with its name and image (${rows?.map(r => r.label).join(", ")})`);
-    ctx.expect(rows?.slice(0, 5).every(r => r.src.includes("/cursors/bone/")), "2. the drawn ones follow the choice");
+    ctx.expect(rows?.every(r => r.src.includes("/cursors/bone/")), "2. all follow the choice");
     const file = await capture("cursor-sets-loot-window").catch(err => err.message);
     if ( file ) ctx.log(`screenshot: ${file}`);
     holds(await gm(`await press("save"); return read();`), "bone", "2. saved: « Bone White » on the GM's client");
