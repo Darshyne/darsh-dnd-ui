@@ -29,7 +29,8 @@ import { isGone, layoutHost, readLayout, writeLayout } from "../adapter/forms.mj
 import { matcherFor, equipActive } from "../adapter/weapon-return.mjs";
 import { viewedCombat, nameFor } from "../adapter/combat.mjs";
 import { combatantOf, currentActor } from "../adapter/party.mjs";
-import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, issuesOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
+import { stateOfWays, onlyFreeCast } from "../adapter/castings.mjs";
+import { budgetOf, movementOf, multiattackOf, lightOf, carriedLightOf, toggleLight, sneakingOf, toggleSneak, climbOf, useFromBar, potionOf, engineUsage, basicActionOf } from "../adapter/engine.mjs";
 import { climbButtonShown, ringTooltip } from "../core/climb.mjs";
 import { WeaponSetsConfig } from "./weapon-sets.mjs";
 import {
@@ -311,9 +312,8 @@ export class Bar {
     const ctx = this.#context();
     this.ctx = ctx;
     for ( const [key, entry] of this.#views ) {
-      const activity = entry.view.primary;
-      if ( !activity ) continue;
-      const issues = issuesOf(activity) ?? [];
+      if ( !entry.view.ways?.length ) continue;
+      const issues = stateOfWays(entry.view.ways).issues ?? [];
       if ( JSON.stringify(issues) === JSON.stringify(entry.view.issues ?? []) ) continue;
       const view = { ...entry.view, issues };
       this.#views.set(key, { ...entry, view });
@@ -892,7 +892,7 @@ export class Bar {
     // 0.18.0: a light source with no activity to light it (the Player's Handbook Torch only has its attack) — the cell
     // lights it or puts it out through the engine. With a "Lumière" activity (Lamp, Candle), it is used: its action cost counts.
     if ( !r.activity && carriedLightOf(r.item) && !activities?.some(a => a.type === "utility") ) return toggleLight(r.item);
-    let activity = r.activity ?? (activities?.size === 1 ? activities.contents[0] : null);
+    let activity = r.activity ?? (activities?.size === 1 ? activities.contents[0] : (slot || event?.shiftKey) ? null : onlyFreeCast(r.item, this.ctx?.slots));
     // Level chosen in the drawer: the activity that spends the slot (Hunter's Mark has three,
     // only one of which consumes it), otherwise dnd5e would open its activity choice and lose the level. Issue #11: the one with a
     // casting time first — a follow-up without casting time left on "spends a slot" was going off in its place.

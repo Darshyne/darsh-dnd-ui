@@ -13,7 +13,8 @@
  */
 import { reasonsFor, upcastOptions, castActivity } from "../core/cells.mjs";
 import { servedPath } from "../core/icon-pack.mjs";
-import { cellStateOf, movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, basicActionOf, isEngineObject, ritualOf } from "./engine.mjs";
+import { movableZoneOf, carriedLightOf, spellWeaponsOf, isBasicAction, basicActionOf, isEngineObject, ritualOf } from "./engine.mjs";
+import { usesOf, slotted, freeCastsOf, isRunning, waysOf, stateOfWays } from "./castings.mjs";
 import { log } from "../shared.mjs";
 
 /** #49 (B2): the pack's basic-action icons that loaded, by `basicAction` key. Display only: nothing is written to the item. */
@@ -237,14 +238,6 @@ export function hasPreparableSpells(actor) {
   return !!actor?.items.some(i => (i.type === "spell") && (i.system.level > 0) && i.system.canPrepare);
 }
 
-function usesOf(doc) {
-  const u = doc?.system?.uses ?? doc?.uses;
-  const max = Number(u?.max) || 0;
-  if ( !max ) return null;
-  const value = Number.isFinite(u.value) ? u.value : max - (u.spent ?? 0);
-  return { value, max, period: u.recovery?.[0]?.period ?? null };
-}
-
 /**
  * Class resources: features with limited uses that are recovered on a rest (Channel Divinity,
  * Ki, Bardic Inspiration…). Deduced from the items, not from a hard-coded list (SPEC §5.4).
@@ -305,8 +298,9 @@ export function cellView(actor, ref, ctx) {
   const activity = r.activity ?? item.system.activities?.contents?.[0] ?? null;
   const type = activity?.activation?.type ?? null;
   // 0.19.2: the cost the engine will charge (Observant: Search as a Bonus Action), otherwise the activation in the data.
-  // 0.25.3: with the reasons, in a single engine computation (`cellStateOf`).
-  const engineState = cellStateOf(activity);
+  // 0.25.3: with the reasons, in a single engine computation (`cellStateOf`). #53: on every way of casting the spell, not the first only.
+  const ways = r.activity ? [r.activity] : waysOf(item, activity);
+  const engineState = stateOfWays(ways);
   const engineCost = engineState.cost;
   const cost = TIMED.includes(engineCost) ? engineCost : TIMED.includes(type) ? type : (type ? "other" : null);
   const isSpell = item.type === "spell";
@@ -318,27 +312,14 @@ export function cellView(actor, ref, ctx) {
   // item cell is only greyed out if none of its activities can be used without a slot (uses included).
   const leveled = !moves && isSpell && spellLevel > 0;
   const acts = item.system.activities?.contents ?? [];
-  // The "forward" activity that dnd5e creates for a free casting (SpellConfigurationData#applySpellChanges) recasts the spell
-  // without a slot (ForwardActivity#use: `spellSlot: false`) and spends the item's uses.
-  const slotted = a => !!(a?.requiresSpellSlot && a.consumption?.spellSlot) && (a.type !== "forward");
-  const spent = u => (u?.max > 0) && (u.value <= 0);
-  const itemSpent = a => (a?.consumption?.targets ?? []).some(t => t.type === "itemUses" && !t.target) && spent(usesOf(item));
-  const free = a => !slotted(a) && !spent(usesOf(a)) && !itemSpent(a);
-  // 0.20.2: a free casting is an activity that CASTS the spell without a slot — dnd5e's "forward", or an activity
-  // with limited uses (its own or the item's). The slot-less activities of an ongoing spell (Hunter's Mark's "Dégâts bonus de
-  // marque", "Déplacer la marque") are not: they left the cell active without a slot, and the click
-  // did nothing (dnd5e refused the casting).
-  const limited = a => (usesOf(a)?.max > 0) || (a?.consumption?.targets ?? []).some(t => (t.type === "itemUses") && !t.target);
-  const freeCast = a => free(a) && ((a.type === "forward") || limited(a));
+  const freeCast = freeCastsOf(item).length > 0;
   // The spell already ongoing (concentration on it): its slot-less activities are used (move the mark).
-  // Cast by another item (Favored Enemy), the concentration bears on the spell copy dnd5e creates: same identifier.
-  const running = isSpell && Array.from(item.actor?.concentration?.items ?? []).some(i => (i === item)
-    || (!!item.system.identifier && (i.system?.identifier === item.system.identifier)));
+  const running = isRunning(item);
   // 0.20.0: a spell the engine will cast as a ritual by itself (out of combat, without a slot — even unprepared with Ritual Adept,
   // engine §139) is neither greyed out nor "unprepared" nor "no slot", and does not open the level drawer.
   const ritualCast = isSpell && !!activity && (ritualOf(r.activity ?? activity) === "ritual");
   const needsSlot = !ritualCast && !running && leveled && (r.activity ? slotted(r.activity)
-    : acts.length ? (acts.some(slotted) && !acts.some(freeCast)) : !!CONFIG.DND5E.spellcasting[item.system.method]?.slots);
+    : acts.length ? (acts.some(slotted) && !freeCast) : !!CONFIG.DND5E.spellcasting[item.system.method]?.slots);
   const castsWithSlot = leveled && (r.activity ? slotted(r.activity) : acts.some(slotted));
   const uses = usesOf(r.activity) ?? usesOf(item) ?? (r.activity ? null : usesOf(activity));
   // 0.20.1: a weapon counts too (javelins, daggers) — thrown or dropped by darsh-loot, the last one stays on the sheet at 0 and the cell
@@ -347,14 +328,14 @@ export function cellView(actor, ref, ctx) {
   const quantity = counted ? (item.system.quantity ?? null) : null;
   const unprepared = isSpell && !ritualCast && !isSpellReady(item);
   const view = {
-    ref, kind: r.activity ? "activity" : "item", item, activity: r.activity ?? null, primary: activity,
+    ref, kind: r.activity ? "activity" : "item", item, activity: r.activity ?? null, primary: activity, ways,
     name: r.activity ? `${item.name} : ${r.activity.name}` : item.name,
     // §72: a spell weapon's attack (Flame Blade) shows the spell's icon, not the generic one of its attack activity.
     img: packIcons.get(basicActionOf(item)) ?? ((r.activity && !spellWeaponsOf(actor).some(w => (w.itemId === item.id) && (w.activityId === r.activity.id)) && r.activity.img) || item.img),
     cost, spellLevel, needsSlot, uses, quantity, unprepared, moves,
     // §50: a free casting stays (Faithful Steed: Find Steed 1/long rest) — the click goes through dnd5e's activity
     // choice, where the engine takes it (its §230), instead of the level drawer which spends a slot.
-    freeCast: leveled && !running && !r.activity && acts.some(freeCast),
+    freeCast: leveled && !running && !r.activity && freeCast,
     canUpcast: !ritualCast && castsWithSlot && !!item.system.canScale,
     ritualCast,
     concentration: !!(item.system.properties?.has?.("concentration") || activity?.duration?.concentration),
