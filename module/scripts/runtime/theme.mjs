@@ -9,6 +9,7 @@ import { loadPackIcons } from "../adapter/items.mjs";
 import { cursorPlan } from "../core/icon-pack.mjs";
 import { packInForce } from "../core/icon-packs.mjs";
 import { cursorsOver, setInForce } from "../core/cursor-sets.mjs";
+import { ICON_SETS, iconSetInForce } from "../core/icon-sets.mjs";
 import { getBar } from "./bar.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
@@ -28,6 +29,9 @@ export function registerTheme() {
   // The built-in cursor set: the table's (the GM's choice), and this browser's own ("": the table's). Chosen in the pack window.
   game.settings.register(MODULE_ID, "cursorSet", { scope: "world", config: false, type: String, default: "", onChange: () => applyIconPack() });
   game.settings.register(MODULE_ID, "cursorSetMine", { scope: "client", config: false, type: String, default: "", onChange: () => applyIconPack() });
+  // The built-in set of basic-action icons, chosen the same way.
+  game.settings.register(MODULE_ID, "iconSet", { scope: "world", config: false, type: String, default: "", onChange: () => applyIconPack() });
+  game.settings.register(MODULE_ID, "iconSetMine", { scope: "client", config: false, type: String, default: "", onChange: () => applyIconPack() });
   game.settings.registerMenu(MODULE_ID, "themeMenu", {
     name: "DDU.Theme.Menu.Name", label: "DDU.Theme.Menu.Label", hint: "DDU.Theme.Menu.Hint",
     icon: "fa-solid fa-palette", type: ThemeEditor, restricted: false
@@ -49,7 +53,7 @@ export async function startTheme() {
 }
 
 /**
- * #49: the pack in force over the cursor set in force — the Core's cursor variables set on the root (or removed: the original set
+ * #49: the pack in force over the cursor and icon sets in force — the Core's cursor variables set on the root (or removed: the original set
  * where the pack holds nothing, an older Core that lists no kind), then the Bar redrawn with the basic-action icons that loaded.
  */
 export async function applyIconPack() {
@@ -60,6 +64,6 @@ export async function applyIconPack() {
     if ( value ) root.style.setProperty(variable, value);
     else root.style.removeProperty(variable);
   }
-  await loadPackIcons(pack.actions);
+  await loadPackIcons(ICON_SETS[iconSetInForce(setting("iconSetMine"), setting("iconSet"))], pack.actions);
   getBar()?.render();
 }

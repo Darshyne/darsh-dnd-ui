@@ -723,7 +723,14 @@
         "alpha": "Original Alpha",
         "same": "Same as the table ({name})"
       },
-      "Actions": "Basic action icons",
+      "IconSets": "Action icon set",
+      "IconSetsHint": "The basic-action icons in the Bar. An icon changed in a pack keeps its image, whatever the set.",
+      "IconSetDefault": "Icon of the chosen set",
+      "IconSet": {
+        "core": "Core icons",
+        "pen": "Scratched Quill"
+      },
+      "Actions": "Basic action icons, one by one",
       "Cursors": "Board cursors, one by one",
       "CoreDefault": "Core icon",
       "Pick": "Choose a file",
@@ -733,7 +740,7 @@
       "SizeHint": "32 × 32 pixel image advised, 128 × 128 at most. Hotspot: the pixel that aims.",
       "NoCursors": "Cursors can be replaced with a more recent Core.",
       "Reading": "Reading the image…",
-      "Missing": "Image not found on this Foundry: the Core's icon or cursor shows instead.",
+      "Missing": "Image not found on this Foundry: the original icon or cursor shows instead.",
       "Size": {
         "unknown": "Unknown size",
         "tooBig": "Image too large: {width} × {height} pixels, {max} × {max} at most. Saving is refused.",
@@ -786,7 +793,7 @@
       "Import": "Import a pack file",
       "Name": "Name",
       "Active": "In use in this browser",
-      "InForce": "A pack of your own replaces the table's whole: its empty entries show the Core's icon or the chosen set's cursor, not those of the table's pack.",
+      "InForce": "A pack of your own replaces the table's whole: its empty entries show the icon or cursor of the chosen set, not those of the table's pack.",
       "TableLocked": "The table's pack is set by the GM. To change it for yourself, duplicate it.",
       "NoBrowse": "File browsing not allowed for you: type a path, or pick one the table's pack uses",
       "NoBrowseHint": "Without the right to browse files: type a path, pick one the table's pack already uses (list in each field), or import a pack file.",

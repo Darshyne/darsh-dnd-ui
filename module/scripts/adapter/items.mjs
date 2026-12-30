@@ -19,21 +19,25 @@ import { log } from "../shared.mjs";
 
 /** #49 (B2): the pack's basic-action icons that loaded, by `basicAction` key. Display only: nothing is written to the item. */
 let packIcons = new Map();
+/** The last call of `loadPackIcons`: an earlier one that ends after it writes nothing. */
+let iconLoad = 0;
 
 /**
- * #49: loads the pack's basic-action images; only those that load replace the Core's icon in the Bar (a missing file never shows a
- * broken image: the Core's icon stays). Resolves once every image has loaded or failed.
- * @param {Object<string, string>} actions  `basicAction` key → path (a normalised pack's `actions`).
+ * #49: loads the basic-action images of each layer, the last on top (the built-in set, then the pack); only those that load replace
+ * the Core's icon in the Bar (a missing file never shows a broken image: the icon under it stays). Resolves once every image has
+ * loaded or failed.
+ * @param {...Object<string, string>} layers  `basicAction` key → path (a set's icons, a normalised pack's `actions`).
  */
-export async function loadPackIcons(actions) {
-  const entries = Object.entries(actions ?? {});
+export async function loadPackIcons(...layers) {
+  const load = ++iconLoad;
+  const entries = layers.flatMap(actions => Object.entries(actions ?? {}));
   const loaded = await Promise.all(entries.map(([key, path]) => new Promise(resolve => {
     const img = new Image();
     img.onload = () => resolve([key, path]);
-    img.onerror = () => { log.warn(`icon pack: ${path} could not be loaded, the Core's icon stays`); resolve(null); };
+    img.onerror = () => { log.warn(`icon pack: ${path} could not be loaded, the icon under it stays`); resolve(null); };
     img.src = servedPath(path, p => foundry.utils.getRoute(p));
   })));
-  packIcons = new Map(loaded.filter(Boolean));
+  if ( load === iconLoad ) packIcons = new Map(loaded.filter(Boolean));
 }
 
 const TIMED = ["action", "bonus", "reaction"];
