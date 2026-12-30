@@ -8,6 +8,7 @@ import { SUITE_THEME_HOOK, cursorKindsOf } from "../adapter/engine.mjs";
 import { loadPackIcons } from "../adapter/items.mjs";
 import { cursorPlan } from "../core/icon-pack.mjs";
 import { packInForce } from "../core/icon-packs.mjs";
+import { cursorsOver, setInForce } from "../core/cursor-sets.mjs";
 import { getBar } from "./bar.mjs";
 import { route } from "./router.mjs";
 import { ThemeEditor } from "../apps/theme-editor.mjs";
@@ -24,6 +25,9 @@ export function registerTheme() {
   game.settings.register(MODULE_ID, "iconPack", { scope: "world", config: false, type: Object, default: {}, onChange: () => applyIconPack() });
   // #49 (B4): this browser's own named packs and the one in use (config: false, so the settings form never stores one by itself).
   game.settings.register(MODULE_ID, "iconPacks", { scope: "client", config: false, type: Object, default: {}, onChange: () => applyIconPack() });
+  // The built-in cursor set: the table's (the GM's choice), and this browser's own ("": the table's). Chosen in the pack window.
+  game.settings.register(MODULE_ID, "cursorSet", { scope: "world", config: false, type: String, default: "", onChange: () => applyIconPack() });
+  game.settings.register(MODULE_ID, "cursorSetMine", { scope: "client", config: false, type: String, default: "", onChange: () => applyIconPack() });
   game.settings.registerMenu(MODULE_ID, "themeMenu", {
     name: "DDU.Theme.Menu.Name", label: "DDU.Theme.Menu.Label", hint: "DDU.Theme.Menu.Hint",
     icon: "fa-solid fa-palette", type: ThemeEditor, restricted: false
@@ -45,13 +49,14 @@ export async function startTheme() {
 }
 
 /**
- * #49: the pack in force — the Core's cursor variables set on the root (or removed: no entry, an empty pack, an older Core that
- * lists no kind), then the Bar redrawn with the basic-action icons that loaded.
+ * #49: the pack in force over the cursor set in force — the Core's cursor variables set on the root (or removed: the original set
+ * where the pack holds nothing, an older Core that lists no kind), then the Bar redrawn with the basic-action icons that loaded.
  */
 export async function applyIconPack() {
   const pack = packInForce(setting("iconPacks"), setting("iconPack"));
+  const cursors = cursorsOver(setInForce(setting("cursorSetMine"), setting("cursorSet")), pack);
   const root = document.documentElement;
-  for ( const [variable, value] of cursorPlan(pack, cursorKindsOf(), p => foundry.utils.getRoute(p)) ) {
+  for ( const [variable, value] of cursorPlan({ cursors }, cursorKindsOf(), p => foundry.utils.getRoute(p)) ) {
     if ( value ) root.style.setProperty(variable, value);
     else root.style.removeProperty(variable);
   }

@@ -585,9 +585,9 @@
           "Button": "Ouvrir la disposition"
         },
         "iconPack": {
-          "Name": "Pack d'icônes et de pointeurs",
-          "Hint": "Les icônes des actions de base dans la Barre et les curseurs du plateau, pour toute la table.",
-          "Button": "Modifier le pack"
+          "Name": "Curseurs et pack d'icônes",
+          "Hint": "Le jeu de curseurs de la scène, et les icônes des actions de base dans la Barre : pour la table (MJ) ou pour ce navigateur.",
+          "Button": "Choisir"
         }
       }
     },
@@ -711,13 +711,23 @@
       "NamedSaved": "Disposition enregistrée sous « {name} »."
     },
     "Pack": {
-      "Title": "Pack d'icônes et de pointeurs",
-      "Intro": "Les packs d'icônes remplacent les icônes des actions de base dans la Barre et les curseurs de situation sur le plateau. Le pack de la table, choisi par le MJ, vaut pour tous ; chaque navigateur peut garder ses propres packs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
+      "Title": "Curseurs et pack d'icônes",
+      "Intro": "Les packs d'icônes remplacent les icônes des actions de base dans la Barre et les curseurs de situation sur la scène. Le pack de la table, choisi par le MJ, vaut pour tous ; chaque navigateur peut garder ses propres packs. Les fiches gardent leurs icônes. Rien ne change avant l'enregistrement.",
+      "Sets": "Jeu de curseurs",
+      "SetTable": "Pour la table",
+      "SetsHint": "Un curseur changé dans un pack garde son image, quel que soit le jeu choisi. « Alpha d'origine » : les premiers curseurs de DAS.",
+      "SetDefault": "Curseur du jeu choisi",
+      "Set": {
+        "gold": "Vieil or",
+        "bone": "Blanc d'os",
+        "alpha": "Alpha d'origine",
+        "same": "Comme la table ({name})"
+      },
       "Actions": "Icônes des actions de base",
-      "Cursors": "Curseurs du plateau",
+      "Cursors": "Curseurs de la scène, un par un",
       "CoreDefault": "Icône du Core",
       "Pick": "Choisir un fichier",
-      "Clear": "Revenir à l'image du Core",
+      "Clear": "Revenir à l'image d'origine",
       "Hotspot": "Point actif (x, y)",
       "HotspotClick": "Clic sur l'image : point actif",
       "SizeHint": "Image de 32 × 32 pixels conseillée, 128 × 128 au plus. Point actif : le pixel qui vise.",
@@ -776,7 +786,7 @@
       "Import": "Import d'un fichier de pack",
       "Name": "Nom",
       "Active": "En usage sur ce navigateur",
-      "InForce": "Un pack personnel remplace entièrement celui de la table : ses cases vides montrent l'icône ou le curseur du Core, pas ceux de la table.",
+      "InForce": "Un pack personnel remplace entièrement celui de la table : ses cases vides montrent l'icône du Core ou le curseur du jeu choisi, pas ceux du pack de la table.",
       "TableLocked": "Le pack de la table est choisi par le MJ. Pour le modifier pour soi, le dupliquer.",
       "NoBrowse": "Parcours des fichiers non autorisé : chemin à saisir, ou à choisir parmi ceux du pack de la table",
       "NoBrowseHint": "Sans le droit de parcourir les fichiers : saisie d'un chemin, choix d'un chemin déjà utilisé par le pack de la table (liste dans chaque champ), ou import d'un fichier de pack.",

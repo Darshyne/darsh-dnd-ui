@@ -21,7 +21,7 @@ const UI_ID = "darsh-dnd-ui";
 const KEYS = ["partyCompanionsPlace", "partyPosition", "partyPlacement", "partyCollapsed", "scaleParty", "layoutPositions", "party", "partyHideInCombat"];
 
 /** A PNG of a page of the bench: the GM's Chrome, or the player's (its port + 10). */
-async function capture(name, player = false) {
+export async function capture(name, player = false) {
   const dir = process.env.DAS_CAPTURE_DIR;
   const port = { 31426: 9333, 31436: 9334, 31446: 9335 }[new URL(process.env.MCP_URL ?? "http://x").port];
   if ( !dir || !port ) return null;

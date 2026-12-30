@@ -585,9 +585,9 @@
           "Button": "Open the layout"
         },
         "iconPack": {
-          "Name": "Icon and pointer pack",
-          "Hint": "The basic actions' icons in the Bar and the board's cursors, for the whole table.",
-          "Button": "Edit the pack"
+          "Name": "Cursors and icon pack",
+          "Hint": "The board's cursor set, and the basic actions' icons in the Bar: for the table (GM) or for this browser.",
+          "Button": "Choose"
         }
       }
     },
@@ -711,13 +711,23 @@
       "NamedSaved": "Layout saved as « {name} »."
     },
     "Pack": {
-      "Title": "Icon and pointer pack",
+      "Title": "Cursors and icon pack",
       "Intro": "Icon packs replace the basic-action icons in the Bar and the situational cursors on the board. The table's pack is set by the GM for everyone; each browser can keep packs of its own. Sheets keep their icons. Nothing changes before saving.",
+      "Sets": "Cursor set",
+      "SetTable": "For the table",
+      "SetsHint": "A cursor changed in a pack keeps its image, whatever the set. “Original Alpha”: DAS's first cursors.",
+      "SetDefault": "Cursor of the chosen set",
+      "Set": {
+        "gold": "Old Gold",
+        "bone": "Bone White",
+        "alpha": "Original Alpha",
+        "same": "Same as the table ({name})"
+      },
       "Actions": "Basic action icons",
-      "Cursors": "Board cursors",
+      "Cursors": "Board cursors, one by one",
       "CoreDefault": "Core icon",
       "Pick": "Choose a file",
-      "Clear": "Back to the Core's image",
+      "Clear": "Back to the original image",
       "Hotspot": "Hotspot (x, y)",
       "HotspotClick": "Click on the image: hotspot",
       "SizeHint": "32 × 32 pixel image advised, 128 × 128 at most. Hotspot: the pixel that aims.",
@@ -776,7 +786,7 @@
       "Import": "Import a pack file",
       "Name": "Name",
       "Active": "In use in this browser",
-      "InForce": "A pack of your own replaces the table's whole: its empty entries show the Core's icon or cursor, not the table's.",
+      "InForce": "A pack of your own replaces the table's whole: its empty entries show the Core's icon or the chosen set's cursor, not those of the table's pack.",
       "TableLocked": "The table's pack is set by the GM. To change it for yourself, duplicate it.",
       "NoBrowse": "File browsing not allowed for you: type a path, or pick one the table's pack uses",
       "NoBrowseHint": "Without the right to browse files: type a path, pick one the table's pack already uses (list in each field), or import a pack file.",

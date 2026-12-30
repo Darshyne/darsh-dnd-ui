@@ -6,10 +6,13 @@
  * Step B4: the window edits the table's pack (world setting `iconPack`, the GM's only; a player sees it, unchanged) or one of this
  * browser's own named packs (client setting `iconPacks`, core/icon-packs.mjs): create, duplicate the table's, rename (the name
  * field), delete (confirmed), choose the one in use here or "the table's"; export and import a pack file (into the draft).
+ * At the top, the built-in cursor set (core/cursor-sets.mjs) of the table and of this browser: what a cursor shows when the pack has
+ * none for it.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { PACK_ACTIONS, normalizePack, pathError, servedPath, sizeVerdict, hotspotAt, withEntry, CURSOR_SIZE } from "../core/icon-pack.mjs";
 import { PACKS_MAX, exportPack, freeName, importPack, normalizePacks } from "../core/icon-packs.mjs";
+import { CURSOR_SETS, DEFAULT_CURSOR_SET, cleanSet, setInForce } from "../core/cursor-sets.mjs";
 import { cleanName } from "../core/layout-file.mjs";
 import { cursorKindsOf } from "../adapter/engine.mjs";
 
@@ -38,6 +41,8 @@ export class IconPackEditor extends ApplicationV2 {
   #table = null;
   #mine = null;
   #edit = "";
+  /** The cursor sets chosen, drafts too: the table's, this browser's ("" = the table's). */
+  #sets = null;
   /** Per field (`actions.dash`, `cursors.melee`): why the last file given was refused. */
   #errors = new Map();
   /** Image sizes read in the browser, by path: `{ width, height }`, `null` while reading, `false` when it failed. */
@@ -52,11 +57,33 @@ export class IconPackEditor extends ApplicationV2 {
 
   get #editable() { return !!this.#edit || game.user.isGM; }
 
+  /** What a cursor of the pack shown looks like when the pack has none for it: its set's image, else the Core's. */
+  #setImage(kind, image) {
+    return CURSOR_SETS[setInForce(this.#edit ? this.#sets.mine : "", this.#sets.table)][kind]?.image ?? image;
+  }
+
+  /** The two choices of a cursor set, each with the cursors it shows. */
+  #setsHTML(kinds) {
+    const name = id => loc(`Pack.Set.${id}`);
+    const options = selected => Object.keys(CURSOR_SETS).map(id => `<option value="${id}"${id === selected ? " selected" : ""}>${esc(name(id))}</option>`).join("");
+    const strip = id => `<span class="ddu-pack-editor__set">${kinds.map(({ kind, image }) =>
+      `<img src="${esc(served(CURSOR_SETS[id][kind]?.image ?? image))}" alt="" data-tooltip="${esc(loc(`Pack.Cursor.${kind}`))}">`).join("")}</span>`;
+    const { table, mine } = this.#sets;
+    const row = (field, label, list, id, off) => `<div class="form-group stacked"><label>${esc(loc(label))}</label>
+      <div class="form-fields"><select name="${field}"${off ? " disabled" : ""}>${list}</select>${strip(id)}</div></div>`;
+    const same = `<option value="">${esc(loc("Pack.Set.same", { name: name(table) }))}</option>`;
+    return `<fieldset><legend>${esc(loc("Pack.Sets"))}</legend>
+      ${row("setTable", "Pack.SetTable", options(table), table, !game.user.isGM)}
+      ${row("setMine", "Pack.Active", same + options(mine), setInForce(mine, table))}
+      <p class="hint">${esc(loc("Pack.SetsHint"))}</p></fieldset>`;
+  }
+
   async _renderHTML() {
     if ( !this.#mine ) {
       this.#table = normalizePack(game.settings.get(MODULE_ID, "iconPack"));
       this.#mine = normalizePacks(game.settings.get(MODULE_ID, "iconPacks"));
       this.#edit = this.#mine.active;
+      this.#sets = { table: cleanSet(game.settings.get(MODULE_ID, "cursorSet")) || DEFAULT_CURSOR_SET, mine: cleanSet(game.settings.get(MODULE_ID, "cursorSetMine")) };
     }
     const off = this.#editable ? "" : " disabled";
     const browse = game.user.can("FILES_BROWSE");
@@ -66,19 +93,19 @@ export class IconPackEditor extends ApplicationV2 {
         : cursor ? this.#sizeNote(path) : missing ? { kind: "error", text: loc("Pack.Missing") } : null;
       return n ? `<p class="hint ddu-pack-editor__note ddu-pack-editor__note--${n.kind}">${esc(n.text)}</p>` : "";
     };
-    const field = (key, value, preview) => `<div class="form-fields">${preview}
-      <input type="text" name="${key}" value="${esc(value)}" list="ddu-pack-paths" placeholder="${esc(loc("Pack.CoreDefault"))}"${off}>
+    const field = (key, value, preview, empty) => `<div class="form-fields">${preview}
+      <input type="text" name="${key}" value="${esc(value)}" list="ddu-pack-paths" placeholder="${esc(loc(empty))}"${off}>
       <button type="button" class="icon fa-solid fa-file-image" data-action="pick" data-key="${key}" data-tooltip="${esc(loc(browse ? "Pack.Pick" : "Pack.NoBrowse"))}"${browse ? off : " disabled"}></button>
       <button type="button" class="icon fa-solid fa-xmark" data-action="clear" data-key="${key}" data-tooltip="${esc(loc("Pack.Clear"))}"${off}></button></div>`;
     const actions = PACK_ACTIONS.map(k => {
       const path = this.#draft.actions[k] ?? "";
       const img = path ? `<img class="ddu-pack-editor__icon" src="${esc(served(path))}" alt="">` : `<i class="ddu-pack-editor__icon fa-solid fa-dice-d20"></i>`;
-      return `<div class="form-group"><label>${esc(loc(`Pack.Action.${k}`))}</label>${field(`actions.${k}`, path, img)}${note(`actions.${k}`, path, false)}</div>`;
+      return `<div class="form-group"><label>${esc(loc(`Pack.Action.${k}`))}</label>${field(`actions.${k}`, path, img, "Pack.CoreDefault")}${note(`actions.${k}`, path, false)}</div>`;
     }).join("");
     const kinds = cursorKindsOf();
     const cursors = kinds.map(({ kind, image }) => {
       const entry = this.#draft.cursors[kind];
-      const src = entry?.image ?? image;
+      const src = entry?.image ?? this.#setImage(kind, image);
       const size = this.#sizes.get(src);
       const mark = entry && size ? `<span class="ddu-pack-editor__spot" style="left:${(entry.x + 0.5) * PREVIEW / size.width}px;top:${(entry.y + 0.5) * PREVIEW / size.height}px"></span>` : "";
       const preview = `<span class="ddu-pack-editor__cursor" ${entry && !off ? `data-action="hotspot" data-kind="${kind}" data-tooltip="${esc(loc("Pack.HotspotClick"))}"` : ""}>
@@ -86,7 +113,7 @@ export class IconPackEditor extends ApplicationV2 {
       const spot = entry ? `<div class="form-fields ddu-pack-editor__xy"><label>${esc(loc("Pack.Hotspot"))}</label>
         <input type="number" name="cursors.${kind}.x" value="${entry.x}" min="0" max="127" step="1"${off}>
         <input type="number" name="cursors.${kind}.y" value="${entry.y}" min="0" max="127" step="1"${off}></div>` : "";
-      return `<div class="form-group stacked"><label>${esc(loc(`Pack.Cursor.${kind}`))}</label>${field(`cursors.${kind}`, entry?.image ?? "", preview)}${spot}${note(`cursors.${kind}`, src, true)}</div>`;
+      return `<div class="form-group stacked"><label>${esc(loc(`Pack.Cursor.${kind}`))}</label>${field(`cursors.${kind}`, entry?.image ?? "", preview, "Pack.SetDefault")}${spot}${note(`cursors.${kind}`, entry?.image, true)}</div>`;
     }).join("") || `<p class="hint">${esc(loc("Pack.NoCursors"))}</p>`;
     const options = selected => [`<option value="">${esc(loc("Pack.Table"))}</option>`]
       .concat(this.#mine.packs.map(p => `<option value="${esc(p.name)}"${p.name === selected ? " selected" : ""}>${esc(p.name)}</option>`)).join("");
@@ -95,6 +122,7 @@ export class IconPackEditor extends ApplicationV2 {
     const root = document.createElement("form");
     root.className = "standard-form ddu-pack-editor__body";
     root.innerHTML = `<p class="hint">${esc(loc("Pack.Intro"))}</p>
+      ${kinds.length ? this.#setsHTML(kinds) : ""}
       <fieldset><legend>${esc(loc("Pack.Packs"))}</legend>
         <div class="form-group"><label>${esc(loc("Pack.Edited"))}</label><div class="form-fields"><select name="edit">${options(this.#edit)}</select>
           ${tool("add", "fa-plus", "Pack.Add")}${tool("copy", "fa-copy", "Pack.Copy")}${tool("remove", "fa-trash", "Pack.Remove", !this.#edit)}
@@ -111,7 +139,7 @@ export class IconPackEditor extends ApplicationV2 {
         <button type="button" data-action="defaults"${off}><i class="fa-solid fa-rotate-left"></i> ${esc(loc("Pack.Defaults"))}</button>
         <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i> ${esc(loc("Pack.Cancel"))}</button>
         <button type="button" data-action="save"><i class="fa-solid fa-floppy-disk"></i> ${esc(loc("Pack.Save"))}</button></footer>`;
-    for ( const { kind, image } of kinds ) this.#measure(this.#draft.cursors[kind]?.image ?? image);
+    for ( const { kind } of kinds ) this.#measure(this.#draft.cursors[kind]?.image);
     for ( const path of Object.values(this.#draft.actions) ) this.#measure(path);
     return root;
   }
@@ -124,6 +152,10 @@ export class IconPackEditor extends ApplicationV2 {
   /** A field changed (typed, or set by the FilePicker): the draft takes it if the rules do, else the reason is shown. */
   #changed(input) {
     if ( input.name === "edit" ) { this.#edit = input.value; this.#errors.clear(); return this.render(); }
+    if ( (input.name === "setTable") || (input.name === "setMine") ) {
+      this.#sets[input.name === "setTable" ? "table" : "mine"] = cleanSet(input.value);
+      return this.render();
+    }
     if ( input.name === "active" ) { this.#mine.active = input.value; return; }
     if ( input.name === "name" ) return this.#rename(cleanName(input.value));
     const [part, key, axis] = (input.name ?? "").split(".");
@@ -289,13 +321,16 @@ export class IconPackEditor extends ApplicationV2 {
   /**
    * Written only if no cursor image of any pack is too big (each read first, opened in this window or not; a missing one is kept:
    * the Core's cursor shows instead).
-   * This browser's packs always (if changed); the table's pack by the GM only (if changed).
+   * This browser's packs and cursor set always (if changed); the table's by the GM only (if changed).
    */
   static async #save() {
     const images = [this.#table, ...this.#mine.packs].flatMap(p => Object.values(p.cursors).map(c => c.image));
     await Promise.all(images.map(p => this.#measure(p)));
     if ( images.some(p => this.#isTooBig(p)) ) return ui.notifications.warn(loc("Pack.SaveRefused"));
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const chosen = key => game.settings.get(MODULE_ID, key);
+    if ( this.#sets.mine !== cleanSet(chosen("cursorSetMine")) ) await game.settings.set(MODULE_ID, "cursorSetMine", this.#sets.mine);
+    if ( game.user.isGM && (this.#sets.table !== setInForce("", chosen("cursorSet"))) ) await game.settings.set(MODULE_ID, "cursorSet", this.#sets.table);
     const mine = normalizePacks(this.#mine);
     if ( !same(mine, normalizePacks(game.settings.get(MODULE_ID, "iconPacks"))) ) await game.settings.set(MODULE_ID, "iconPacks", mine);
     const table = normalizePack(this.#table);
