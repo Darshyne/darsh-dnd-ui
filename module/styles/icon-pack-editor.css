@@ -12,6 +12,17 @@
 .ddu-pack-editor__cursor img { width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; border: none; }
 .ddu-pack-editor__spot { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
   border: 2px solid var(--ddu-pack-spot, var(--dnd5e-color-red, red)); box-shadow: 0 0 0 1px var(--ddu-pack-spot-edge, white); }
+/* a cursor set's choice: its cursors beside the list, on the Bar's dark well (some are white) */
+.ddu-pack-editor .form-fields select[name^="set"] { flex: 1; min-width: 0; }
+.ddu-pack-editor__set { flex: none; display: flex; gap: 0.25rem; padding: 0.2rem 0.35rem; border-radius: 4px;
+  border: 1px solid var(--dnd5e-color-gold, currentColor); background: color-mix(in srgb, var(--ddu-well) 90%, black); }
+.ddu-pack-editor__set img { width: 32px; height: 32px; border: none; object-fit: contain; }
+/* The strips have a line of their own under the list; the cursors, the Core's seven then Loot & Trade's nine under them. */
+.ddu-pack-editor .form-fields:has(.ddu-pack-editor__set) { flex-wrap: wrap; }
+.ddu-pack-editor .form-fields:has(.ddu-pack-editor__set) select { flex-basis: 100%; }
+.ddu-pack-editor__set:not(.ddu-pack-editor__set--icons) { flex: 1; display: grid; grid-template-columns: repeat(9, 32px); justify-content: space-between; }
+.ddu-pack-editor__set:not(.ddu-pack-editor__set--icons) img:nth-child(8) { grid-column-start: 1; }
+.ddu-pack-editor__set--icons { flex: 1; justify-content: space-between; }
 .ddu-pack-editor__xy { justify-content: flex-end; }
 .ddu-pack-editor__xy input[type="number"] { flex: none; width: 4.5rem; }
 .ddu-pack-editor__note { margin: 0.15rem 0 0; }

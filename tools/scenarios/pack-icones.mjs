@@ -4,7 +4,8 @@
  *  1. a pack set: Dash shows the pack's image in the Bar, the sheet's item keeps its image (nothing written); Dodge, whose pack
  *     file does not exist, keeps the Core's icon; the board's melee cursor is the pack's (routed path, hotspot), the others today's;
  *  2. the pack emptied: Dash's icon and the melee cursor back to today's, no cursor variable left on the root.
- * Restored: the setting as it was, the tab, the token's control.
+ * Played with the sets « Original Alpha » and « Core icons » (nothing set by the built-in sets: `jeux-de-curseurs.mjs` and `jeux-d-icones.mjs` play those).
+ * Restored: the settings as they were, the tab, the token's control.
  * Needs a Core with `api.ui.cursorKinds()` (#417, Core 7fc11d62 or later); without it the cursor checks are not applicable.
  */
 const UI_ID = "darsh-dnd-ui";
@@ -39,14 +40,19 @@ export default {
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `${PRELUDE}\n${code}`, args, waitMs: 30000 }))?.result;
     const druid = await ctx.token("Sylaene");
     const before = await script(`return { has: game.settings.settings.has("${UI_ID}.iconPack"), value: game.settings.settings.has("${UI_ID}.iconPack") ? game.settings.get("${UI_ID}", "iconPack") : null,
-      kinds: !!game.modules.get("dnd5e-combat")?.api?.ui?.cursorKinds };`);
+      mine: game.settings.get("${UI_ID}", "cursorSetMine"), icons: game.settings.get("${UI_ID}", "iconSetMine"), kinds: !!game.modules.get("dnd5e-combat")?.api?.ui?.cursorKinds };`);
     ctx.log(`before: ${JSON.stringify(before)}`);
     ctx.restore(() => script(`
       if ( args.before?.has ) await game.settings.set("${UI_ID}", "iconPack", args.before.value ?? {});
+      await game.settings.set("${UI_ID}", "cursorSetMine", args.before?.mine ?? "");
+      await game.settings.set("${UI_ID}", "iconSetMine", args.before?.icons ?? "");
       canvas.tokens.releaseAll();
       return true;`, { before }));
 
     const shown = await script(`
+      await game.settings.set("${UI_ID}", "cursorSetMine", "alpha");
+      await game.settings.set("${UI_ID}", "iconSetMine", "core");
+      await pause(800);
       canvas.tokens.releaseAll();
       canvas.tokens.get(args.id)?.control({ releaseOthers: true });
       for ( const end = Date.now() + 10000; Date.now() < end; await pause(200) ) if ( el.querySelector(".ddu-cell[data-ref]") ) break;
