@@ -65,6 +65,18 @@ export function castActivity(activities=[]) {
 }
 
 /**
+ * #53: a cell that stands for several ways of casting a spell (with a slot, for free) shows the state of the easiest one: the first
+ * with the fewest reasons against it — none, and the cell is active; all refused (action already used), and the reasons told are those
+ * that remain whatever the way. On a tie, the first: the ordinary casting.
+ * @param {{issues?: string[]|null}[]} states
+ * @returns {object|null}
+ */
+export function easiestWay(states) {
+  const count = s => s.issues?.length ?? 0;
+  return states.reduce((best, s) => ((best === null) || (count(s) < count(best))) ? s : best, null);
+}
+
+/**
  * Issue #24: the Bar's « hide unprepared spells » button (filter row, apps/bar-unprepared.mjs) — a cell holding an unprepared
  * spell is hidden in every view (default, custom, generated tabs). A ritual-castable spell is not “unprepared”
  * (adapter/items.mjs, `ritualCast`): it remains.
