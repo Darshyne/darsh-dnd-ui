@@ -724,7 +724,7 @@
         "same": "Comme la table ({name})"
       },
       "IconSets": "Jeu d'icônes d'actions",
-      "IconSetsHint": "Les icônes des actions de base dans la Barre. Une icône changée dans un pack garde son image, quel que soit le jeu choisi.",
+      "IconSetsHint": "Les icônes des actions de base dans la Barre. Une icône changée dans un pack garde son image, quel que soit le jeu choisi. « Icônes du Core » : les icônes d'avant.",
       "IconSetDefault": "Icône du jeu choisi",
       "IconSet": {
         "core": "Icônes du Core",

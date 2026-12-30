@@ -17,10 +17,10 @@ describe("the built-in icon sets", () => {
 });
 
 describe("the set in force", () => {
-  it("nothing chosen: the Core's icons, an update changes nothing", () => {
-    expect(DEFAULT_ICON_SET).toBe("core");
-    expect(iconSetInForce("", "")).toBe("core");
-    expect(iconSetInForce(undefined, undefined)).toBe("core");
+  it("nothing chosen: the quill icons", () => {
+    expect(DEFAULT_ICON_SET).toBe("pen");
+    expect(iconSetInForce("", "")).toBe("pen");
+    expect(iconSetInForce(undefined, undefined)).toBe("pen");
   });
   it("this browser's choice, else the table's", () => {
     expect(iconSetInForce("", "pen")).toBe("pen");
@@ -29,6 +29,6 @@ describe("the set in force", () => {
   });
   it("an unknown value counts as not chosen", () => {
     for ( const id of ["gold", "toString", "__proto__", 3, null, {}] ) expect(cleanIconSet(id)).toBe("");
-    expect(iconSetInForce("gone", "pen")).toBe("pen");
+    expect(iconSetInForce("gone", "core")).toBe("core");
   });
 });

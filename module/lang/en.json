@@ -724,7 +724,7 @@
         "same": "Same as the table ({name})"
       },
       "IconSets": "Action icon set",
-      "IconSetsHint": "The basic-action icons in the Bar. An icon changed in a pack keeps its image, whatever the set.",
+      "IconSetsHint": "The basic-action icons in the Bar. An icon changed in a pack keeps its image, whatever the set. “Core icons”: the icons from before.",
       "IconSetDefault": "Icon of the chosen set",
       "IconSet": {
         "core": "Core icons",

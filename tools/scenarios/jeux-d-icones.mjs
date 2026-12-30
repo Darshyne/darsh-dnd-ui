@@ -1,9 +1,9 @@
 /**
  * The built-in sets of basic-action icons, read in the cells the Bar draws (« Common » tab), on the GM's client (Sylaene's token, « Arène de
  * test ») and on a player's (« claude player », their own character's Bar).
- *  1. nobody chose: every basic action shows its item's own image, as before;
- *  2. the GM chooses « Scratched Quill » for the table in the window: nothing before « Save », then both Bars, without a reload; the items on
- *     the sheets keep their image;
+ *  1. nobody chose: « Scratched Quill » in both Bars, the items on the sheets keep their own image;
+ *  2. the GM chooses « Core icons » for the table in the window: nothing before « Save », then every basic action shows its item's own image
+ *     in both Bars, without a reload; « Scratched Quill » again: the quill icons are back;
  *  3. the table's pack: its Dash image wins over the set; its Dodge file does not exist: the set's icon shows, not a broken image;
  *  4. the player's window: the table's list is locked, their own choice « Core icons » gives back the first icons (but the pack's), the
  *     GM's Bar does not change.
@@ -79,28 +79,29 @@ export default {
   async steps(ctx, { gm, player, holds, shot }) {
     // 1. Nobody chose.
     const first = await gm("return read();");
-    holds(first, isOwn, "1. GM: the Core's icons by default");
-    holds(await player("return read();"), isOwn, "1. player: the Core's icons by default");
+    holds(first, isPen, "1. GM: the quill icons by default");
+    ctx.expect(Object.values(first ?? {}).every(c => !c.item.includes("/actions/pen/")), "1. the items keep their own image: nothing written");
+    holds(await player("return read();"), isPen, "1. player: the quill icons by default");
 
     // 2. The GM's window.
     const draft = await gm(`await open(); const start = { table: field("setIconTable").value, mine: field("setIconMine").value, locked: field("setIconTable").disabled,
         strips: app().element.querySelectorAll(".ddu-pack-editor__set--icons img").length };
-      await put("setIconTable", "pen");
       const strip = [...app().element.querySelectorAll(".ddu-pack-editor__set--icons img")]; await Promise.all(strip.map(i => i.decode().catch(() => {})));
-      return { start, strip: strip.filter(i => i.naturalWidth === 128).length, rows: app().element.querySelectorAll("img.ddu-pack-editor__icon").length,
-        stored: game.settings.get("${UI_ID}", "iconSet"), cells: await read() };`);
-    ctx.expect(draft?.start?.table === "core" && draft.start.mine === "" && !draft.start.locked && draft.start.strips === 0, `2. the window starts on the Core's icons (${JSON.stringify(draft?.start)})`);
+      const rows = app().element.querySelectorAll("img.ddu-pack-editor__icon").length;
+      return { start, strip: strip.filter(i => i.naturalWidth === 128).length, rows };`);
+    ctx.expect(draft?.start?.table === "pen" && draft.start.mine === "" && !draft.start.locked, `2. the window starts on the quill icons (${JSON.stringify(draft?.start)})`);
     ctx.expect(draft?.strip === 20 && draft.rows === 10, `2. the ten icons are shown for the table, for this browser and in the list below (${draft?.strip}, ${draft?.rows})`);
-    ctx.expect(draft?.stored === "", "2. nothing written before « Save »");
-    holds(draft?.cells, isOwn, "2. nothing changed in the Bar before « Save »");
     const THEME = 'await game.settings.set("dnd5e-combat", "uiThemeUser", args.theme); await pause(1000); return true;';
     const themeUser = await gm('return game.settings.get("dnd5e-combat", "uiThemeUser");');
     ctx.restore(() => gm(THEME, { theme: themeUser }));
     for ( const mode of ["light", "dark"] ) { await gm(THEME, { theme: `dnd5e-${mode}` }); await shot(`icon-sets-window-${mode}`); }
-    const saved = await gm(`await press("save"); return read();`);
-    holds(saved, isPen, "2. saved: the quill icons in the GM's Bar");
-    ctx.expect(Object.keys(first ?? {}).every(k => saved?.[k]?.item === first[k].item), "2. the items keep their own image: nothing written");
-    holds(await player("await pause(800); return read();"), isPen, "2. and in the player's, without a reload");
+    const chosen = await gm(`await put("setIconTable", "core"); return { stored: game.settings.get("${UI_ID}", "iconSet"), cells: await read() };`);
+    ctx.expect(chosen?.stored === "", "2. nothing written before « Save »");
+    holds(chosen?.cells, isPen, "2. nothing changed in the Bar before « Save »");
+    holds(await gm(`await press("save"); return read();`), isOwn, "2. saved: the Core's icons in the GM's Bar");
+    holds(await player("await pause(800); return read();"), isOwn, "2. and in the player's, without a reload");
+    holds(await gm(`await open(); await put("setIconTable", "pen"); await press("save"); return read();`), isPen, "2. the quill icons again in the GM's Bar");
+    holds(await player("await pause(800); return read();"), isPen, "2. and in the player's");
     // The windows other modules opened at the start would hide the Bar on the pictures; the Bar itself fades with the mouse away.
     const windows = value => gm(`for ( const w of foundry.applications.instances.values() ) if ( w.hasFrame && w.element ) w.element.style.visibility = args.value;
       bar.element.style.opacity = args.value ? "1" : ""; return true;`, { value });

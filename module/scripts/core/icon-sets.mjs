@@ -9,7 +9,7 @@ const images = set => Object.freeze(Object.fromEntries(PACK_ACTIONS.map(key => [
 /** Set id → its icons, by `basicAction` key. `core` holds none: the Core's own icons show. */
 export const ICON_SETS = Object.freeze({ core: Object.freeze({}), pen: images("pen") });
 
-export const DEFAULT_ICON_SET = "core";
+export const DEFAULT_ICON_SET = "pen";
 
 /** A stored choice as every reader sees it: a known set's id, else "" (nothing chosen). */
 export function cleanIconSet(id) {
