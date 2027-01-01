@@ -79,6 +79,9 @@ export function startDisplay() {
   window.addEventListener("resize", refit);
   route("collapseSidebar", "free positions", () => { refit(); setTimeout(refit, 500); });
   route("renderSceneControls", "free positions", refit);
+  // Issue #55: the Strip starts after the list of scenes.
+  route("renderSceneNavigation", "strip zone", refit);
+  route("collapseSceneNavigation", "strip zone", () => { refit(); setTimeout(refit, 500); });
   const observer = new ResizeObserver(refit);
   for ( const element of [getBar()?.element, getParty()?.element, getFrieze()?.element] ) if ( element ) observer.observe(element);
   // The sidebar folded or unfolded slides in 250 ms (foundry2.css, #sidebar-content margin transition) after the

@@ -168,6 +168,25 @@ export function slideOffset(along, box, zone) {
   return f < 0 ? f * before : f * after;
 }
 
+/*
+ * Issue #55: the Strip grows from its centre. Glued to the top, its `along` is the place of that centre in the zone (0 its middle, not
+ * the window's), whatever its width, where the other components' is a share of the room left beside them.
+ */
+
+/** The middle of the zone, as a box without width: what the Strip's `along` is counted from. */
+export function middleOf(zone) {
+  const middle = (zone.start + zone.end) / 2;
+  return { start: middle, end: middle };
+}
+
+/** Where a Strip this wide starts: around its centre, moved only as far as an edge of the zone asks; wider than the zone, centred. */
+export function stripStart(along, size, zone) {
+  const middle = middleOf(zone);
+  if ( size >= (zone.end - zone.start) ) return middle.start - (size / 2);
+  const start = middle.start + slideOffset(along, middle, zone) - (size / 2);
+  return Math.max(zone.start, Math.min(zone.end - size, start));
+}
+
 /** The share `along` that puts the box's centre at `centre` (a drag), kept within -1 and 1; no room on a side gives 0. */
 export function alongFrom(centre, box, zone) {
   const d = centre - ((box.start + box.end) / 2);

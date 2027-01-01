@@ -286,38 +286,36 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 100%;
+  max-width: min(100%, var(--ddu-strip-room, 100%));   /* clear of the sidebar: apps/layout-place.mjs */
   margin-top: 6px;
   pointer-events: none;
   z-index: 30;
 }
 .ddu-frieze[hidden] { display: none; }
+/*
+ * Issue #55: round number, portraits, buttons. The portraits' column alone may shrink, down to nothing: whatever their number, they
+ * add nothing to the Strip's minimum width, which Foundry's #interface would otherwise take as its own (pushing the chat and the
+ * sidebar out of the window). Flex boxes cannot say that: their minimum counts every portrait, `overflow` or not.
+ */
 .ddu-frieze__bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) auto;
   align-items: center;
-  gap: 6px;
   max-width: 100%;
   pointer-events: auto;
 }
 .ddu-frieze__round {
+  grid-column: 1;
+  margin-right: 6px;
   color: var(--ddu-text);
   font-family: var(--ddu-font-title);
   font-size: calc(15px * var(--ddu-scale));
   text-shadow: 0 0 3px var(--ddu-shade), 0 1px 2px var(--ddu-shade);
   white-space: nowrap;
 }
-/* Volutes dorées de part et d'autre (V1 : filets ; V2 : images, SPEC §10 bis). */
-.ddu-frieze__ornament {
-  flex: none;
-  width: calc(46px * var(--ddu-scale));
-  height: calc(28px * var(--ddu-scale));
-  border-top: 2px solid var(--ddu-gold);
-  border-bottom: 1px solid var(--ddu-gold-dim);
-}
-.ddu-ornament--left  { border-radius: 30px 0 0 30px; border-left: 2px solid var(--ddu-gold); }
-.ddu-ornament--right { border-radius: 0 30px 30px 0; border-right: 2px solid var(--ddu-gold); }
-
 .ddu-frieze__track {
+  grid-column: 2;
+  position: relative;             /* the cells' offsetLeft is read from here (#placeTrack) */
   display: flex;
   gap: 0;                         /* portraits collés (capture) */
   margin: 0;
@@ -435,12 +433,14 @@
 }
 
 .ddu-frieze__controls {
+  grid-column: 3;
   display: flex;
   gap: 2px;
-  margin-left: 4px;
+  margin-left: 10px;
 }
 .ddu-frieze__controls[hidden] { display: none; }
 .ddu-frieze__controls button {
+  flex: none;
   width: calc(26px * var(--ddu-scale));
   height: calc(26px * var(--ddu-scale));
   padding: 0;

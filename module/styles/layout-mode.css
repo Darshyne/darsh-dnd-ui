@@ -102,6 +102,8 @@ body.ddu-layout-mode .ddu-frieze { opacity: var(--ddu-fade-opacity-frieze, var(-
   margin: 0 !important;
 }
 .ddu-party.ddu-free { transform: none !important; }
+/* Issue #55: its own width wherever it is put (a fixed box would shrink as its left edge moves right), at most its usual space. */
+.ddu-frieze.ddu-free { width: max-content; }
 .ddu-layout__frame { pointer-events: auto; cursor: move; touch-action: none; }
 
 /* Layout step A5: a component's own edges during a drag of its frame; the one under the pointer lights up. */

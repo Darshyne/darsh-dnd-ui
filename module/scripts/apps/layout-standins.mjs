@@ -22,9 +22,9 @@ const MARKUP = {
   bar: `<div class="ddu-bar__left ${MARK}"><div class="ddu-bar__portrait">${portrait("bar")}</div></div>`
     + `<div class="ddu-bar__grid ${MARK}"><div class="ddu-standin__cells"></div></div>`,
   party: `<ol class="ddu-party__list ${MARK}">${samples("li", "ddu-party__member", "party")}</ol>`,
-  frieze: `<div class="ddu-frieze__bar ${MARK}"><div class="ddu-frieze__ornament ddu-ornament--left"></div>`
+  frieze: `<div class="ddu-frieze__bar ${MARK}">`
     + `<ol class="ddu-frieze__track">${samples("li", "ddu-frieze__slot", "frieze")}</ol>`
-    + `<div class="ddu-frieze__ornament ddu-ornament--right"></div></div><div class="ddu-frieze__caption ${MARK}"></div>`
+    + `</div><div class="ddu-frieze__caption ${MARK}"></div>`
 };
 
 /** The attributes of each element before its first stand-in (`hidden`, `class`, `style`), given back on close. */

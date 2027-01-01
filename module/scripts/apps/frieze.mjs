@@ -9,6 +9,7 @@
 import { Portrait } from "./portrait.mjs";
 import { markAwaited } from "./awaiting.mjs";
 import { reorder } from "../core/initiative.mjs";
+import { scrollToShow, wheelScroll } from "../core/strip-scroll.mjs";
 import {
   viewedCombat, friezeWanted, entriesOf, nameFor, subtitleFor, initiativeVisible, tokenVisible,
   toggleDefeated, rollInitiativeFor, deadMode
@@ -89,14 +90,10 @@ export class Frieze {
       bar.append(round);
     }
 
-    const left = document.createElement("div");
-    left.className = "ddu-frieze__ornament ddu-ornament--left";
     const track = document.createElement("ol");
     track.className = "ddu-frieze__track";
     for ( const entry of entries ) track.append(this.#slot(combat, entry));
-    const right = document.createElement("div");
-    right.className = "ddu-frieze__ornament ddu-ornament--right";
-    bar.append(left, track, right, this.#controls(combat));
+    bar.append(track, this.#controls(combat));
 
     const caption = document.createElement("div");
     caption.className = "ddu-frieze__caption";
@@ -104,33 +101,41 @@ export class Frieze {
     this.#updateCaption();
     this.markAwaited();
 
-    this.#keepActiveVisible(track);
+    this.#placeTrack(track, combat);
   }
 
-  /** The observer that tells whether the active cell overflows the track (see `#keepActiveVisible`). */
-  #activeWatch = null;
+  /** The observer that waits for the layout of a new track (see `#placeTrack`). */
+  #trackWatch = null;
+
+  /** Issue #55: where the portraits are scrolled, kept from one drawing to the next, and the turn last brought into view. */
+  #scroll = { combat: null, left: 0, turn: null };
 
   /**
-   * Keep the active combatant visible when the Strip overflows — without a forced layout. `scrollIntoView` called here, right after
-   * replacing the cells, forced the browser to redo the whole interface layout at each drawing of the Strip
-   * (measured in game: 316 ms of 376 spent in `render` during a fight with three creatures). An `IntersectionObserver` answers
-   * after the layout the browser does anyway: the track is only moved if the active cell is not entirely
-   * in it.
+   * Scroll a new track, without a forced layout: back where the previous one was, then, at each new turn only, to the active
+   * combatant if it is not entirely in view (a damage or an effect redraws the Strip too, and must not take it away from whoever is
+   * looking further along). Scrolling here, right after replacing the cells, forced the browser to redo the whole interface layout at
+   * each drawing of the Strip (measured in game: 316 ms of 376 spent in `render` during a fight with three creatures). A
+   * `ResizeObserver` answers after the layout the browser does anyway, and before it paints.
    */
-  #keepActiveVisible(track) {
-    this.#activeWatch?.disconnect();
-    this.#activeWatch = null;
-    const active = track.querySelector(".ddu-frieze__slot--active");
-    if ( !active ) return;
-    if ( typeof IntersectionObserver !== "function" ) return active.scrollIntoView({ block: "nearest", inline: "center" });
-    this.#activeWatch = new IntersectionObserver((entries, watch) => {
+  #placeTrack(track, combat) {
+    this.#trackWatch?.disconnect();
+    if ( this.#scroll.combat !== combat.id ) this.#scroll = { combat: combat.id, left: 0, turn: null };
+    const scroll = this.#scroll;
+    const turn = combat.started ? `${combat.round}.${combat.combatant?.id}` : null;
+    this.#trackWatch = new ResizeObserver((_entries, watch) => {
       watch.disconnect();
-      if ( this.#activeWatch === watch ) this.#activeWatch = null;
-      const seen = entries.at(-1);
-      if ( !seen?.target.isConnected || (seen.intersectionRatio >= 1) ) return;
-      seen.target.scrollIntoView({ block: "nearest", inline: "center" });
-    }, { root: track, threshold: 1 });
-    this.#activeWatch.observe(active);
+      if ( !track.isConnected ) return;
+      if ( scroll.left ) track.scrollLeft = scroll.left;
+      const active = track.querySelector(".ddu-frieze__slot--active");
+      if ( active && (scroll.turn !== turn) ) {
+        const left = scrollToShow({ start: active.offsetLeft, size: active.offsetWidth, view: track.clientWidth, scroll: track.scrollLeft });
+        if ( left !== null ) track.scrollLeft = left;
+      }
+      scroll.turn = turn;
+      track.addEventListener("scroll", () => { if ( track.isConnected ) scroll.left = track.scrollLeft; }, { passive: true });
+      scroll.left = track.scrollLeft;
+    });
+    this.#trackWatch.observe(track);
   }
 
   /** Issue #35: the hourglass on the cell of whoever the table is waiting for (engine §381), without redrawing the Strip. */
@@ -339,6 +344,16 @@ export class Frieze {
     });
     el.addEventListener("pointerover", event => this.#onHover(event, true), { passive: true });
     el.addEventListener("pointerout", event => this.#onHover(event, false), { passive: true });
+
+    // Issue #55: the mouse wheel over the portraits scrolls them sideways when they do not all fit.
+    el.addEventListener("wheel", event => {
+      const track = event.target.closest?.(".ddu-frieze__track");
+      if ( !track || (track.scrollWidth <= track.clientWidth) ) return;
+      const by = wheelScroll(event, track.clientWidth);
+      if ( !by ) return;
+      event.preventDefault();
+      track.scrollLeft += by;
+    }, { passive: false });
 
     // GM drag and drop to reorder.
     el.addEventListener("dragstart", event => {
